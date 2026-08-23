@@ -8,6 +8,7 @@ import { verifyCitedSymbolClaims } from './citationVerifier';
 import { verifyRelationClaims } from './relationClaimVerifier';
 import { abstentionScope } from './abstentionVerifier';
 import { isWithinWorkspace } from '../security/pathSafety';
+import { isAbsolutePathAnyOs } from '../store/pathNormalization';
 
 export interface GateResult {
     outcome: 'pass' | 'revise' | 'block';
@@ -381,7 +382,7 @@ function resolveEvidenceFilePath(claimedFile: string, allFiles: Set<string>, wor
     if (!matched) {
         return null;
     }
-    if (path.isAbsolute(matched)) {
+    if (isAbsolutePathAnyOs(matched)) {
         return matched;
     }
     return workspaceRoot ? path.join(workspaceRoot, matched) : null;
@@ -1137,7 +1138,7 @@ export class AnswerGate {
                 }
 
                 const absolutePaths = resolvedFiles
-                    .map(f => path.isAbsolute(f) ? f : (workspaceRoot ? path.join(workspaceRoot, f) : null))
+                    .map(f => isAbsolutePathAnyOs(f) ? f : (workspaceRoot ? path.join(workspaceRoot, f) : null))
                     .filter((f): f is string => Boolean(f));
                 if (absolutePaths.length !== resolvedFiles.length) {
                     continue; // can't verify without every file resolvable to a real path

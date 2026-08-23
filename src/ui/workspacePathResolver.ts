@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { isAbsolutePathAnyOs } from '../store/pathNormalization';
 
 /**
  * Resolves a citation/note/brief-supplied file path against the workspace
@@ -21,12 +22,31 @@ import * as path from 'path';
  */
 export function resolveWorkspaceFilePath(filePath: string, workspaceRoot: string): string | null {
     const resolvedRoot = path.resolve(workspaceRoot);
+
+    // A path that is absolute under the OTHER OS's rules cannot be inside this workspace,
+    // and must be refused rather than reinterpreted.
+    //
+    // `path.isAbsolute` answers "absolute on the CURRENT host". These paths arrive from
+    // indexed repository content via an LLM answer, so nothing constrains them to the
+    // host's path syntax -- a repository can embed `C:\Users\victim\.ssh\id_rsa` whatever
+    // OS RepoGuide runs on. On Linux `path.isAbsolute` called that RELATIVE, so it fell
+    // through to `path.resolve(root, filePath)` and got joined onto the workspace root;
+    // the containment check then passed and this function returned a path instead of the
+    // null its contract promises. (The joined result stays textually inside the root, so
+    // this was a broken contract rather than a working escape -- but the branch that is
+    // supposed to refuse never ran, which is not a property to leave resting on luck.)
+    if (isAbsolutePathAnyOs(filePath) && !path.isAbsolute(filePath)) {
+        return null;
+    }
+
     const resolvedTarget = path.isAbsolute(filePath)
         ? path.resolve(filePath)
         : path.resolve(resolvedRoot, filePath);
 
+    // Check BOTH separators, not just `path.sep`: on POSIX `path.sep` is '/', so a
+    // '..\\escape' form would slip past a sep-only test.
     const relative = path.relative(resolvedRoot, resolvedTarget);
-    if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+    if (relative === '..' || /^\.\.[/\\]/.test(relative) || isAbsolutePathAnyOs(relative)) {
         return null;
     }
 

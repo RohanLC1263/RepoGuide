@@ -10,7 +10,8 @@
     "url": "https://github.com/RohanLC1263/RepoGuide.git"
   },
   "engines": {
-    "vscode": "^1.115.0"
+    "vscode": "^1.115.0",
+    "node": ">=22.5.0"
   },
   "categories": [
     "Programming Languages",
@@ -119,7 +120,11 @@
         },
         "repoguide.retrieval.reranker": {
           "type": "string",
-          "enum": ["off", "bge", "minilm"],
+          "enum": [
+            "off",
+            "bge",
+            "minilm"
+          ],
           "default": "bge",
           "description": "Cross-encoder reranking of retrieved code before it is packed into the model's context (on by default, using bge). Retrieval scores never see the question, so a genuinely relevant snippet can be cut by the context budget while generic high-scoring matches survive -- reranking rescores the shortlist against the actual question. Measured against a no-reranker baseline over 38 real questions: misattributed citations roughly halved (11 -> 6) with no loss of answer substance, for ~11% added latency (28.2s -> 31.4s median) and no VRAM. 'minilm' = ms-marco-MiniLM-L-6-v2 is a lighter fallback for slower hardware, but measured WORSE than baseline on answer substance. Both run on CPU."
         },

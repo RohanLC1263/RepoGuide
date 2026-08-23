@@ -12,6 +12,7 @@ import { expandConstantsAndFacts } from './factExpansion';
 import { IndexManifestStore } from '../indexing/indexManifest';
 import * as fs from 'fs';
 import * as path from 'path';
+import { isAbsolutePathAnyOs, toWorkspaceRelativePath } from '../store/pathNormalization';
 import { ProgramGraphStore } from '../store/programGraphStore';
 import { FileAnnotationEngine } from '../comprehension/fileAnnotationEngine';
 import { CommunityClusteringOutput } from '../comprehension/communityClustering';
@@ -115,10 +116,12 @@ export class EvidencePacketBuilder {
      * under two different string forms after Set-based dedup in queryDispatcher.ts.
      */
     private normalizeFilePath(filePath: string): string {
-        if (path.isAbsolute(filePath)) {
-            return path.relative(this.workspaceRoot, filePath).replace(/\\/g, '/');
-        }
-        return filePath.replace(/\\/g, '/');
+        // OS-independent on purpose. These paths come from stores and providers, not from
+        // this process's own filesystem walk, so a Windows-style absolute path can arrive
+        // while running on Linux -- where `path.isAbsolute` reports it RELATIVE and the
+        // normalization silently no-ops, leaving `C:/workspace/src/widget.ts` as a dedup
+        // key alongside the real `src/widget.ts`. See toWorkspaceRelativePath.
+        return toWorkspaceRelativePath(filePath, this.workspaceRoot);
     }
 
     /**
@@ -793,9 +796,13 @@ export class EvidencePacketBuilder {
     private checkStale(item: EvidenceItem): boolean {
         if (!this.stores.manifestStore || !item.file) return false;
         try {
-            const absolutePath = path.isAbsolute(item.file) ? item.file : path.join(this.workspaceRoot, item.file);
+            // isAbsolutePathAnyOs, not path.isAbsolute: on Linux the latter calls a
+            // Windows-style path relative and path.join()s it onto the workspace root,
+            // producing a nonexistent path -- statSync throws, the catch below reports the
+            // item stale, and every such citation is wrongly flagged.
+            const absolutePath = isAbsolutePathAnyOs(item.file) ? item.file : path.join(this.workspaceRoot, item.file);
             const stat = fs.statSync(absolutePath);
-            const relPath = path.relative(this.workspaceRoot, absolutePath).replace(/\\/g, '/');
+            const relPath = toWorkspaceRelativePath(absolutePath, this.workspaceRoot);
             const entry = this.stores.manifestStore.getEntry(relPath) || this.stores.manifestStore.getEntry(item.file.replace(/\\/g, '/'));
             if (!entry) return true;
             if (entry.mtimeMs !== stat.mtimeMs || entry.size !== stat.size) {

@@ -17,7 +17,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -28,6 +28,15 @@ jobs:
       # natural (wrong) response is to add them to an exclusion list as broken tests.
       - name: Verify native Lance binding installed
         run: node -e "require('vectordb'); console.log('vectordb loaded OK on ' + process.platform)"
+
+      # node:sqlite is a hard, unguarded top-level import in src/store/sqliteLoader.ts and
+      # only exists from Node 22.5. On Node 20 it is simply absent, and the failure surfaces
+      # as 16 unrelated-looking store/registry/runtime suites dying with
+      # ERR_UNKNOWN_BUILTIN_MODULE -- which is exactly how it went unnoticed: it reads like
+      # broken tests, not like a runtime that cannot run this code at all. Assert it here so
+      # a Node downgrade names itself in one line instead.
+      - name: Verify node:sqlite is available (requires Node >= 22.5)
+        run: node -e "require('node:sqlite'); console.log('node:sqlite OK on ' + process.version)"
 
       - name: Compile
         run: npm run compile
@@ -63,7 +72,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies

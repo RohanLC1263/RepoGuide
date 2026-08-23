@@ -2940,3 +2940,143 @@ synthesis, so repeated runs are reproducible.
 **The condition to revisit:** when a self-contained fixture repository exists for the
 adversarial cases (removing blocker 2), running it on a self-hosted runner with a warm
 model becomes worthwhile and should be reconsidered then.
+
+## CI had never gone green since the real suite was wired up (2026-08-06)
+
+P0-4 replaced CI's single dummy test with the real suite. Every run on `main` since then
+failed, and nobody noticed because the failure is **invisible on Windows** — where all of
+this was developed and verified. Four consecutive runs red (`13acc340`, `db22f46b`,
+`5e78117e`, `572983a5`), all dying at the same step.
+
+Precise scope, since "CI has never gone green" overstates it: runs BEFORE `13acc340` were
+green, because `test:unit` then ran one test whose body was `assert.ok(true)`. What P0-4
+actually did was replace a meaningless green with an honest red — and then not check it.
+The `extension-host` job passed throughout, which is why the failure looked partial.
+
+Job-level detail from the Actions API for `572983a5`:
+
+```
+JOB headless        -> failure
+   9 failure  Unit tests (node:test and mocha)
+  10 skipped  Jest tests            <- the jest lane has never executed in CI, not once
+JOB extension-host  -> success
+```
+
+### Root cause 1: Node 20 cannot run this codebase at all
+
+`ci.yml` pinned `node-version: '20'`. `src/store/sqliteLoader.ts` opens with an unguarded
+top-level `import { DatabaseSync } from 'node:sqlite'`, and `node:sqlite` did not exist
+before Node 22.5. So on the runner it is not a failing test — it is a runtime that cannot
+load the module at all:
+
+```
+Error [ERR_UNKNOWN_BUILTIN_MODULE]: No such built-in module: node:sqlite
+    at Object.<anonymous> (/work/out/store/sqliteLoader.js:38:23)
+```
+
+That surfaced as **16 unrelated-looking suites** failing together (`factStore`,
+`logicalUnitStore`, `registry/*`, `runtime*`, `factExpansion`, `repositoryLivenessGate`,
+…), which reads like broken tests rather than a wrong runtime — the reason it survived
+review. The dev machine runs Node 24, where `node:sqlite` is present, so the requirement
+was real but never declared.
+
+Measured on genuine Linux (Docker, `node:20` vs `node:22`, fresh `npm ci` both times):
+
+| runtime | result |
+|---|---|
+| Node 20 | 691 tests, 675 pass, **16 fail** — every one `ERR_UNKNOWN_BUILTIN_MODULE` |
+| Node 22 | **757 tests, 757 pass, 0 fail** |
+
+Fixed by pinning CI to Node 22, declaring `engines.node: ">=22.5.0"` in package.json (it
+was implicit before — only `vscode` was declared), and adding a CI step that asserts
+`node:sqlite` loads, so a future downgrade names itself in one line instead of producing
+16 confusing suite failures.
+
+### Root cause 2: OS-dependent path handling
+
+Node's `path` aliases to `path.win32` on Windows and `path.posix` everywhere else, so
+`path.isAbsolute` answers *"absolute on the current host"*, not *"absolute"*. On Linux,
+`path.isAbsolute('C:\\workspace\\src\\widget.ts')` is `false` — the string is treated as
+RELATIVE and joined onto the workspace root.
+
+That is correct for paths this process just built from its own filesystem, and wrong for
+every path that arrived from somewhere else: LLM-authored citations, index artifacts
+persisted by an earlier session (possibly on another OS), and webview-supplied paths.
+
+New OS-independent helpers in `src/store/pathNormalization.ts` —
+`isAbsolutePathAnyOs()` and `toWorkspaceRelativePath()` — recognise POSIX roots, Windows
+drive roots and UNC on any host, without delegating detection to the OS-native module.
+Applied to the two CI-blocking sites in `evidencePacketBuilder.ts` and to the paths that
+carry model-authored or cross-session content:
+
+| site | why it is in the threat class |
+|---|---|
+| `evidencePacketBuilder.normalizeFilePath` | store/provider paths; the two failing CI tests |
+| `evidencePacketBuilder.checkStale` | manifest lookup; a mis-joined path flags every citation stale |
+| `ui/workspacePathResolver` | webview citation → "open this file" click target |
+| `security/pathSafety.isWithinWorkspace` | containment for `answerGate.readFileFresh` |
+| `answerGate` ×2, `citationVerifier` ×1 | file paths named by the model in an answer |
+
+**Security note, stated precisely rather than dramatically.** Two of these are boundary
+checks whose failure mode was to fail OPEN. `isWithinWorkspace` returned **true** for
+`C:\Users\victim\.ssh\id_rsa` on Linux whenever `process.cwd()` was inside the workspace
+root — the normal case, since VS Code and the MCP server both run there — because
+`path.relative` resolved the "relative" string against cwd and got no leading `..`.
+`resolveWorkspaceFilePath` likewise returned a path where its own doc comment promises
+`null`.
+
+Neither was a working arbitrary-file read: on POSIX that string is a bogus literal
+filename, not a traversal, so the subsequent `readFileSync`/`existsSync` failed anyway.
+So this was a **latent** hole — a guard that returned true for exactly what it exists to
+reject, saved only by a downstream accident. Recorded as latent, not as an exploit,
+because overstating it is its own kind of inaccuracy. Both now refuse a foreign-OS
+absolute path outright.
+
+Also fixed while in there: `resolveWorkspaceFilePath` tested traversal with
+`` relative.startsWith(`..${path.sep}`) ``, and on POSIX `path.sep` is `/`, so a
+`..\escape` form was never checked. Now tests both separators.
+
+`pathNormalizationCrossOs.test.ts` adds 13 tests, every assertion written to hold on BOTH
+hosts — a test that asserts only the host's own convention is precisely what let this
+through.
+
+### Follow-up: 70 remaining `path.relative` / `path.isAbsolute` call sites
+
+Triaged, not swept. The ones above are fixed because they receive paths that did not
+originate from the current process's own filesystem. The remaining **70** are logged here
+rather than left implicit, per Definition of Done #5. Reproduce the list with:
+
+```
+grep -rn "path\.relative(\|path\.isAbsolute(" src --include="*.ts" | grep -v "/test/"
+```
+
+Most are legitimate — they operate on paths this process just produced from its own
+`fs` walk, where the OS-native module is the correct choice. The ones worth auditing next,
+because they touch persisted or externally-sourced paths:
+`notes/notesManager.ts` (5), `query/hybridRetrievalFusion.ts` (4),
+`memory/ingestion/adrIngester.ts` (3), `comprehension/importGraphSearcher.ts` (3),
+`runtime/traceIngestionService.ts` (3), `comprehension/fileAnnotationEngine.ts` (2),
+`comprehension/fileLifecycleHandler.ts` (2), `feedback/feedbackCaptureService.ts` (2),
+`query/planAnalyzer.ts` (2), `intent/adr/*` (2), `mcp/mcpServer.ts` (1),
+`query/deadFileDetector.ts` (1), `query/investigationEngine.ts` (1).
+The `src/evaluation/*` occurrences (7) are standalone harnesses and are lowest priority.
+
+### Still open, NOT fixed here: 5 semantic-provider jest suites fail on Linux
+
+`csharpSemanticProvider`, `javaSemanticProvider`, `goSemanticProvider`,
+`pythonSemanticProvider` and `rustSemanticProvider` are reported failing on Linux
+(`cppSemanticProvider` and the TypeScript provider pass). **This is disclosed as a separate
+open item, not fixed and not silently absorbed into the work above.**
+
+What is known: all six are jest suites and all six pass on Windows (31 suites / 180 tests
+green locally). It is reportedly not a missing tree-sitter binding, and not the OS-path bug
+above — the golden fixtures build real temp files with `os.tmpdir()` + `path.join()`, which
+are genuine POSIX paths on a POSIX host. The failure shape is `result.status === 'FAILED'`
+with `result.relationships` empty where the fixture expects IMPORTS/EXTENDS.
+
+Because five of six non-TypeScript providers fail identically, the next step is a shared
+element — a base class, a shared query-file loading path, or a shared post-parse
+normalization step — read from `result.diagnostics`, rather than debugging each language.
+Not attempted here: it needs a working Linux environment, and the local Docker daemon
+became unstable partway through this investigation. **CI will now execute the jest lane for
+the first time, which is where this will be confirmed or refuted.**

@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { isAbsolutePathAnyOs } from '../store/pathNormalization';
 
 /**
  * Mechanically checks that a claim's citation actually SUPPORTS the claim, rather than
@@ -245,7 +246,7 @@ export function verifyCitedSymbolClaims(
                 cited = matches[0];
             }
         }
-        const abs = path.isAbsolute(cited) ? cited : path.join(workspaceRoot, cited);
+        const abs = isAbsolutePathAnyOs(cited) ? cited : path.join(workspaceRoot, cited);
         let content: string | null;
         try {
             content = readFile(abs);
