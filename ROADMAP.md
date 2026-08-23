@@ -3158,3 +3158,137 @@ asserted `path.join(workspaceRoot, ...)`. `workspaceRoot` there is
 POSIX where `C:` is just a directory name — so the expectation stayed relative while the
 function correctly returned an absolute path. Passed on Windows, failed on Linux, for a
 reason unrelated to the code under test. Expectation corrected to `path.resolve`.
+
+## Pre-publish audit remediation: shipped dependencies, package contents (2026-08-23)
+
+Findings from an independent audit run on a clean `git archive` export with a real
+`npm ci` and a real `vsce package`. Verified independently here the same way before acting.
+
+### The shipped .vsix carried a critical RCE, and three highs the audit did not name
+
+`npm audit` on a clean install: 22 vulnerabilities (2 critical, 14 high, 3 moderate, 3 low).
+What matters is the split between `dependencies` (ships to every user) and `devDependencies`
+(never ships). The audit named 4 shipping issues. Tracing every advisory against
+`npm ls --omit=dev` found **7**:
+
+| package | severity | chain |
+|---|---|---|
+| `protobufjs@6.11.6` | **critical** (RCE, CVSS 9.8) | `@xenova/transformers` → `onnxruntime-web@1.14.0` → `onnx-proto` |
+| `sharp@0.32.6` | high | `@xenova/transformers` |
+| `onnxruntime-web@1.14.0` | high | `@xenova/transformers` |
+| `axios@1.15.0` | high | `vectordb` |
+| `form-data@4.0.5` | high | `vectordb` → `axios` — **not in the audit** |
+| `ip-address@10.2.0` | high | `@modelcontextprotocol/sdk` → `express-rate-limit` — **not in the audit** |
+| `fast-uri@3.1.2` | high | `@modelcontextprotocol/sdk` → `ajv` — **not in the audit** |
+
+Everything else (`tar`, `undici`, `js-yaml`, `extract-zip`, `electron`, `brace-expansion`,
+`serialize-javascript`) is devDependency-only and confirmed absent from `--omit=dev`.
+
+**Result: `npm audit --omit=dev` reports 0 vulnerabilities**, verified on a clean
+`git archive` export with a fresh `npm ci` — not on the working tree. Four remain in the
+full tree (2 low, 1 moderate, 1 high), all devDependency-only; the only offered fix is a
+`--force` **downgrade** of mocha 11.7.5 → 11.3.0, which is not worth taking for a package
+that never ships.
+
+### `@xenova/transformers` → `@huggingface/transformers`, verified bit-identical
+
+The critical could not be patched in place: `@xenova/transformers@2.17.2` is the newest
+release and hard-pins `onnxruntime-web@1.14.0`. Migrated to the maintained successor
+`@huggingface/transformers@4.2.0`.
+
+The surface is small — two dynamic-import call sites, `localEmbeddingProvider.ts` and
+`crossEncoderReranker.ts`, using `pipeline`, `AutoTokenizer.from_pretrained`,
+`AutoModelForSequenceClassification.from_pretrained`, and the tokenizer/model calls. One
+real API change: `{ quantized: true }` became `{ dtype: 'q8' }` in v3+ (`quantized` is gone,
+not deprecated; `q8` is the same int8 weights the old flag selected).
+
+This touches the measured cross-encoder pipeline, so it was validated by **comparing actual
+model output**, not by "the unit tests still pass". A harness ran both reranker backends and
+the embedder over a fixed mixed-relevance input, before and after:
+
+```
+bge      IDENTICAL   order a>b>d>c>e   (scores equal to 6 decimals)
+minilm   IDENTICAL   order a>b>d>c>e
+embed    IDENTICAL   384 dims, same leading values
+```
+
+Same models, same quantization, same scores — the swap is behaviour-preserving, so the
+earlier reranker measurements (misattributed citations 11 → 6) still stand unchanged.
+
+The migration introduced one new advisory of its own — `adm-zip@0.5.18` via
+`onnxruntime-node` — closed by override rather than by npm's suggested **downgrade** to
+`@huggingface/transformers@3.8.1`.
+
+### Overrides, and why each one
+
+`axios` was the only override the audit asked for; four more were needed for the highs it
+missed, plus `adm-zip` from the migration. All are minor/patch bumps within the range the
+parent already accepts, except `adm-zip` (0.5→0.6, used by onnxruntime-node only to unpack
+prebuilt binaries at install time):
+
+```
+axios ^1.19.0   form-data ^4.0.6   ip-address ^10.5.0
+fast-uri ^3.1.6   sharp ^0.35.3   adm-zip ^0.6.0
+```
+
+`fast-uri` deliberately stays on 3.x (3.1.6 is past the vulnerable 3.0.0–3.1.4 range and
+still satisfies ajv's `^3.0.1`) rather than jumping to 4.x under a dependency that did not
+ask for it.
+
+### Package contents: files down 2001, bytes UP 38 MB
+
+`vsce package` on a clean export, before → after: **8624 files / 143.52 MB → 6623 files /
+181.82 MB**.
+
+The byte increase is real and is a direct cost of the security fix:
+`@huggingface/transformers` ships `onnxruntime-node` prebuilt binaries for three platforms
+(win32 124 MB + linux 53 MB + darwin 35 MB) where the old chain shipped a WASM backend.
+Stated plainly rather than buried — the package got heavier in exchange for removing a
+critical RCE, and the honest fix for the weight is the follow-up below, not reverting.
+
+Three exclusions landed, each verified against the real file list (`vsce ls`):
+
+- **`docs/**` — 0 entries.** The existing `*.md` rule matches root level only, so 38 files
+  of internal audit reports and investigation write-ups were shipping. The whole tree goes:
+  none of the four subtrees is linked from README.md or read at runtime (every `docs/...`
+  mention in `src/` is a code comment, checked by grep). README/CHANGELOG citations to
+  `docs/engineering-log/*` resolve against GitHub, which is where a Marketplace reader
+  follows them from — shipping the files inside the .vsix does not serve those links.
+- **`onnxruntime-web` — 0 entries, ~106 MB saved.** RepoGuide is Node-extension-host only
+  (`main` set, no `browser` entry, and it could not run in a web host anyway: native
+  tree-sitter addons, `node:sqlite`, LanceDB bindings, direct `fs`). Verified by moving the
+  directory aside in a real packaged export and re-running inference: **bit-identical**
+  reranker and embedder output.
+- **Model cache — 0 entries, 329 MB saved.** Not in the original audit, and only visible
+  because this pass actually ran the extension before packaging.
+  `@huggingface/transformers` caches downloaded weights *inside its own package directory*,
+  so the tree is clean on a fresh clone and hundreds of megabytes after anyone runs the
+  reranker or the eval harness. It turned a 206 MB package into 425 MB with no dependency
+  change at all. Any developer packaging from a machine they have tested on would have
+  shipped model weights.
+
+Also added: a Marketplace `icon` (`webviews/icon.png`, 256×256). It is a plain, legible
+mark, not a brand decision — replace it freely.
+
+## Follow-ups, not done in this pass
+
+- **Bundler / package size (deliberately deferred).** `vsce` still warns at 6623 files.
+  A bundler for a mixed TS + native-addon extension is real work and was explicitly kept
+  out of the security pass. The measurement above changes what the highest-value fix is:
+  the dominant cost is now **native binaries for three platforms (212 MB)**, which a
+  JS bundler does not touch. **Platform-specific VSIX targets** (`vsce package --target
+  win32-x64|linux-x64|darwin-arm64|…`) would cut ~150 MB per package on their own and
+  should be evaluated before, or alongside, bundling.
+- **P2-4, webview CSP hardening — still not implemented.** `wrapHtml` emits no CSP while
+  all three panels set `enableScripts: true`. No demonstrated live exploit (panels render
+  model output via `textContent`), so it is defence-in-depth, but it should land before a
+  wider release. Attempted and stopped once in an earlier session: `sidebarProvider` builds
+  its HTML from `index.html` and never calls `wrapHtml`, so a CSP in `wrapHtml` alone would
+  not cover it, and "zero console violations" cannot be observed from a headless harness
+  without a `securitypolicyviolation` reporter posted back through `postMessage`.
+- **LIMITATIONS.md re-verification.** A dated currency note now sits at the top saying
+  plainly what is stale and which entries are most likely still accurate. A real pass needs
+  re-running each failure class against a live corpus, not a doc edit.
+- **Marketplace publisher — Rohan's action, cannot be checked from here.**
+  `"publisher": "RohanLC1263"` needs a registered, verified publisher before `vsce publish`
+  will succeed (`vsce create-publisher`, or the Marketplace management portal).

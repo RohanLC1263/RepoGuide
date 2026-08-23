@@ -6,10 +6,10 @@ export class LocalEmbeddingProvider implements EmbeddingProvider {
 
     async initialize(): Promise<void> {
         try {
-            // Dynamic import because @xenova/transformers is an ESM module
-            const transformers = await import('@xenova/transformers');
+            // Dynamic import because @huggingface/transformers is an ESM module
+            const transformers = await import('@huggingface/transformers');
             this.extractor = await transformers.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
-                quantized: true,
+                dtype: 'q8',
             });
             this.initialized = true;
         } catch (err) {

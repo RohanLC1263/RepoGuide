@@ -65,3 +65,44 @@ out/test/**
 *.md
 !README.md
 !CHANGELOG.md
+
+# Internal development documentation. The root-level `*.md` rule above does NOT
+# reach this -- .vscodeignore glob `*.md` matches root level only -- so a real
+# `vsce package` run was shipping `docs/ (38 files) [582.98 KB]` of audit
+# reports, investigation write-ups and past security findings into the public
+# package.
+#
+# The whole tree goes, not just engineering-log/: `mcp-app-preview/` is a
+# developer's standalone browser mock of the MCP card, and both root-level docs
+# (`evaluation-harness.md`, `repository-preparation.md`) describe internal
+# workflow -- none of the four are linked from README.md and none are read at
+# runtime (every `docs/...` mention in src/ is a code COMMENT, verified by
+# grep, not a file read). README.md and CHANGELOG.md do cite
+# `docs/engineering-log/*` files, but those citations resolve against the
+# GitHub repository, which is where a reader follows them from the Marketplace
+# listing -- shipping the files inside the .vsix does not serve those links.
+docs/**
+
+# The WASM/browser ONNX backend, ~130 MB of the packaged size. RepoGuide is a
+# Node-extension-host extension only -- package.json declares `main` and no
+# `browser` entry, and it could not run in a web host regardless (native
+# tree-sitter addons, node:sqlite, LanceDB native bindings, direct fs access).
+# In the Node host, @huggingface/transformers resolves its execution provider to
+# onnxruntime-node; the web build is never loaded.
+#
+# Verified rather than assumed: with this directory moved aside in a real
+# packaged export, the cross-encoder reranker (both bge and minilm backends) and
+# the local embedder produced BIT-IDENTICAL output -- same scores to six
+# decimals, same ordering, same 384-dim vector -- as with it present.
+node_modules/@huggingface/transformers/node_modules/onnxruntime-web/**
+
+# Downloaded model weights. @huggingface/transformers caches every model it
+# fetches into its own package directory, so this is EMPTY on a fresh clone and
+# hundreds of megabytes the moment anyone runs the extension, the reranker, or
+# the eval harness before packaging -- 329 MB in the run that caught this, which
+# is how a 206 MB package became 425 MB without a single dependency changing.
+# The models are meant to be fetched on first use on the user's machine, never
+# shipped. Same reasoning as `.repoguide/**` above: a local runtime artifact of
+# developing this tool, not extension content.
+**/@huggingface/transformers/.cache/**
+**/@xenova/transformers/.cache/**

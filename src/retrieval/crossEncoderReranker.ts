@@ -14,7 +14,7 @@ import { EvidenceItem } from '../query/evidencePacket';
  * this stack, for three independent reasons: it is absent from the Ollama library, Ollama
  * 0.32.5 exposes no rerank endpoint (and its generate/chat/embed APIs cannot serve a
  * cross-encoder correctly in any case), and the HuggingFace repo ships no ONNX weights so
- * `@xenova/transformers` cannot load it either. Two ONNX cross-encoders that DO run on the
+ * `@huggingface/transformers` cannot load it either. Two ONNX cross-encoders that DO run on the
  * dependency this repo already has are offered instead, and which one ships is decided by
  * measurement rather than by benchmark table.
  *
@@ -89,7 +89,7 @@ export class CrossEncoderReranker {
         if (!this.pipelinePromise) {
             const spec = BACKENDS[this.backend];
             this.pipelinePromise = (async () => {
-                // Dynamic import: @xenova/transformers is ESM, matching the existing
+                // Dynamic import: @huggingface/transformers is ESM, matching the existing
                 // LocalEmbeddingProvider pattern in src/memory/embeddings/.
                 //
                 // Tokenizer + model directly rather than the `text-classification`
@@ -97,10 +97,10 @@ export class CrossEncoderReranker {
                 // to express the (query, passage) PAIR a cross-encoder exists to score.
                 // Passing a pair to it fails with "text.split is not a function".
                 // Going one level down is also what makes batching possible below.
-                const transformers = await import('@xenova/transformers') as any;
+                const transformers = await import('@huggingface/transformers') as any;
                 const [tokenizer, model] = await Promise.all([
                     transformers.AutoTokenizer.from_pretrained(spec.model),
-                    transformers.AutoModelForSequenceClassification.from_pretrained(spec.model, { quantized: true })
+                    transformers.AutoModelForSequenceClassification.from_pretrained(spec.model, { dtype: 'q8' })
                 ]);
                 return { tokenizer, model };
             })();

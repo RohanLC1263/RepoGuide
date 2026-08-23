@@ -1,5 +1,26 @@
 # RepoGuide Known Limitations
 
+> **Currency note (2026-08-23).** The body of this document is still dated 2026-07-11 and
+> has NOT been re-verified since. Six weeks of fixes landed after it — the audit
+> remediation rounds (P0-1 through P0-4, P1-1 through P1-6, several P2 items) and the
+> CI/packaging work — and none of them are reflected below. Treat every entry as "confirmed
+> as of 2026-07-11", not as of today.
+>
+> What that means in practice, stated rather than implied:
+> - The **product-quality** limitations are the ones most likely still accurate, because
+>   they are model-ceiling or architectural rather than bug-shaped: §1.1 (the local 7B
+>   inverts conditional/branch logic on "often"-frequency questions — root cause (c), a
+>   model ceiling), §2.4 (verification, decomposition and retries all run but are largely
+>   invisible in the UI), §2.3 (RepositoryBrain's query side is wired while its ingestion
+>   sources are empty on real projects), §3.5 (retrieval dedup at packing is still partial).
+>   None of these were touched by the post-July work.
+> - Entries describing **specific bugs** may have been fixed since without this file being
+>   updated. `ROADMAP.md` and `CHANGELOG.md` are authoritative for what changed after
+>   2026-07-11; where they disagree with this file, they win.
+>
+> A full re-verification pass is tracked in ROADMAP.md rather than done here, because
+> re-confirming each failure class needs real runs against a real corpus, not a doc edit.
+
 Last updated: 2026-07-11. This is the consolidated map of every confirmed failure class,
 grouped by root cause. Sources: the 2026-07-07/09 live investigation sessions (CraftConnect
 15-question eval, AnswerGate false-positive hunt, model-replay experiment, axios branch-logic
