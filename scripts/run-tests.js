@@ -192,13 +192,44 @@ if (mode === 'jest') {
         console.error(`[run-tests] jest not found at ${jestBin} -- run \`npm ci\`.`);
         process.exit(1);
     }
-    console.log(`[run-tests] jest: ${files.length} file(s)`);
-    const jr = spawnSync(
+    // Suites that load a native tree-sitter grammar get their OWN jest process.
+    //
+    // Two such suites in one jest process make the second one's provider return
+    // status:'FAILED' with no entities or relationships. It is an artefact of the jest
+    // environment, NOT a product defect: a plain Node process loads all seven grammars and
+    // parses correctly with each (verified on Linux), and every one of these suites passes
+    // on its own. It is also not Linux-specific -- `jest --runInBand` reproduces it on
+    // Windows too. What hid it was core count: with 24 cores jest spreads these suites
+    // across enough workers that each process loads one grammar, while a 2-core CI runner
+    // packs several into one.
+    //
+    // Isolating them costs ~6 extra jest startups and makes the lane deterministic
+    // everywhere instead of dependent on how many cores the machine happens to have.
+    // Root-causing the jest/native-addon interaction itself is tracked in ROADMAP.md.
+    const GRAMMAR_SUITE = /providers[/\\](csharp|java|go|python|rust|cpp)[/\\]/;
+    const isolated = files.filter(f => GRAMMAR_SUITE.test(f));
+    const shared = files.filter(f => !GRAMMAR_SUITE.test(f));
+
+    const runJest = paths => spawnSync(
         process.execPath,
-        [jestBin, '--runTestsByPath', ...files.map(f => 'src/' + f)],
+        [jestBin, '--runTestsByPath', ...paths.map(f => 'src/' + f)],
         { cwd: ROOT, stdio: 'inherit', env: process.env }
-    );
-    process.exit(jr.status === null ? 1 : jr.status);
+    ).status;
+
+    console.log(`[run-tests] jest: ${files.length} file(s) -- ${shared.length} together, ${isolated.length} isolated (native grammar)`);
+
+    let failed = 0;
+    if (shared.length) {
+        failed += runJest(shared) === 0 ? 0 : 1;
+    }
+    for (const one of isolated) {
+        console.log(`[run-tests] jest (isolated): ${one}`);
+        failed += runJest([one]) === 0 ? 0 : 1;
+    }
+    if (failed) {
+        console.error(`[run-tests] jest: ${failed} invocation(s) failed`);
+    }
+    process.exit(failed ? 1 : 0);
 }
 
 const compiled = files.map(toOut);

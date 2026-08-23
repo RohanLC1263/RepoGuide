@@ -1,3 +1,5 @@
+import * as path from 'path';
+
 /**
  * Case+slash-folded form of a file path, for use ONLY as a lookup/matching key
  * (SQL `lower(filePath) = ?` comparisons, dedup sets like `touchedFiles`) --
@@ -44,8 +46,30 @@ export function isAbsolutePathAnyOs(filePath: string): boolean {
 }
 
 /** True for a Windows drive-rooted or UNC path, on any host. */
-function isWindowsStyleAbsolute(filePath: string): boolean {
+export function isWindowsStyleAbsolute(filePath: string): boolean {
     return /^[A-Za-z]:[/\\]/.test(filePath) || /^\\\\/.test(filePath);
+}
+
+/**
+ * True when `filePath` is absolute in a syntax the CURRENT host does not understand, AND
+ * `workspaceRoot` is not written in that same syntax -- i.e. the two cannot be compared
+ * meaningfully and the path cannot be inside the workspace.
+ *
+ * The second half matters. A bare "is this Windows-absolute while we run POSIX" test is too
+ * eager: when the ROOT is Windows-shaped too (as in cross-platform fixtures, and in any
+ * artifact written by a Windows session and read back on Linux), the pair is internally
+ * consistent and `path.resolve` mangles both ends identically, so ordinary containment
+ * still gives the right answer. Refusing there would reject legitimately-inside paths.
+ * Refuse only when the styles genuinely disagree.
+ */
+export function isForeignAbsolutePath(filePath: string, workspaceRoot: string): boolean {
+    if (!isAbsolutePathAnyOs(filePath)) {
+        return false;
+    }
+    if (path.isAbsolute(filePath)) {
+        return false;
+    }
+    return !(isWindowsStyleAbsolute(filePath) && isWindowsStyleAbsolute(workspaceRoot));
 }
 
 /**

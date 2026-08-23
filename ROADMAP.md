@@ -3080,3 +3080,81 @@ normalization step — read from `result.diagnostics`, rather than debugging eac
 Not attempted here: it needs a working Linux environment, and the local Docker daemon
 became unstable partway through this investigation. **CI will now execute the jest lane for
 the first time, which is where this will be confirmed or refuted.**
+
+### Follow-up (same day): the semantic-provider failures, root-caused and fixed
+
+The entry above listed the 5 failing semantic-provider jest suites as a separate, still-open
+item, reported as Linux-only. Both halves of that framing turned out to be wrong, and the
+correction matters more than the fix.
+
+**It is not Linux-specific.** `jest --runInBand` on the csharp + go pair reproduces it on
+Windows:
+
+```
+FAIL src/test/indexing/semantic/providers/go/goSemanticProvider.test.ts
+Test Suites: 1 failed, 1 passed, 2 total
+```
+
+**It is not a per-language bug.** Every one of the six suites passes on its own, on Linux:
+
+```
+combo: csharp          -> 10 passed, 10 total
+combo: csharp go       -> 1 failed, 1 passed
+combo: csharp rust     -> 1 failed, 1 passed
+combo: csharp cpp      -> 1 failed, 1 passed
+```
+
+The suite that fails is always the one loaded **second**. Which languages fail therefore
+varies between runs and between machines — the earlier report had cpp passing and rust
+failing; a Linux run here had cpp failing and rust passing. That variance was the clue: it
+is scheduling, not language.
+
+**What actually decides it is core count.** jest distributes test files across workers; a
+24-core dev machine spreads these six suites across enough worker processes that each loads
+exactly one grammar, while a 2-core CI runner packs several into one process. That is the
+entire reason this looked like a Linux defect: it was masked locally by having more cores.
+
+**It is a jest-environment artefact, not a product defect.** Verified on Linux in a plain
+Node process: all seven grammars load through the real `getTreeSitterLanguage()`, and all
+seven parse correctly, in one process:
+
+```
+csharp loaded   go loaded   java loaded   python loaded   rust loaded   cpp loaded   typescript loaded
+csharp root=compilation_unit   java root=program   python root=module   rust root=source_file   cpp root=translation_unit
+```
+
+Running both providers back to back in one plain Node process returns `status=SUCCESS` for
+both, in either order. So indexing a polyglot repository on Linux is fine — the failure only
+appears inside jest's module registry.
+
+**Fix:** `scripts/run-tests.js` gives each grammar-loading suite its own jest process (25
+suites together, 6 isolated). Costs ~6 extra jest startups and makes the lane deterministic
+everywhere rather than dependent on how many cores the machine has. Verified green on Linux
+at CI-like resources (`--cpus=2 -m 7g`): 120 + 10 + 10 + 10 + 10 + 8 + 12 = **180 tests, 0
+failures**, and unchanged on Windows.
+
+Root-causing the underlying jest/N-API interaction — why a second native tree-sitter addon
+in one jest module registry silently yields empty parse results — is left open. It is worth
+knowing, but it does not block CI and does not affect the shipped extension.
+
+### Correction: one of the two workspacePathResolver failures was mine
+
+The first pass of this fix refused any foreign-OS absolute path outright. That broke a
+legitimate case: a Windows-shaped path under a Windows-shaped *root* is internally
+consistent, and `path.resolve` mangles both ends identically, so ordinary containment still
+gives the right answer. Refusing there rejected paths that were genuinely inside the
+workspace. Replaced with `isForeignAbsolutePath(filePath, workspaceRoot)`, which refuses
+only when the two styles actually disagree.
+
+A second bug in the same file was mine as well: using `path.isAbsolute` to decide whether to
+join onto the root meant that on POSIX a Windows-shaped target was called relative and
+`path.resolve` **doubled** the root onto it (`/w/C:/proj` + `C:/proj/src/a.ts`), after which
+the containment check saw a drive-letter-leading "relative" result and refused it.
+
+And one failure in that file was NOT mine and predates this work:
+`resolveWorkspaceFilePath` documents that it returns a resolved absolute path, but the test
+asserted `path.join(workspaceRoot, ...)`. `workspaceRoot` there is
+`path.join('C:', 'workspace', 'project')` — absolute on Windows, a *relative* string on
+POSIX where `C:` is just a directory name — so the expectation stayed relative while the
+function correctly returned an absolute path. Passed on Windows, failed on Linux, for a
+reason unrelated to the code under test. Expectation corrected to `path.resolve`.

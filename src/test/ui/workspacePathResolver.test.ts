@@ -9,7 +9,13 @@ describe('resolveWorkspaceFilePath', () => {
 
     test('resolves a relative path inside the workspace', () => {
         const result = resolveWorkspaceFilePath('src/index.ts', workspaceRoot);
-        expect(result).toBe(path.join(workspaceRoot, 'src', 'index.ts'));
+        // path.RESOLVE, not path.join. The function documents that it returns a resolved
+        // absolute path, and `workspaceRoot` here is `path.join('C:', 'workspace',
+        // 'project')` -- which is absolute on Windows but a RELATIVE string on POSIX, where
+        // 'C:' is just a directory name. path.join left the expectation relative while the
+        // function correctly returned an absolute path, so this passed on Windows and
+        // failed on Linux for a reason that had nothing to do with the code under test.
+        expect(result).toBe(path.resolve(workspaceRoot, 'src', 'index.ts'));
     });
 
     test('accepts an absolute path that is genuinely inside the workspace', () => {

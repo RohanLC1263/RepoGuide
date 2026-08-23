@@ -1,5 +1,5 @@
 import * as path from 'path';
-import { isAbsolutePathAnyOs } from '../store/pathNormalization';
+import { isForeignAbsolutePath } from '../store/pathNormalization';
 
 /**
  * True when `fsPath` resolves to a location inside `workspaceRoot` (including the root
@@ -29,7 +29,7 @@ export function isWithinWorkspace(fsPath: string, workspaceRoot: string): boolea
     // bogus literal filename rather than a traversal -- so this was a guard failing OPEN
     // rather than a working escape. A containment check that returns true for what it is
     // meant to reject is not a check, regardless of what saves it downstream.
-    if (isAbsolutePathAnyOs(fsPath) && !path.isAbsolute(fsPath)) {
+    if (isForeignAbsolutePath(fsPath, workspaceRoot)) {
         return false;
     }
     const relative = path.relative(workspaceRoot, fsPath);

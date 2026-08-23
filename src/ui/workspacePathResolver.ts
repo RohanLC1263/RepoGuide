@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { isAbsolutePathAnyOs } from '../store/pathNormalization';
+import { isAbsolutePathAnyOs, isForeignAbsolutePath } from '../store/pathNormalization';
 
 /**
  * Resolves a citation/note/brief-supplied file path against the workspace
@@ -35,11 +35,17 @@ export function resolveWorkspaceFilePath(filePath: string, workspaceRoot: string
     // null its contract promises. (The joined result stays textually inside the root, so
     // this was a broken contract rather than a working escape -- but the branch that is
     // supposed to refuse never ran, which is not a property to leave resting on luck.)
-    if (isAbsolutePathAnyOs(filePath) && !path.isAbsolute(filePath)) {
+    if (isForeignAbsolutePath(filePath, workspaceRoot)) {
         return null;
     }
 
-    const resolvedTarget = path.isAbsolute(filePath)
+    // isAbsolutePathAnyOs, not path.isAbsolute, for the SAME reason the guard above exists:
+    // a Windows-shaped path under a Windows-shaped root (a cross-OS artifact, or a fixture)
+    // is consistent and must be treated as absolute. Using path.isAbsolute here on POSIX
+    // called it relative and path.resolve() DOUBLED the root onto it
+    // ('/w/C:/proj' + 'C:/proj/src/a.ts'), after which the containment check saw a
+    // drive-letter-leading "relative" result and refused a path that was genuinely inside.
+    const resolvedTarget = isAbsolutePathAnyOs(filePath)
         ? path.resolve(filePath)
         : path.resolve(resolvedRoot, filePath);
 
