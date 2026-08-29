@@ -332,6 +332,7 @@
     "test:list": "node scripts/run-tests.js list",
     "test:unit:watchdog": "node scripts/run-with-timeout.js 600 npm run test:unit",
     "eval:mini": "npm run compile && node out/evaluation/cli.js",
+    "eval:ragas-export": "npm run compile && node out/evaluation/ragasExportCli.js",
     "eval:commit-manual": "npm run compile && node out/evaluation/commitManual.js",
     "snapshot:artifacts": "npm run compile && node out/evaluation/snapshotCli.js",
     "phase8:smoke": "npm run compile && node out/evaluation/investigationSmoke.js",

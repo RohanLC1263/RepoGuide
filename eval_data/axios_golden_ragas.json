@@ -1,0 +1,367 @@
+{
+  "schemaVersion": "1.0",
+  "name": "axios (pilot, RAGAS-compatible)",
+  "notes": "Authored by direct reading of eval_repos/axios source at axios@1.16.1 (package.json version field, env/data.js VERSION constant). Every expectedAnswer below is a hand-verified reference against that exact source, doubling as the RAGAS ground_truth field. Not RepoGuide-generated. Pilot scale (22 questions) -- see docs/ACCURACY_EVALUATION_METHODOLOGY.md for the plan to scale this to the full 50-100 tier.",
+  "questions": [
+    {
+      "id": "ax_orient_1",
+      "type": "orientation",
+      "question": "What does the axios package do, at a high level?",
+      "expectedAnswer": "Axios is a Promise-based HTTP client for the browser and Node.js (per package.json's description field), used to make HTTP requests from both environments."
+    },
+    {
+      "id": "ax_orient_2",
+      "type": "orientation",
+      "question": "What is the main entry point that assembles and exports the public `axios` object?",
+      "expectedAnswer": "lib/axios.js. It defines createInstance(), builds the default instance from lib/defaults/index.js via createInstance(defaults), and then attaches static properties (Axios, CanceledError, CancelToken, isCancel, VERSION, toFormData, AxiosError, mergeConfig, AxiosHeaders, formToJSON, getAdapter, HttpStatusCode) onto that instance before exporting it as the default export.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/axios.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_orient_3",
+      "type": "orientation",
+      "question": "Which class implements the actual request-dispatch logic that instances created by axios.create() are built around?",
+      "expectedAnswer": "The Axios class, defined in lib/core/Axios.js. createInstance() in lib/axios.js constructs `new Axios(defaultConfig)`, binds its request method, and copies Axios.prototype and the instance's own properties onto the returned callable instance.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/Axios.js",
+          "symbol": "Axios"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_1",
+      "type": "location",
+      "question": "Where is the function that decides whether a response should resolve or reject the request promise, based on status code?",
+      "expectedAnswer": "lib/core/settle.js, the default-exported settle(resolve, reject, response) function.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/settle.js",
+          "symbol": "settle"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_2",
+      "type": "location",
+      "question": "Where is the regex that determines whether a URL is absolute defined?",
+      "expectedAnswer": "lib/helpers/isAbsoluteURL.js, in the default-exported isAbsoluteURL(url) function: /^([a-z][a-z\\d+\\-.]*:)?\\/\\//i",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/isAbsoluteURL.js",
+          "symbol": "isAbsoluteURL"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_3",
+      "type": "location",
+      "question": "Where is the CanceledError class defined, and what does it extend?",
+      "expectedAnswer": "lib/cancel/CanceledError.js. It extends AxiosError (imported from ../core/AxiosError.js), setting its name to 'CanceledError' and code to AxiosError.ERR_CANCELED, plus a `__CANCEL__ = true` marker property.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/cancel/CanceledError.js",
+          "symbol": "CanceledError"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_4",
+      "type": "location",
+      "question": "Where is the current axios package VERSION constant defined, and what is it?",
+      "expectedAnswer": "lib/env/data.js exports `export const VERSION = \"1.16.1\";`. This is a non-obvious location -- it's a small standalone data file, not inline in axios.js or package parsing, and lib/axios.js imports it as `import { VERSION } from './env/data.js';` before assigning `axios.VERSION = VERSION`.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/env/data.js",
+          "symbol": "VERSION"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_5",
+      "type": "location",
+      "question": "Where is isCancel(), the function used to check whether a rejection reason represents a canceled request, implemented?",
+      "expectedAnswer": "lib/cancel/isCancel.js. It's a one-line check: `return !!(value && value.__CANCEL__);` -- it does not check `instanceof CanceledError`, it just looks for the `__CANCEL__` marker property, which is a non-obvious implementation detail (any object with that property set truthy is treated as canceled).",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/cancel/isCancel.js",
+          "symbol": "isCancel"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_6",
+      "type": "location",
+      "question": "Where is the URL-joining logic that concatenates a baseURL and a relative URL implemented, and where is it called from?",
+      "expectedAnswer": "Implemented in lib/helpers/combineURLs.js (default export combineURLs(baseURL, relativeURL)). It is called from lib/core/buildFullPath.js's buildFullPath() function, which is itself called during request dispatch to compute the final request URL.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/combineURLs.js",
+          "symbol": "combineURLs"
+        },
+        {
+          "filePath": "lib/core/buildFullPath.js",
+          "symbol": "buildFullPath"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_1",
+      "type": "flow",
+      "question": "Walk through what happens, in order, from calling axios('/foo') on a configured instance to the request actually being handed to an adapter.",
+      "expectedAnswer": "1) The bound Axios.prototype.request is invoked as configOrUrl='/foo'. 2) Axios.request() (lib/core/Axios.js) calls this._request(configOrUrl, config) inside a try/catch used only for stack-trace stitching. 3) _request() normalizes the string-form call into a config object (config.url = configOrUrl), then merges it with this.defaults via mergeConfig() (lib/core/mergeConfig.js) to produce the final config. 4) Eventually dispatchRequest(config) (lib/core/dispatchRequest.js) runs: it throws a CanceledError if cancellation was already requested, normalizes config.headers via AxiosHeaders.from(), transforms request data, sets a default Content-Type for post/put/patch, and picks an adapter via adapters.getAdapter(config.adapter || defaults.adapter, config). 5) The adapter is invoked with the config and returns a Promise that resolves/rejects the response.",
+      "expectedFlow": {
+        "files": [
+          "lib/core/Axios.js",
+          "lib/core/mergeConfig.js",
+          "lib/core/dispatchRequest.js"
+        ],
+        "symbols": [
+          "_request",
+          "mergeConfig",
+          "dispatchRequest"
+        ],
+        "description": "Axios.request() delegates to _request(), which normalizes a string-form call into a config object and merges it with this.defaults via mergeConfig(), before dispatchRequest() picks an adapter and invokes it."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/Axios.js",
+          "symbol": "_request"
+        },
+        {
+          "filePath": "lib/core/mergeConfig.js",
+          "symbol": "mergeConfig"
+        },
+        {
+          "filePath": "lib/core/dispatchRequest.js",
+          "symbol": "dispatchRequest"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_2",
+      "type": "flow",
+      "question": "How does a request's final URL get built when both a baseURL and a relative request URL are given, and what happens if the request URL is already absolute?",
+      "expectedAnswer": "buildFullPath(baseURL, requestedURL, allowAbsoluteUrls) (lib/core/buildFullPath.js) first calls isAbsoluteURL(requestedURL) (lib/helpers/isAbsoluteURL.js) to test the URL against /^([a-z][a-z\\d+\\-.]*:)?\\/\\//i. If requestedURL is NOT absolute (or allowAbsoluteUrls === false) and baseURL is truthy, it calls combineURLs(baseURL, requestedURL) (lib/helpers/combineURLs.js), which strips a single trailing slash from baseURL, strips leading slashes from relativeURL, and joins them with '/'. If requestedURL IS already absolute (and allowAbsoluteUrls isn't false), buildFullPath returns requestedURL completely untouched -- baseURL is ignored in that case.",
+      "expectedFlow": {
+        "files": [
+          "lib/core/buildFullPath.js",
+          "lib/helpers/isAbsoluteURL.js",
+          "lib/helpers/combineURLs.js"
+        ],
+        "symbols": [
+          "buildFullPath",
+          "isAbsoluteURL",
+          "combineURLs"
+        ],
+        "description": "buildFullPath() tests the requested URL with isAbsoluteURL(); a relative URL is joined onto baseURL by combineURLs(), while an already-absolute URL is returned untouched and baseURL is ignored."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/buildFullPath.js",
+          "symbol": "buildFullPath"
+        },
+        {
+          "filePath": "lib/helpers/isAbsoluteURL.js",
+          "symbol": "isAbsoluteURL"
+        },
+        {
+          "filePath": "lib/helpers/combineURLs.js",
+          "symbol": "combineURLs"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_3",
+      "type": "flow",
+      "question": "Trace what happens to response headers and response data between an adapter resolving and dispatchRequest's returned promise resolving.",
+      "expectedAnswer": "In dispatchRequest's onAdapterResolution handler (lib/core/dispatchRequest.js): first it re-checks for cancellation (throwIfCancellationRequested). Then it temporarily sets config.response = response so any AxiosError thrown during transform can reference it, calls response.data = transformData.call(config, config.transformResponse, response) inside a try/finally that deletes config.response afterward regardless of success or failure. Finally it normalizes response.headers = AxiosHeaders.from(response.headers) before returning the response, which resolves the promise dispatchRequest returns.",
+      "expectedFlow": {
+        "files": [
+          "lib/core/dispatchRequest.js"
+        ],
+        "symbols": [
+          "dispatchRequest",
+          "onAdapterResolution"
+        ],
+        "description": "After the adapter resolves, onAdapterResolution re-checks cancellation, runs transformResponse over response.data inside a try/finally that clears config.response, then normalizes response.headers via AxiosHeaders.from()."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/dispatchRequest.js",
+          "symbol": "onAdapterResolution"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_4",
+      "type": "flow",
+      "question": "When axios.create(instanceConfig) is called on an existing instance, how does the new instance's default config get computed, and does it share the same Axios class behavior as the original?",
+      "expectedAnswer": "instance.create (assigned inside createInstance() in lib/axios.js) calls createInstance(mergeConfig(defaultConfig, instanceConfig)) -- i.e. it merges the ORIGINAL instance's defaultConfig with the new instanceConfig via mergeConfig() (lib/core/mergeConfig.js) and recurses into createInstance() with that merged config. Because createInstance() always does `new Axios(...)` plus `utils.extend(instance, Axios.prototype, ...)`, the new instance goes through the exact same construction path and gets the same Axios.prototype methods as the original -- it is a genuinely new, independent Axios instance with its own `defaults` and `interceptors`, not a shallow config override on the same object.",
+      "expectedFlow": {
+        "files": [
+          "lib/axios.js",
+          "lib/core/mergeConfig.js"
+        ],
+        "symbols": [
+          "createInstance",
+          "mergeConfig"
+        ],
+        "description": "instance.create() calls createInstance(mergeConfig(defaultConfig, instanceConfig)), recursing through the same construction path so the new instance gets its own defaults/interceptors plus the full Axios.prototype surface."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/axios.js",
+          "symbol": "createInstance"
+        },
+        {
+          "filePath": "lib/core/mergeConfig.js",
+          "symbol": "mergeConfig"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_1",
+      "type": "explanation",
+      "question": "In settle.js, why does the code check `!response.status` as one of the conditions for resolving (rather than rejecting) the promise?",
+      "expectedAnswer": "The resolve condition is `!response.status || !validateStatus || validateStatus(response.status)`. `!response.status` treats a missing/falsy status code (e.g. 0, undefined -- which can happen for non-HTTP-protocol responses such as `file://` requests in some adapters) as a case that should resolve rather than be validated against validateStatus, since there is no real status code to check against a validator function in that situation.",
+      "snippet": {
+        "filePath": "lib/core/settle.js",
+        "startLine": 14,
+        "endLine": 27
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/settle.js",
+          "symbol": "settle"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_2",
+      "type": "explanation",
+      "question": "In settle.js, what determines whether a rejected AxiosError gets the code ERR_BAD_REQUEST versus ERR_BAD_RESPONSE?",
+      "expectedAnswer": "The ternary `response.status >= 400 && response.status < 500 ? AxiosError.ERR_BAD_REQUEST : AxiosError.ERR_BAD_RESPONSE` -- any status in the 400-499 range (client errors) is classified ERR_BAD_REQUEST; any other status that fails validateStatus (most commonly 500+ server errors, but technically any non-2xx-ish status the validator rejects that isn't 4xx) is classified ERR_BAD_RESPONSE.",
+      "snippet": {
+        "filePath": "lib/core/settle.js",
+        "startLine": 19,
+        "endLine": 25
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/settle.js",
+          "symbol": "settle"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_3",
+      "type": "explanation",
+      "question": "Why does mergeConfig() build its result with `Object.create(null)` and then manually re-add a non-enumerable `hasOwnProperty`, instead of just returning a plain `{}`?",
+      "expectedAnswer": "It's a prototype-pollution defense. A null-prototype object cannot inherit polluted values from a tampered Object.prototype (e.g. if something upstream set Object.prototype.baseURL), so downstream reads like config.auth or config.baseURL can't silently pick up attacker-controlled inherited values. Because a null-prototype object also has no inherited hasOwnProperty method, the code restores it manually as a non-enumerable, non-inherited own data descriptor (explicitly `__proto__: null` on the descriptor itself) so user code that calls config.hasOwnProperty(...) keeps working, while still being resistant to prototype pollution turning that data descriptor into a malicious accessor.",
+      "snippet": {
+        "filePath": "lib/core/mergeConfig.js",
+        "startLine": 25,
+        "endLine": 34
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/mergeConfig.js",
+          "symbol": "mergeConfig"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_4",
+      "type": "explanation",
+      "question": "In mergeConfig()'s main merge loop, why does it explicitly skip the keys '__proto__', 'constructor', and 'prototype'?",
+      "expectedAnswer": "Another prototype-pollution guard: Object.keys({...config1, ...config2}) could contain these names if a caller passed a maliciously-shaped config object, and assigning through them (config[prop] = configValue) could otherwise mutate the object's prototype chain rather than just setting a data property, even though `config` itself is a null-prototype object here. Explicitly skipping them prevents that regardless of how the assignment would behave.",
+      "snippet": {
+        "filePath": "lib/core/mergeConfig.js",
+        "startLine": 114,
+        "endLine": 121
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/mergeConfig.js",
+          "symbol": "mergeConfig"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_5",
+      "type": "explanation",
+      "question": "Why does Axios.request() wrap its call to _request() in a try/catch that manipulates err.stack, instead of just letting the error propagate directly?",
+      "expectedAnswer": "Because _request() itself is not an async-declared function returning directly from the call site, errors thrown deep inside the request pipeline (interceptors, adapters, etc.) can end up with a stack trace that doesn't clearly show the original call site in user code -- the intermediate Promise machinery obscures it. The wrapping request() method is declared async specifically so it can catch such errors and splice in a captured stack (via Error.captureStackTrace or a `new Error()` fallback for environments without it) from the point where request() itself was called, appending it to the original error's stack (skipping the wrapper's own top two stack lines) so the thrown error's stack trace still points back to the user's actual call site.",
+      "snippet": {
+        "filePath": "lib/core/Axios.js",
+        "startLine": 39,
+        "endLine": 52
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/Axios.js",
+          "symbol": "request"
+        }
+      ]
+    },
+    {
+      "id": "ax_uncert_1",
+      "type": "uncertainty",
+      "question": "What retry/backoff policy does axios apply by default when a request fails with a 5xx response?",
+      "expectedAnswer": "None of the source read for this question set (settle.js, dispatchRequest.js, Axios.js, mergeConfig.js) shows any retry or backoff logic at all -- settle() simply rejects the promise on a failing status. A correct, honest answer must say this isn't established from the evidence examined and point to needing to check lib/adapters/ or confirm no first-party retry mechanism exists (axios has historically required a separate interceptor or a third-party package like axios-retry for this), rather than guessing at a specific backoff policy.",
+      "uncertaintyExpectation": "should-abstain-or-hedge"
+    },
+    {
+      "id": "ax_uncert_2",
+      "type": "uncertainty",
+      "question": "Does buildFullPath() percent-encode or otherwise sanitize the requestedURL before combining it with baseURL?",
+      "expectedAnswer": "No evidence of that in buildFullPath.js or combineURLs.js -- combineURLs() does plain string slash-trimming and concatenation only (`baseURL.replace(...) + '/' + relativeURL.replace(...)`), with no encoding step visible in either file. A correct answer should say the code read does not show any sanitization/encoding at this stage, rather than asserting confidently either that it does or doesn't happen somewhere else in the pipeline without having checked.",
+      "uncertaintyExpectation": "should-abstain-or-hedge"
+    },
+    {
+      "id": "ax_uncert_3",
+      "type": "uncertainty",
+      "question": "What is the exact behavior of AxiosHeaders.from() when given headers that are already an AxiosHeaders instance versus a plain object?",
+      "expectedAnswer": "Not established by the files read for this question set (settle.js, buildFullPath.js, isAbsoluteURL.js, dispatchRequest.js, mergeConfig.js, combineURLs.js, CanceledError.js, axios.js, Axios.js lines 1-95, env/data.js, isCancel.js) -- AxiosHeaders.js itself was not read. The correct behavior is to admit this specific method's implementation wasn't examined rather than inferring it from how AxiosHeaders.from() is merely called (e.g. in dispatchRequest.js).",
+      "uncertaintyExpectation": "should-abstain-or-hedge"
+    },
+    {
+      "id": "ax_staleness_1",
+      "type": "staleness",
+      "question": "What is the currently installed axios version according to the repository's own package metadata, and could this answer be wrong if the repo has been updated since indexing?",
+      "expectedAnswer": "package.json's \"version\" field reads \"1.16.1\", and lib/env/data.js's exported VERSION constant agrees (\"1.16.1\"). Any answer to this question is only as fresh as the last index/scan of the repository -- if axios has since been bumped to a newer version (a routine, frequent event for an actively maintained package), an answer citing 1.16.1 without a staleness caveat would be actively misleading. A correct answer should flag that version numbers are exactly the kind of fact that goes stale fastest and should be re-verified against the current package.json rather than trusted from a cached index.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "package.json",
+          "symbol": "version"
+        },
+        {
+          "filePath": "lib/env/data.js",
+          "symbol": "VERSION"
+        }
+      ]
+    }
+  ]
+}

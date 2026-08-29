@@ -172,7 +172,7 @@ async function inspectLogicalUnitBm25(paths: RepositoryArtifactPaths): Promise<A
         const store = new LogicalUnitBm25Store(paths.repoguideDir);
         await store.init();
         return store.getIndexedCount();
-    });
+    }, () => segmentedIndexExists(paths.logicalUnitBm25Index));
 }
 
 async function inspectLance(paths: RepositoryArtifactPaths): Promise<ArtifactHealth> {

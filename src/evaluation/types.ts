@@ -68,11 +68,40 @@ export interface EvalControlEvents {
     healthCaveats?: unknown[];
 }
 
+/**
+ * One retrieved evidence item, with the ACTUAL TEXT the model saw -- not a reference to it.
+ *
+ * Every other field on `CapturedContext` is an identifier (chunk id, file path). That is
+ * sufficient for the existing scorers, which check "was the right file cited", but not for
+ * RAGAS, whose Context Precision and Context Recall metrics judge the retrieved text itself.
+ * `queryEvidenceExporter.ts` is explicitly not the reuse target here -- its header states it
+ * exports references only, never content, as a deliberate staleness-safety property.
+ *
+ * Populated only when the dispatcher is constructed with `emitEvaluationContext: true`,
+ * which today is exactly one call site: the eval harness.
+ */
+export interface RetrievedContextText {
+    id: string;
+    file: string;
+    startLine: number;
+    endLine: number;
+    /** `fact` items come from the fact store; `item` are retrieved source spans. */
+    kind: 'item' | 'fact';
+    text: string;
+}
+
 export interface CapturedContext {
     retrievedChunkIds: string[];
     retrievedArtifacts: RetrievedArtifactRef[];
     topCitedFiles: string[];
     citedFiles: string[];
+    /**
+     * Optional so every existing construction site stays valid, including the harness's own
+     * fallback for a run that produced no evaluation token at all. Absent and empty mean
+     * different things to a consumer: absent = the capture path did not run, empty = it ran
+     * and retrieval genuinely returned nothing.
+     */
+    retrievedContexts?: RetrievedContextText[];
 }
 
 export interface EvalScores {

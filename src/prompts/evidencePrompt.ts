@@ -56,6 +56,16 @@ export interface PromptBudgetTelemetry {
     itemsTruncated: number;
     factsPacked: number;
     factsDropped: number;
+    /**
+     * Ids of the evidence the packer actually put in front of the model, in packed order.
+     *
+     * The packet handed to this function is the FULL retrieval result; the budgeted subset
+     * below is what the model sees. On a real axios run that gap was ~480 retrieved vs
+     * ~16 packed, so anything reasoning about "the context the model saw" -- notably the
+     * RAGAS export's `contexts` -- has to use this, not packet.items.
+     */
+    packedItemIds: string[];
+    packedFactIds: string[];
 }
 
 /**
@@ -88,7 +98,31 @@ function lookupAnswerShapeRules(packet: EvidencePacket): string[] {
     ];
 }
 
+/**
+ * Which evidence ids the budgeted packer would put in front of the model for this packet.
+ *
+ * Runs the real `buildEvidenceMessages` and reports its telemetry rather than
+ * reimplementing the selection, so the answer cannot drift from what the prompt actually
+ * contains. Used by the eval capture path (RAGAS `contexts`), which must record the text
+ * the model SAW, not the full retrieval result -- measured on axios those differ by ~30x
+ * (~480 retrieved vs ~16 packed), and scoring Context Precision over the unpacked set
+ * would report a retrieval catastrophe that did not happen.
+ *
+ * Pure: builds a prompt and throws it away. No effect on the production path.
+ */
+export function packedEvidenceIds(
+    packet: EvidencePacket,
+    history: Message[] = []
+): { itemIds: string[]; factIds: string[] } {
+    const { telemetry } = buildEvidenceMessagesWithTelemetry(packet, history);
+    return { itemIds: telemetry.packedItemIds, factIds: telemetry.packedFactIds };
+}
+
 export function buildEvidenceMessages(packet: EvidencePacket, history: Message[] = []): Array<{ role: string; content: string }> {
+    return buildEvidenceMessagesWithTelemetry(packet, history).messages;
+}
+
+export function buildEvidenceMessagesWithTelemetry(packet: EvidencePacket, history: Message[] = []): { messages: Array<{ role: string; content: string }>; telemetry: PromptBudgetTelemetry } {
     const rules = [
         'You are a code-comprehension assistant. Your job is to explain how the code in the Evidence Packet actually works, in a way a developer who has never seen this codebase can understand and act on.',
         '',
@@ -137,7 +171,7 @@ export function buildEvidenceMessages(packet: EvidencePacket, history: Message[]
         `facts: ${telemetry.factsPacked} packed, ${telemetry.factsDropped} dropped`
     );
 
-    return messages;
+    return { messages, telemetry };
 }
 
 /**
@@ -340,7 +374,9 @@ function formatPacket(packet: EvidencePacket, budgetChars: number): { text: stri
         itemsDropped: 0,
         itemsTruncated: 0,
         factsPacked: 0,
-        factsDropped: 0
+        factsDropped: 0,
+        packedItemIds: [],
+        packedFactIds: []
     };
     const terms = questionTerms(packet.query);
     const lines: string[] = [];
@@ -395,6 +431,7 @@ function formatPacket(packet: EvidencePacket, budgetChars: number): { text: stri
             factsRemaining -= formatted.length + 1;
             remaining -= formatted.length + 1;
             telemetry.factsPacked++;
+            telemetry.packedFactIds.push(String(fact.id));
         }
     }
     lines.push('');
@@ -445,6 +482,7 @@ function formatPacket(packet: EvidencePacket, budgetChars: number): { text: stri
             packed.push(candidate);
             remaining -= formatted.length + 1;
             telemetry.itemsPacked++;
+            telemetry.packedItemIds.push(String(candidate.id));
             if (truncated) {
                 telemetry.itemsTruncated++;
             }

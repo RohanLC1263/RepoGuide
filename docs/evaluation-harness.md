@@ -116,3 +116,46 @@ Optional arguments:
 ```
 
 The default smoke test runs against `eval_repos/axios` and investigates Axios request cancellation from public API usage to adapter behavior.
+
+
+## RAGAS export (`npm run eval:ragas-export`)
+
+Emits the RAGAS-schema JSONL that `scripts/ragas_score.py` scores, from a run `eval:mini`
+has already produced. See `docs/ACCURACY_EVALUATION_METHODOLOGY.md` for the methodology and
+for why the judge is a different model from the one being evaluated.
+
+```bash
+npm run eval:mini -- --repo <path> --questions eval_data/<set>.json --use-existing-artifacts
+npm run eval:ragas-export -- --repo <path> --questions eval_data/<set>.json --output eval_data/<repo>_ragas_export.jsonl
+```
+
+| flag | meaning |
+|---|---|
+| `--repo` | repository the eval ran against; used to locate its report |
+| `--questions` | golden set the run used, cross-checked against the report |
+| `--output` | JSONL to write |
+| `--input` | optional explicit report path; defaults to `<repo>/.repoguide/eval/latest.json` |
+
+One line per question: `{id, type, question, answer, contexts[], ground_truth}`.
+`ground_truth` is the golden `expectedAnswer` — the existing schema was already
+RAGAS-shaped, so no new authoring field was needed.
+
+`contexts` is the **packed** evidence (what the budgeted prompt actually contained), not the
+full retrieval result; those differ by ~30x and using the latter would make Context
+Precision meaningless. The command warns when a question captured no context at all
+(a broken capture) and separately when it captured an empty one (retrieval genuinely found
+nothing) — the two are different diagnoses and must not be read as the same number.
+
+Note this is a manual/local run like `eval:mini` itself: it needs a resident Ollama model
+for the generation step and an `ANTHROPIC_API_KEY` for the scoring step, so it is not a
+per-PR CI gate.
+
+### Golden-set schema traps
+
+Both bit the pilot set and neither is caught by `loadGoldenQuestionSet`'s validator, which
+only checks that the fields are *present*:
+- `expectedFlow` is `{files: string[], symbols: string[], description: string}` — **not**
+  `{startFile, endFile}`. A wrong shape passes validation and then crashes `scoreFlow` at
+  `files.map(...)`, and the harness's catch discards the whole result including the answer.
+- `snippet` is `{filePath, startLine, endLine}` — **not** a raw code string. A string makes
+  `readSnippet` resolve `undefined` as a path.

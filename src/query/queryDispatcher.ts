@@ -30,6 +30,8 @@ import { SubAnswerMerger, SubTaskResult } from './subAnswerMerger';
 import { retrySynthesisWithGateFeedback } from './subTaskRetry';
 import { buildEntry, exportQueryEvidence } from './queryEvidenceExporter';
 import { stripCitationMarkersToDisplayText } from './answerStreamTokens';
+import { packedEvidenceIds } from '../prompts/evidencePrompt';
+import { RetrievedContextText } from '../evaluation/types';
 
 /**
  * Decomposition trigger gates. Decomposed generation costs ~2.5-3x single-shot
@@ -107,6 +109,53 @@ export function deriveGateStatusOutcome(
         outcome,
         unsupportedCount: gateResult.unsupported_claims.length + (decompositionContext?.blockedCount ?? 0)
     };
+}
+
+/**
+ * Flattens an evidence packet into the retrieved-context TEXT records the eval harness
+ * captures for RAGAS (Context Precision / Context Recall judge the content, not the ids).
+ *
+ * Exported for direct testing, for the same stated reason `deriveGateStatusOutcome` below
+ * is: QueryDispatcher is too dependency-heavy to construct in a unit test, and the emit site
+ * that uses this sits inside a private async generator. This is the single implementation --
+ * `emitFinalAnswer` calls it rather than keeping a second inline copy.
+ *
+ * Facts and items are both included and tagged, because a fact carries the constant/threshold
+ * text that answers a large share of `location`-type golden questions, and dropping them
+ * would understate Context Recall for exactly those.
+ */
+export function buildRetrievedContexts(
+    packet: Pick<EvidencePacket, 'items' | 'facts'>,
+    packed?: { itemIds: string[]; factIds: string[] }
+): RetrievedContextText[] {
+    const toRecord = (e: EvidenceItem, kind: 'item' | 'fact'): RetrievedContextText => ({
+        id: String(e.id),
+        file: e.file,
+        startLine: e.startLine,
+        endLine: e.endLine,
+        kind,
+        text: e.content
+    });
+
+    // `packed` restricts the capture to what the budgeted packer actually put in the
+    // prompt. RAGAS's Context Precision asks "of the contexts, how many were relevant",
+    // so it must see the contexts the model saw. The packet is the FULL retrieval result:
+    // measured on axios, ~480 retrieved against ~16 packed, and scoring the unpacked set
+    // would report a ~30x retrieval catastrophe that never happened.
+    //
+    // Omitted (the parameterless call) means "no packing information available" and falls
+    // back to the whole packet rather than silently reporting nothing.
+    const items = packed
+        ? packet.items.filter(i => packed.itemIds.includes(String(i.id)))
+        : packet.items;
+    const facts = packed
+        ? packet.facts.filter(f => packed.factIds.includes(String(f.id)))
+        : packet.facts;
+
+    return [
+        ...items.map(item => toRecord(item, 'item')),
+        ...facts.map(fact => toRecord(fact, 'fact'))
+    ];
 }
 
 export interface ChatPipeline {
@@ -498,12 +547,44 @@ export class QueryDispatcher implements ChatPipeline {
                 __type: 'gateStatus',
                 status: { ...deriveGateStatusOutcome(gateResult), mode: packet.plan.confidence_mode }
             });
+            const blockedEvalToken = this.evaluationContextToken(packet);
+            if (blockedEvalToken) {
+                yield blockedEvalToken;
+            }
             const blockedMessage = renderWithheldAnswer(packet, gateResult, 'the answer');
             yield blockedMessage;
             return;
         }
 
         yield* this.emitFinalAnswer(question, gateResult.finalAnswer, packet, gateResult);
+    }
+
+    /**
+     * The eval-only `shadowContext` token, or null when evaluation capture is off.
+     *
+     * One implementation, called from every delivery point that hands a packet to the
+     * user: the approved-answer tail, the gate-BLOCKED path, and explainSelection. A
+     * withheld answer still retrieved evidence, and RAGAS must still be able to score that
+     * retrieval -- otherwise a blocked answer reads as "retrieved nothing" rather than
+     * "retrieved, then refused to use it", which is the opposite diagnosis.
+     */
+    private evaluationContextToken(packet: EvidencePacket): string | null {
+        if (!this.emitEvaluationContext) {
+            return null;
+        }
+        return JSON.stringify({
+            __type: 'shadowContext',
+            context: {
+                retrievedChunkIds: packet.items.map(item => String(item.id)),
+                retrievedArtifacts: [],
+                topCitedFiles: Array.from(new Set(packet.items.slice(0, 5).map(item => item.file))),
+                citedFiles: Array.from(new Set([
+                    ...packet.items.map(item => item.file),
+                    ...packet.facts.map(fact => fact.file)
+                ])),
+                retrievedContexts: buildRetrievedContexts(packet, packedEvidenceIds(packet, this.history.getMessages()))
+            }
+        });
     }
 
     /**
@@ -566,19 +647,9 @@ export class QueryDispatcher implements ChatPipeline {
         };
 
         yield JSON.stringify({ __type: 'answerMetadata', metadata });
-        if (this.emitEvaluationContext) {
-            yield JSON.stringify({
-                __type: 'shadowContext',
-                context: {
-                    retrievedChunkIds: packet.items.map(item => String(item.id)),
-                    retrievedArtifacts: [],
-                    topCitedFiles: Array.from(new Set(packet.items.slice(0, 5).map(item => item.file))),
-                    citedFiles: Array.from(new Set([
-                        ...packet.items.map(item => item.file),
-                        ...packet.facts.map(fact => fact.file)
-                    ]))
-                }
-            });
+        const evalToken = this.evaluationContextToken(packet);
+        if (evalToken) {
+            yield evalToken;
         }
 
         // Yield the full string answer as a single token for simplicity
@@ -1041,6 +1112,13 @@ export class QueryDispatcher implements ChatPipeline {
         // gated. Consumers that render plain text route this token out of the text
         // stream -- see classifyExplainToken in src/ui/explainPanel.ts, and the
         // matching strip already present in evaluation/queryPipelineHarness.ts.
+        // Explanation-type golden questions run through THIS path, not emitFinalAnswer, so
+        // without this they exported empty RAGAS contexts and scored as retrieval failures.
+        const explainEvalToken = this.evaluationContextToken(packet);
+        if (explainEvalToken) {
+            yield explainEvalToken;
+        }
+
         const gateStatus = deriveGateStatusOutcome(gateResult);
         yield JSON.stringify({
             __type: 'gateStatus',
