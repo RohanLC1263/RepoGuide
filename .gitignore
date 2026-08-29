@@ -71,3 +71,8 @@ Thumbs.db
 !/LANGUAGE-ARCHITECTURE.md
 !/vsc-extension-quickstart.md
 adversarial-suite-results.json
+
+# Real secrets for local dev-tooling (e.g. scripts/ragas_score.py's judge-model API
+# keys). Never committed. See .env.example for the template with no real values.
+.env
+.env.local

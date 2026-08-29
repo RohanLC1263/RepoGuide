@@ -3292,3 +3292,130 @@ mark, not a brand decision — replace it freely.
 - **Marketplace publisher — Rohan's action, cannot be checked from here.**
   `"publisher": "RohanLC1263"` needs a registered, verified publisher before `vsce publish`
   will succeed (`vsce create-publisher`, or the Marketplace management portal).
+
+## Production readiness review — verdict: NOT YET, three blockers (2026-08-29)
+
+Full 8-section review against `docs/engineering-log/PRODUCTION_READINESS_REVIEW_2026-08-29.md`,
+run against commit `fb6301c2`. Every section checked by running the command or triggering the
+failure, not by reading code. Two findings pre-identified from outside were confirmed; three
+more were found in the process, one of them a secret leak.
+
+### Verdict
+
+**Not publishable today.** Nothing found is deep or architectural — the blockers are a release
+decision and a disclosure judgement, and two of the three are already fixed in this change.
+
+| # | Blocker | Kind | Status |
+|---|---|---|---|
+| 1 | `.vsix` would have shipped `.env` with live API keys | **Safety** | **FIXED here** |
+| 2 | `README` claimed "100% local" while the default reranker fetches ~300 MB from huggingface.co | **Honesty** | **FIXED here** |
+| 3 | No release plan: `version` is `0.0.1` = "Initial scaffold", `[Unreleased]` holds 1020 lines | Process | **Rohan's call** |
+
+Everything else passed.
+
+### §1 Documentation currency — was stale, now refreshed
+
+`REPOGUIDE_AUDIT.md` (mtime Jul 10) and `ARCHITECTURE_CONFORMANCE_REPORT.md` (Jul 9) were ~7
+weeks behind, and `CLAUDE.md` names them as the authoritative "what actually exists" docs.
+Both now carry a re-verified header checked against current source.
+
+The conformance report's verdicts had materially rotted — **4 of 7 checks were wrong**:
+
+- **Check 1, "one canonical answer path": Violates → Conforms.** `repoguide.queryArchitecture`
+  removed from package.json, `legacyPipeline` 0 non-test hits, no `hybridQueryPipeline*` file,
+  `explainSelectionResult()` gone.
+- **Check 4, "no provider-specific branching": Violates → Conforms.** All 8 `ABLATION_MODE`
+  gates are out of `evidencePacketBuilder`/`hybridRetrievalFusion`; the 4 remaining hits are in
+  `src/evaluation/run_phase_*` harnesses that SET it — exactly the prescribed fix.
+- **Check 7, "AnswerGate mandatory": Violates → Conforms.** All four answer surfaces gate
+  (chat, decomposed, explainSelection, doc report) with matching withheld-answer paths. The doc
+  report was the last ungated one, closed by P1-5.
+- **Check 5, RepositoryBrain: Not Implemented → Partially Conforms.** Query side is wired;
+  a live readiness run on axios returned `repository_brain EMPTY count=0`. Data gap, not API gap.
+
+`REPOGUIDE_AUDIT.md`'s framing facts were simply false now — it opens by asserting no root
+`CLAUDE.md` (there is one), zero git commits (180), 553 untracked entries (18), and 300+ root
+markdown files (12). Corrected in place, with the original preserved as history.
+
+### §2 Definition-of-Done sweep — clean
+
+Orphan census re-derived: **120 unreachable of 531**, byte-identical to the P2-7 baseline, so
+nothing joined the pile. Both newest features are wired: `get_dependencies`
+(`mcpServer.ts:503` declare, `:746` dispatch) and `ragasExport` (via `eval:ragas-export`).
+
+### §3 Security — clean, plus one leak found in §4
+
+`npm audit --omit=dev` on the current lockfile: **0 vulnerabilities**. Full tree has 4 (2 low,
+1 moderate, 1 high) and every one is dev-only, re-confirmed per-package against `--omit=dev`:
+`mocha`, `serialize-javascript`, `diff`, `@vscode/test-cli`. `.env` never committed
+(`git log --all -- .env` empty), gitignored, and `.env.example` holds no real values.
+
+### §4 Packaging — a real secret leak, now closed
+
+`.vscodeignore` had no rule for `eval_data/` **or `.env`**. The second is the serious one:
+`vsce` uses `.vscodeignore` INSTEAD OF `.gitignore`, so `.env` being gitignored bought nothing.
+A real `vsce ls` listed it:
+
+```
+10:.env.example
+11:.env              <-- live GOOGLE_API_KEY and GROQ_API_KEY
+18-21: eval_data/... (4 files, 2.3 MB)
+```
+
+Anyone running `vsce package` from a working tree with a real `.env` would have published their
+own API keys to the Marketplace. Fixed with `.env` / `.env.*` / `eval_data/**` rules and
+verified by re-running `vsce ls`: **6709 → 6703 files, zero `.env*`, zero `eval_data/`.**
+
+### §5 CI — green on current HEAD
+
+Run [33246450963](https://github.com/RohanLC1263/RepoGuide/actions/runs/33246450963) on
+`fb6301c2`: both `headless` and `extension-host` jobs `success`, every step `success`.
+
+### §6 Operational readiness — one real gap, fixed
+
+**Telemetry: none.** The only outbound URLs anywhere in `src/` are `localhost`/`127.0.0.1`
+(Ollama); no analytics SDK in the dependency tree; no `TelemetryLogger` usage.
+
+**But the privacy claim was overstated.** `@huggingface/transformers` downloads reranker and
+embedder weights from huggingface.co on first use — 329 MB observed on disk across three
+models, with the reranker ON by default. No repository content is in those requests, so "your
+code never leaves your machine" holds; "100% local" did not. README corrected to state both.
+
+**MCP hardening intact:** path-traversal guard live at `answerGate.ts:558`, caps still at
+`MCP_CITATION_CAP=25` / `MCP_CONTENT_CHAR_CAP=1500` / `GATHER_EVIDENCE_MAX_PER_KIND=25`, and
+zero `console.log` in `src/mcp` (8 `console.error`), so the JSON-RPC stream stays uncorrupted.
+
+**Failure scenarios, actually triggered:**
+
+| scenario | before | after |
+|---|---|---|
+| Ollama down mid-session | user saw **`fetch failed`** — `ECONNREFUSED` was buried in `error.cause`, which the UI never reads | `Cannot reach Ollama at <url> (ECONNREFUSED). Start it with \`ollama serve\`, or update \`repoguide.ollamaUrl\`…` |
+| Corrupted index | — | degrades cleanly: per-artifact diagnostics (`file is not a database`, the JSON parse error), overall FAILED, and startup auto-rebuilds |
+| Bad workspace path | — | actionable message, though wrapped in a raw stack (dev CLI only, not a user surface) |
+
+The Ollama fix is at the transport layer (`inferencer.ts`), so chat, explain, doc report and
+MCP all benefit; the original error is preserved as `cause` for logs. Ollama not running is the
+single most likely failure this product has, and "fetch failed" was the whole message.
+
+### §7 Versioning — no release plan exists
+
+`package.json` is `0.0.1`; CHANGELOG's `[0.0.1]` is literally "Initial scaffold." with no date,
+while `[Unreleased]` has grown to 1020 lines. The documented discipline (rename `[Unreleased]`
+to a version + date at release) has **never once been exercised**. Publishing today would ship
+"Initial scaffold" as the release notes for a year of work. This is Rohan's decision, not a
+defect: pick a version (0.1.0 is the natural first Marketplace release) and cut the changelog.
+
+### §8 Limitations disclosure — accurate, with one correction
+
+The four product-quality ceilings hold up, and §2.3 got live confirmation this session
+(`repository_brain EMPTY count=0` on a real repo). One entry was **out of date in RepoGuide's
+own favour**: §2.4 claimed the trust machinery is invisible and users "have no way to see why
+an answer was blocked", but a gate-status chip now renders the verdict in both the sidebar and
+the explain panel. Corrected, while keeping what is still true (decomposition, retries and
+prompt budgeting remain unsurfaced; the doc report is still unbadged).
+
+**Do these ceilings alone justify "not yet"?** No — but they justify shipping with the
+disclosure `LIMITATIONS.md` and the README already carry. §1.1 (the 7B model inverting branch
+logic on "often"-frequency questions) is the one a careful reviewer would weigh hardest: it is
+a model ceiling, not an engineering gap, it affects a core use case, and it is honestly
+disclosed in both files. That is a legitimate ship-and-disclose call, not a blocker.

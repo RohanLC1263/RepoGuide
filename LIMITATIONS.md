@@ -237,12 +237,23 @@ honest "evidence does not determine".
 - **Frequency:** occasionally — history/incident questions are natural but not daily.
 - **Status:** open. Needs ingestion sources built/connected; query-side is done and idle.
 
-### 2.4 The trust machinery is invisible in the UI
-Verification, decomposition, retries, prompt budgeting — all real, all invisible: no badge
-distinguishing a decomposed answer from single-shot, no retry visibility, telemetry only in
-the output-channel log. The chat surface shows little beyond a "Not covered" line when a
-section fails verification. Users have no way to see *why* an answer was blocked or trust why
-one passed. Confirmed unchanged since Phase 5 via git log on `src/ui/`/`webviews/`.
+### 2.4 The trust machinery is mostly invisible in the UI
+Verification, decomposition, retries, prompt budgeting — all real, most still invisible: no
+badge distinguishing a decomposed answer from single-shot, no retry visibility, telemetry only
+in the output-channel log. The chat surface shows little beyond a "Not covered" line when a
+section fails verification.
+
+> **Partially addressed since this was written (verified 2026-08-29).** A gate-status chip now
+> renders the verification OUTCOME — Verified / Verified with notes / Blocked / Unverified —
+> in both the sidebar chat and the explain panel (`webviews/sidebar/gateStatusRendering.js`,
+> `deriveGateChipInfo`), driven by a typed `gateStatus` token the dispatcher emits on every
+> gate-bearing surface. So "users have no way to see why an answer was blocked or trust why one
+> passed" is no longer accurate for the pass/revise/block verdict itself.
+>
+> What remains true: decomposition, retries and prompt budgeting are still not surfaced, and
+> the chip reports the verdict, not the reasoning behind it. The `docReportPanel` receives the
+> `gateStatus` message but does not yet render it (deliberately inert — see ROADMAP's P1-5
+> entry), so the documentation report is still unbadged.
 
 - **Frequency:** often — affects every answer's interpretability, if not its correctness.
 - **Status:** open, tracked in `ROADMAP.md` so it isn't silently forgotten.

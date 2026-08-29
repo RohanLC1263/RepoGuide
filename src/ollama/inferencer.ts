@@ -172,6 +172,35 @@ export async function* streamChat(
         if (e.name === 'AbortError') {
             throw e;
         }
+
+        // Turn Node's opaque `TypeError: fetch failed` into something a user can act on.
+        //
+        // Measured 2026-08-29 against a dead endpoint: with Ollama not running, the error
+        // that reached SidebarProvider was `fetch failed` and nothing else -- the actionable
+        // part (ECONNREFUSED, and which URL) sits on `error.cause`, which the UI never
+        // reads. The chat panel renders `e.message` verbatim, so a first-time user whose
+        // Ollama simply is not started saw the words "fetch failed" and no way to recover.
+        // Ollama being down is the single most likely failure for this product, so it is
+        // the one message most worth getting right.
+        //
+        // Rethrown as a new Error with `cause` preserved, so logs keep the original
+        // stack/errno while the user-facing string carries the fix.
+        const cause = (e as { cause?: { code?: string } })?.cause;
+        const code = cause?.code;
+        if (code === 'ECONNREFUSED' || code === 'ENOTFOUND' || code === 'ECONNRESET' || code === 'EHOSTUNREACH') {
+            throw new Error(
+                `Cannot reach Ollama at ${ollamaUrl} (${code}). Start it with \`ollama serve\`, ` +
+                `or update \`repoguide.ollamaUrl\` in User settings if it runs somewhere else.`,
+                { cause: e }
+            );
+        }
+        if (e.name === 'TimeoutError' || code === 'ETIMEDOUT' || code === 'UND_ERR_HEADERS_TIMEOUT') {
+            throw new Error(
+                `Ollama at ${ollamaUrl} did not respond in time. It may still be loading the ` +
+                `model -- try again, or check \`ollama ps\`.`,
+                { cause: e }
+            );
+        }
         throw e;
     } finally {
         if (timeoutId) clearTimeout(timeoutId);

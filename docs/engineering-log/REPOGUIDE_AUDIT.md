@@ -1,5 +1,62 @@
 # RepoGuide Codebase Audit vs. VISION.md
 
+> ## RE-VERIFIED 2026-08-29 against commit `fb6301c2`
+>
+> The body below is the original 2026-07-02 audit, preserved verbatim as history. **Its
+> opening "repo-state facts" are now false**, and since those facts explicitly "color every
+> principle below", the principle-by-principle findings must be read with that in mind
+> rather than taken at face value.
+>
+> | Claim in the July body | Status on 2026-08-29 | Evidence |
+> |---|---|---|
+> | "No root `CLAUDE.md` exists" | **FALSE** | `CLAUDE.md` exists at repo root and is the governing instruction file for this engagement. |
+> | "this repository has **zero git commits**" | **FALSE** | `git rev-list --all --count` = **180**. |
+> | "All 553 entries in `git status --short` are untracked, including `.gitignore` itself" | **FALSE** | `git status --short` = **18** entries, and `.gitignore` is tracked (78 lines). |
+> | "300+ ad hoc markdown reports … at the repo root" | **FALSE** | `find . -maxdepth 1 -name '*.md'` = **12**, all intentional project docs (README, CHANGELOG, CLAUDE, CONTRIBUTING, VISION, ROADMAP, LIMITATIONS, ARCHITECTURE_FREEZE, LANGUAGE-ARCHITECTURE, two CraftConnect demo docs, the VS Code quickstart). |
+> | "78+ debug/test scripts … none version-controlled" | **FALSE** | One loose root script remains — `jest.config.js` — which is legitimate build config, not a debug script. |
+>
+> The July root-clutter finding was real when written and was **acted on**: the 2026-07-02
+> baseline cleanup moved that material into `archive/` (see `CLAUDE.md`'s Definition of Done
+> #4, which cites this exact history as the reason for its "no scratch artifacts" rule).
+>
+> ### What changed since this audit that it cannot reflect
+>
+> Roughly seven weeks of work landed after it, none of which is represented below:
+>
+> - **P0–P2 audit remediation** (`docs/engineering-log/STRICT_AUDIT_2026-08-04.md`): gate
+>   bypass (P0-1), empty-index guard (P0-2), the `ollamaUrl` privacy invariant (P0-3), real
+>   CI coverage (P0-4), path traversal + unbounded read in `AnswerGate` (P1-1), the
+>   `presentTechnologies` cache (P1-2), abort-signal plumbing (P1-3/P1-4), the documentation
+>   report joining the canonical delivery contract (P1-5).
+> - **CI actually running** — it had never gone green after the real suite was wired up;
+>   fixed by pinning Node 22 (`node:sqlite` is a hard requirement) and removing OS-dependent
+>   path handling.
+> - **Dependency security** — a shipped critical RCE (`protobufjs` via `@xenova/transformers`)
+>   removed by migrating to `@huggingface/transformers`; `npm audit --omit=dev` is now 0.
+> - **RAGAS accuracy evaluation** — harness capture hook and export CLI landed (`fb6301c2`);
+>   the scored run itself is a separate, still-in-progress thread.
+>
+> ### Independently re-derived on 2026-08-29
+>
+> - **Orphaned modules: 120 unreachable of 531** (BFS from `src/extension.ts` +
+>   `src/mcp/mcpServer.ts`, excluding tests and the standalone `src/evaluation/` harnesses).
+>   That is **unchanged** from the P2-7 measurement, so nothing added to the orphan pile in
+>   the intervening work. Largest clusters: `indexing/semantic/evaluation` (9), `runtime` (9),
+>   `comprehension` (7), `indexing/semantic/graph` (7), `query` (6), `registry` (6).
+> - **The two newest features are both wired**, not orphaned: the `get_dependencies` MCP tool
+>   (`mcpServer.ts:503` declaration, `:746` dispatch) and `ragasExport.ts` (reached via
+>   `ragasExportCli.ts` and the `eval:ragas-export` npm script).
+> - **No telemetry of any kind.** The only outbound URLs in `src/` are `localhost`/`127.0.0.1`
+>   (Ollama); no analytics SDK appears in the dependency tree. One genuine third-party fetch
+>   does exist and was previously undisclosed — `@huggingface/transformers` downloads
+>   reranker/embedder **model weights** from huggingface.co on first use (~300 MB observed).
+>   No repository content is included in that request. `README.md`'s Privacy section was
+>   corrected on 2026-08-29 to state this rather than claim "100% local".
+>
+> The principle-by-principle analysis below has **not** been re-derived. Treat it as a July
+> snapshot; where it disagrees with `ROADMAP.md`/`CHANGELOG.md`, those are authoritative.
+
+
 Audited 2026-07-02 against the 8 guiding principles in `VISION.md.md`. Findings are drawn from direct code inspection (file:line citations below) plus repo-state facts (git history, file inventory). No root `CLAUDE.md` exists — the only `CLAUDE.md` files in this working tree belong to vendored eval repos (`eval_repos/axios`, `eval_repos/medusa`, `tmp_repos/zod`), not RepoGuide itself.
 
 **Repo-state fact that colors every principle below:** this repository has **zero git commits** (`git rev-list --all --count` = 0, `git log` errors with "does not have any commits yet"). All 553 entries in `git status --short` are untracked, including `.gitignore` itself. The root directory contains 300+ ad hoc markdown reports, 78+ debug/test scripts, and dozens of logs/JSON dumps — none of it version-controlled, none of it gitignored.

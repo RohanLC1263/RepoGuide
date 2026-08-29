@@ -106,3 +106,25 @@ node_modules/@huggingface/transformers/node_modules/onnxruntime-web/**
 # developing this tool, not extension content.
 **/@huggingface/transformers/.cache/**
 **/@xenova/transformers/.cache/**
+
+# SECRET LEAK GUARD. `vsce` uses .vscodeignore INSTEAD OF .gitignore once this file
+# exists, so being gitignored buys nothing here -- verified by a real `vsce ls` on
+# 2026-08-29, which listed `.env` (holding live GOOGLE_API_KEY and GROQ_API_KEY for
+# scripts/ragas_score.py's judge models) as a packaged file. Anyone running
+# `vsce package` from a working tree that has a real .env would have published their
+# own API keys to the Marketplace.
+#
+# Both patterns, not just `.env`: `.env.local` is the other name the .env.example
+# convention invites, and the wildcard also catches `.env.production` etc. `.env.example`
+# is excluded too -- it carries no real values, but it is dev-tooling documentation for
+# scripts/ragas_score.py and has no more business in a published extension than the
+# script it documents (already excluded via `scripts/**`).
+.env
+.env.*
+
+# RAGAS accuracy-evaluation working data (docs/ACCURACY_EVALUATION_METHODOLOGY.md):
+# hand-authored golden question sets, the JSONL exports fed to the scorer, and the
+# scored results. 2.3 MB at 22 questions and growing as the sets scale to 50-100 per
+# repo. Dev tooling output, same reasoning as the eval_repos/.repoguide exclusions
+# above -- the extension never reads any of it at runtime.
+eval_data/**

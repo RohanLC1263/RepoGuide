@@ -269,11 +269,31 @@ src/
 
 ## Privacy
 
-RepoGuide is 100% local:
-- All embedding and inference runs on your machine via Ollama
-- No code is sent to any external server
-- The index is stored in `.repoguide/` inside your workspace
-- Add `.repoguide/` to your `.gitignore`
+**Your code never leaves your machine.** That is the guarantee, and it holds:
+- All embedding and inference runs locally via Ollama.
+- No repository content -- file text, code chunks, questions, or answers -- is sent to any
+  external server.
+- The index is stored in `.repoguide/` inside your workspace. Add `.repoguide/` to your
+  `.gitignore`.
+- `repoguide.ollamaUrl` is machine-scoped, so a workspace's `.vscode/settings.json` cannot
+  redirect your indexed code to a host someone else chose; pointing it off-machine
+  additionally requires opting in via `repoguide.allowRemoteOllama`.
+
+**One thing does reach the network, and it is not your code.** The cross-encoder reranker
+(`repoguide.retrieval.reranker`, on by default) and the local memory embedder download their
+model weights from huggingface.co the first time they run -- roughly 300 MB across the
+default models, cached afterwards. That is a one-way fetch of public model files; nothing
+about your repository is included in the request.
+
+If that matters to you:
+- Set `repoguide.retrieval.reranker` to `off` to skip the reranker download. Answers still
+  work; retrieval just keeps its original ordering.
+- On a machine with no internet access the download fails gracefully -- the reranker marks
+  itself failed and falls back to the existing ordering rather than costing you an answer.
+
+There is no telemetry, analytics, crash reporting, or usage tracking of any kind. Verified
+2026-08-29: the only outbound URLs anywhere in `src/` are `localhost`/`127.0.0.1` (Ollama),
+and no analytics SDK is present in the dependency tree.
 
 ---
 

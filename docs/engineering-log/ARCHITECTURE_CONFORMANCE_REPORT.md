@@ -1,5 +1,30 @@
 # RepoGuide Architecture Conformance Report
 
+> ## RE-VERIFIED 2026-08-29 against commit `fb6301c2`
+>
+> The body below is the original 2026-07-02/09 audit and is preserved verbatim as history.
+> Four of its seven verdicts are **no longer accurate** — the violations they describe were
+> fixed during the P0–P2 remediation rounds. Every changed verdict below was re-checked
+> against current source by running the command shown, not by reading the changelog.
+>
+> | # | Check | July verdict | **Aug 29 re-verification** | Evidence |
+> |---|---|---|---|---|
+> | 1 | One canonical answer path | Violates | **Conforms** | `repoguide.queryArchitecture` setting REMOVED from package.json; `grep -rn legacyPipeline src --include=*.ts` (non-test) = **0 hits**; no `hybridQueryPipeline*` file exists; `explainSelectionResult()` removed (its 3 remaining mentions are comments recording the removal). `EvalMode` is now the single value `'evidence'`. |
+> | 2 | ExecutionPlanner ownership | Conforms | **Conforms** (spot-check) | Still a single planner type; 7 construction sites, all inside the one pipeline. Not re-audited in depth — the July verdict was already "conforms". |
+> | 3 | EvidenceProvider contract | Partially Conforms | **Partially Conforms** (spot-check) | 9 files implement `EvidenceProvider`. Not re-audited in depth; treat the July detail as still indicative. |
+> | 4 | No provider-specific branching | Violates | **Conforms** | All 8 `ABLATION_MODE` gates the July report enumerated in `evidencePacketBuilder.ts`/`hybridRetrievalFusion.ts` are gone. `grep -rn ABLATION_MODE src --include=*.ts` (non-test) now returns 4 hits, **all in `src/evaluation/run_phase_*` harnesses that SET the variable** — precisely the "move ablation control into the evaluation harness" fix the July report prescribed. |
+> | 5 | RepositoryBrain API completeness | Not Yet Implemented | **Partially Conforms** | The query side is now implemented AND wired: `RepositoryBrainStore`, `RepositoryBrain`, `RepositoryBrainProvider` and `RepositoryBrainOrchestrator` are all imported and constructed in `extension.ts` (lines 85–88). What is still missing is **data**: a real readiness report against `eval_repos/axios` on 2026-08-29 returned `repository_brain EMPTY count=0`. This matches `LIMITATIONS.md` §2.3 exactly — an ingestion-source gap, not an API gap. |
+> | 6 | MCP as facade | Fixed (2026-07-09) | **Still fixed** (spot-check) | `mcpServer.ts` delegates to the shared dispatcher/pipeline (4 references) rather than owning retrieval logic. |
+> | 7 | AnswerGate mandatory | Violates | **Conforms** | All four answer-producing surfaces now call `answerGate.verify()` — chat (`queryDispatcher.ts:881`), decomposed sub-answers (`:960`, `:1010`), `explainSelection` (`:1107`), and the documentation report (`:1212`) — and each has a corresponding `renderWithheldAnswer` block path (`:554`, `:995`, `:1129`, `:1223`). The documentation report was the last ungated surface; it was brought onto the contract in P1-5 (`5b1fa7f4`). |
+>
+> **Net: 4 of 7 checks moved from failing to conforming; 1 moved from "not implemented" to
+> "implemented but unpopulated"; 2 were spot-checked only and left as they were.** The
+> remaining architectural gap is data, not structure.
+>
+> Checks 2, 3 and 6 were NOT re-audited line-by-line. They are marked "spot-check" above and
+> should not be cited as freshly verified.
+
+
 Audited 2026-07-02 against `ARCHITECTURE_FREEZE.md`, treating Part 5's "Permanently Frozen Decisions" as non-negotiable. Findings are from direct code inspection (file:line cited throughout).
 
 **Framing note:** `ARCHITECTURE_FREEZE.md` itself claims Readiness Scores of 9.5–9.8/10 across all three contracts and states "RepoGuide can proceed to implementation without another architectural redesign." That claim is not supported by the code as it stands today — most notably, the RepositoryBrain contract (Part 3) is almost entirely unimplemented despite a claimed 9.5/10 score. This gap between the freeze document's stated confidence and actual implementation state is itself a finding, consistent with the pattern of self-validating documentation noted in the separate `REPOGUIDE_AUDIT.md`.
