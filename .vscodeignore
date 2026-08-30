@@ -128,3 +128,19 @@ node_modules/@huggingface/transformers/node_modules/onnxruntime-web/**
 # repo. Dev tooling output, same reasoning as the eval_repos/.repoguide exclusions
 # above -- the extension never reads any of it at runtime.
 eval_data/**
+
+# Dev artifacts that `.gitignore` already excludes but `.vscodeignore` did not.
+#
+# Same failure mode as the `.env` rule above, and found the same way -- by diffing a real
+# `vsce ls` against `git check-ignore` rather than by reading patterns. `.gitignore`
+# protects the REPO; `.vscodeignore` protects the PACKAGE; the two had drifted, so files
+# deliberately kept out of git were still being bundled into the published .vsix:
+#
+#   adversarial-suite-results.json  -- 35 KB run output written to process.cwd() by
+#                                      src/evaluation/adversarialSuiteRunner.ts
+#   tmp/                            -- 1.4 MB of scratch working files, which on this
+#                                      machine happened to contain PERSONAL DOCUMENTS
+#                                      (a resume review, a PDF review). Nothing about that
+#                                      belongs in a public Marketplace package.
+adversarial-suite-results.json
+tmp/**

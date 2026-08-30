@@ -4,7 +4,7 @@
   "publisher": "RohanLC1263",
   "description": "Privacy-first local codebase understanding tool",
   "icon": "webviews/icon.png",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "license": "MIT",
   "repository": {
     "type": "git",

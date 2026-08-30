@@ -3419,3 +3419,99 @@ disclosure `LIMITATIONS.md` and the README already carry. §1.1 (the 7B model in
 logic on "often"-frequency questions) is the one a careful reviewer would weigh hardest: it is
 a model ceiling, not an engineering gap, it affects a core use case, and it is honestly
 disclosed in both files. That is a legitimate ship-and-disclose call, not a blocker.
+
+## 0.1.0 release cut, and three more packaging leaks (2026-08-29)
+
+Closes the last blocker from the production-readiness review (`621b840b`), and reproduces the
+two checks that review could not verify from its own sandbox.
+
+### Version + changelog
+
+`package.json` 0.0.1 -> **0.1.0**. `CHANGELOG.md`'s `[Unreleased]` renamed to
+`## [0.1.0] - 2026-08-29` with a fresh empty `## [Unreleased]` above it — which is verbatim
+what the file's own "Discipline going forward" section prescribes, not an invented convention.
+Category order under the release heading is `Added` / `Changed` / `Fixed` / `Security` /
+`Removed`, matching the same section's stated order.
+
+0.1.0 rather than 1.0.0 because `LIMITATIONS.md`'s product-quality ceilings (§1.1 branch-logic,
+§2.3 RepositoryBrain ingestion, §2.4 partial trust visibility, §3.5 retrieval dedup) are real,
+open and disclosed. A first Marketplace release, not a maturity claim.
+
+**One duplicate found while skimming the section**, per the prompt's "confirm, don't rewrite"
+instruction: the `copyMcpConfig` entry appeared **twice, byte-identically** (42 lines each, both
+under `### Added`, verified with a line-by-line comparison before removing one). Shipping the
+same entry twice in the first real release notes is exactly what a release cut should catch.
+The other 72 entries read as genuine user-facing lines and were left alone.
+
+### Three more packaging leaks, found systematically rather than by pattern-reading
+
+The review fixed `.env` and `eval_data/`. Rather than assume those were the only ones, this
+round diffed a real `vsce ls` against `git check-ignore` — asking "what does git deliberately
+exclude that vsce still packages?" That found three more:
+
+| leaked file | size | what it is |
+|---|---|---|
+| `adversarial-suite-results.json` | 35 KB | run output written to `process.cwd()` by `adversarialSuiteRunner.ts` |
+| `tmp/resume_review/*.png` | — | **personal documents** |
+| `tmp/wisdomai_pdf_review/*.png` | — | **personal documents** |
+
+`tmp/` is 1.4 MB and on this machine happened to hold a resume review and a PDF review. None of
+it belongs in a public Marketplace package.
+
+Same root cause as the `.env` leak: **`.gitignore` protects the repo, `.vscodeignore` protects
+the package, and the two had silently drifted.** Every one of these was already gitignored —
+which is exactly why nobody noticed. The `vsce ls` / `git check-ignore` diff is now the check
+to re-run before any publish; it is mechanical and takes seconds.
+
+### Verified for real (the two things the review's sandbox could not run)
+
+**Full local suite, on the bumped tree:**
+
+```
+test:unit   node 94 files -> 790 tests, 17 suites, 790 pass, 0 fail, 0 skipped, 0 todo
+            mocha-tdd 6 files -> 16 passing
+            mocha-bdd 5 files -> 14 passing
+test:jest   31 suites -> 180 tests, 180 pass, 0 fail
+test:edh    8 passing, 0 failing   (real Extension Development Host)
+------------------------------------------------------------------
+            1,008 tests, 0 failures.   tsc 0 errors, eslint 0 errors.
+```
+
+The Extension Host lane failed once on the first attempt and it is worth recording why, because
+the cause was self-inflicted and not a product defect: an earlier abort-verification probe in
+this engagement set `repoguide.ollamaUrl` to its proxy port (`127.0.0.1:11435`) via
+`ConfigurationTarget.Global` and never cleaned up, and that persisted in the shared
+`.vscode-test/user-data` profile. The resolver dutifully returned the polluted value and the
+test correctly refused it. Confirmed by finding the value in VS Code's own settings history
+(`.vscode-test/user-data/User/History/.../DEzQ.json`), and by a clean re-run returning the safe
+default `http://localhost:11434`, 8/8 green. **Lesson worth keeping: an EDH probe that writes
+Global settings must restore them, or it poisons every later run in that profile.**
+
+Separately noted, not changed: that test's assertion message says "expected a loopback
+endpoint" while the check actually requires port **11434** specifically. `127.0.0.1:11435` is
+loopback and would still fail it. The check is right for its purpose (it is asserting the safe
+DEFAULT was chosen) but the message misdescribes it.
+
+**Real packaging dry run, with a genuine populated `.env` on disk** (139 bytes, both
+`GROQ_API_KEY` and `GOOGLE_API_KEY` live) so the exclusion was actually exercised rather than
+pattern-matched:
+
+```
+vsce ls        -> 6,698 files
+                  .env / .env.*        : 0
+                  any line matching .env: 0
+                  eval_data/            : 0
+                  docs/                 : 0
+                  src/                  : 0
+                  gitignored files      : 0
+vsce package   -> repoguide-0.1.0.vsix   6,700 entries, 182.53 MB
+```
+
+Verified inside the built archive itself, not just the file listing: 6,700 zip entries, **0**
+matching `.env` / `eval_data/` / `tmp/` / `adversarial-suite-results`, and
+`<Identity ... Version="0.1.0" Publisher="RohanLC1263" />` in the manifest with `0.1.0` in the
+packaged `package.json`. The `.vsix` was deleted after inspection rather than left at root.
+
+`vsce` still warns about 6,700 files / 182.53 MB. That is the known bundler follow-up already
+tracked above (the dominant cost is `onnxruntime-node` prebuilt binaries for three platforms,
+which a JS bundler does not touch — platform-specific VSIX targets are the real lever).
