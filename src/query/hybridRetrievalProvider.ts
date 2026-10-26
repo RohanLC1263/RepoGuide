@@ -86,7 +86,17 @@ export class HybridRetrievalProvider implements EvidenceProvider {
             request.query,
             request.targets.files,
             [],
-            { heuristicClassificationOnly: request.retrievalPlan.heuristicClassificationOnly }
+            {
+                heuristicClassificationOnly: request.retrievalPlan.heuristicClassificationOnly,
+                // Query-intent-routing consolidation: reuse the classification/strategy
+                // ExecutionPlanner.plan() already computed, rather than classifying this exact
+                // query a second time here (see ISSUES_3_QUERY_INTENT_CONSOLIDATION_2026-09-09.md).
+                // Both are undefined for a request built without going through plan() with an
+                // IntentClassifier injected -- fusion.retrieveContext() degrades to its own
+                // internal classification in that case, unchanged from before this pass.
+                precomputedIntent: request.retrievalPlan.classifiedIntent,
+                precomputedStrategy: request.retrievalPlan.routedStrategy
+            }
         );
 
         const items = this.options.emitEvidenceItems
@@ -160,7 +170,16 @@ function assemblyToEvidenceItems(assembly: HybridContextAssembly): EvidenceItem[
                     language: fused.chunk.language,
                     hash: fused.chunk.hash,
                     fusedScore: fused.score,
-                    rank: fused.rank
+                    rank: fused.rank,
+                    // Pre-fusion per-channel rank (issue #1's reranker shape-bias correction --
+                    // see crossEncoderReranker.ts). undefined means "not found by this channel",
+                    // not "worst possible rank" -- a consumer must not treat an absent bm25Rank
+                    // as an infinitely bad BM25 rank, only as "no BM25 signal available."
+                    // Scope limit, disclosed: only items sourced from this provider carry these
+                    // fields. LogicalUnitBm25Store-sourced and graph-expansion items reaching the
+                    // reranker through other providers do not (see ROADMAP.md).
+                    bm25Rank: (fused.chunk as any).__bm25Rank,
+                    vectorRank: (fused.chunk as any).__vectorRank
                 }
             },
             canonicalSource: {

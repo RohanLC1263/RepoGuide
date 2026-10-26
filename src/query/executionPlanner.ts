@@ -2,8 +2,13 @@ import { RepositoryContext } from '../context/repositoryContext';
 import { EvidencePlan } from './evidencePlanTypes';
 import { buildEvidencePlan } from './evidencePlanner';
 import { scoreQueryComplexity } from './planning/complexityScorer';
-import { buildLLMEvidencePlan } from './planning/llmEvidencePlanner';
+import { buildLLMEvidencePlan, partitionHints } from './planning/llmEvidencePlanner';
 import { LogicalUnitStore } from '../store/logicalUnitStore';
+import { IntentClassifier } from './intentClassifier';
+import { StrategyRouter, RoutedStrategy } from './strategyRouter';
+import { ClassifiedIntent, IntentType } from '../comprehension/types';
+import { EntryPointsIndexReader } from '../comprehension/entryPointsIndexReader';
+import { ProgramGraphStore } from '../store/programGraphStore';
 
 export type QueryCategory =
     | 'factual_lookup'
@@ -106,6 +111,98 @@ export interface RetrievalPlan {
      * Set only on the gather_evidence path (see QueryDispatcher.gatherEvidencePacket);
      * ask_repoguide leaves it undefined and keeps model classification. */
     heuristicClassificationOnly?: boolean;
+    /** Query-intent-routing consolidation (`QUERY_INTENT_ROUTING_CONSOLIDATION_EVIDENCE_2026-09-09.md`,
+     * `ISSUES_3_QUERY_INTENT_CONSOLIDATION_2026-09-09.md`): `ExecutionPlanner.plan()` now runs
+     * `IntentClassifier` once, before `providerIds` is finalized, so its result can widen
+     * provider selection (see `mapIntentTypeToCategory`) instead of being computed a second time
+     * inside `hybrid_retrieval` with no path back to provider selection. Threaded through here so
+     * `HybridRetrievalProvider`/`HybridRetrievalFusion` can reuse this exact result instead of
+     * classifying again. Undefined when no `IntentClassifier` was injected into this
+     * `ExecutionPlanner` (smoke-test/mock construction sites) or for selection/documentation
+     * modes that bypass free-text classification entirely. */
+    classifiedIntent?: ClassifiedIntent;
+    /** Same reasoning, for `StrategyRouter`'s chunk-budget decision -- computed once here from
+     * `classifiedIntent`, instead of `hybrid_retrieval` making its own separate (formerly
+     * model-calling, now heuristic) call. */
+    routedStrategy?: RoutedStrategy;
+    /**
+     * Real bug found and fixed while live-validating the symbol-hint-extraction fix
+     * (`ISSUES_3_SYMBOL_HINT_EXTRACTION_2026-09-09.md`), not part of that fix itself: the
+     * query-intent-routing consolidation's "union, never replacement" widening
+     * (`mapIntentTypeToCategory`) adds providers to `providerIds`, but `ExecutionPlan.category`
+     * (and therefore `EvidenceProviderRequest.category`) stays the ORIGINAL, un-widened
+     * category. Six providers (`FactStoreProvider`, `FlowContextProvider`,
+     * `LogicalUnitStoreProvider`, `ProgramGraphProvider`, `RepositoryBrainProvider`,
+     * `SymbolIndexProvider`) independently re-check `request.category` against their own
+     * `capabilities.queryCategories` inside `canHandle()` -- so for EVERY case the union exists
+     * to help (the original category isn't one the provider accepts, only the intent-derived
+     * one is), `canHandle()` silently vetoed the widened selection regardless of `providerIds`.
+     * Confirmed live: Q2 ("where's the entry point") widens `providerIds` to include
+     * `program_graph` via `orientation` -> `architectural_reasoning`, but `category` stays
+     * `symbol_lookup` (not in `ProgramGraphProvider`'s list) -- `program_graph` was never
+     * actually invoked despite every prior check (`providerIds.includes('program_graph')`,
+     * including this project's own recent test suite) reporting it as "reachable." Set only
+     * when intent classification widened `providerIds` beyond `category`'s own list; the six
+     * providers above accept a request when EITHER `category` OR `intentCategory` is in their
+     * own `queryCategories` -- additive, matching the same union contract, never narrowing
+     * what already worked when this field is absent (`undefined` for every caller without an
+     * injected `IntentClassifier`, exactly like `classifiedIntent`/`routedStrategy`).
+     */
+    intentCategory?: QueryCategory;
+}
+
+/**
+ * Maps `IntentClassifier`'s taxonomy onto `QueryCategory`, so a correct intent classification
+ * (computed once, in `plan()`, before provider selection) can widen which evidence providers
+ * run -- not just tune `hybrid_retrieval`'s own internal fusion weights, which is all it could
+ * previously influence.
+ *
+ * The result of this mapping is UNIONED with (never replaces) the existing
+ * `queryType`-derived category's own provider list in `plan()` -- an intent classification
+ * disagreeing with `classifyQueryType()`/the LLM planner about category can only ADD providers
+ * a query didn't previously reach, never remove ones it already had. This is the same
+ * "additive, never displacing" contract this codebase already uses for issue #1's shape-rank
+ * correction and issue #2's packing floor, applied here to provider selection instead of scoring.
+ *
+ * VALIDATED against real, live `IntentClassifier.classify()` + `ExecutionPlanner.plan()` runs
+ * for all 27 questions in `craftconnect_new_developer_questions_2026-09-06.md` -- not shipped as
+ * the evidence report's unvalidated starting hypothesis verbatim. Full results, and the one
+ * entry changed after live testing, are in `ISSUES_3_QUERY_INTENT_CONSOLIDATION_2026-09-09.md`.
+ * A real, disclosed limitation of that validation: live model classification is not perfectly
+ * reproducible run to run (confirmed directly -- the same question classified differently on two
+ * separate runs during validation), so these results are representative, not exactly
+ * reproducible on a re-run. The union design is deliberately robust to this: a run that
+ * classifies differently than the validation run simply gets whatever that classification's own
+ * mapping provides, never a worse outcome than not having this mapping at all.
+ */
+export function mapIntentTypeToCategory(intent: IntentType): QueryCategory {
+    switch (intent) {
+        case 'flow': return 'architectural_reasoning';
+        case 'orientation': return 'architectural_reasoning';
+        case 'architecture': return 'architectural_reasoning';
+        case 'debugging': return 'debugging';
+        // Left matching the evidence report's starting hypothesis -- validated as a correct,
+        // intentional no-op, not an oversight: every real `location`-intent question in the
+        // 27-question corpus (Q3, Q22, Q25) also independently classified as `symbol_location`
+        // via `queryType`, which already maps to this same `symbol_lookup` category. A bare
+        // "where is X defined" question doesn't obviously need dependency/graph context the way
+        // a "what calls X" question does, and nothing in the live validation data argued for
+        // widening it further.
+        case 'location': return 'symbol_lookup';
+        // CHANGED from the evidence report's hypothesis (`repository_exploration`, which does
+        // NOT include `program_graph`) to `investigation` (which does, alongside
+        // `repository_brain`) after live testing showed this was necessary, not optional:
+        // `explanation` is by far the largest, most heterogeneous intent bucket in the real
+        // 27-question corpus (18 of 27 questions) -- everything from "what's X vs Y" to "what
+        // happens if a mission exists on disk but isn't in the DB" to Q6's own env-var question.
+        // Under the original hypothesis, 7 of the 9 questions that still couldn't reach
+        // `program_graph` were `explanation`-classified, `repository_exploration` doing no real
+        // work for any of them. Remapped to `investigation`: this fixed all 7 (verified by
+        // re-running the same 27-question validation after the change), leaving only the two
+        // genuinely-narrow `location` no-ops above unreached -- see the validation report for
+        // the full before/after table.
+        case 'explanation': return 'investigation';
+    }
 }
 
 export interface RepositoryIntelligencePlan {
@@ -180,8 +277,37 @@ export class ExecutionPlanner {
      * context (smoke-test scripts) don't have a real store to validate hints against,
      * and degrade gracefully to the pre-validation behavior rather than being forced
      * to construct one just to satisfy this constructor.
+     *
+     * `intentClassifier` is optional for the same reason: when absent (smoke-test/mock
+     * construction sites), `plan()` degrades to its pre-consolidation behavior --
+     * `providerIds` comes from `queryType`'s category alone, exactly as before this pass. When
+     * present, its result additionally widens `providerIds` (see `mapIntentTypeToCategory`) and
+     * is threaded through `retrievalPlan.classifiedIntent`/`routedStrategy` so
+     * `HybridRetrievalFusion` never needs to classify the same query a second time.
+     *
+     * `entryPointsIndex` is optional for the same reason again: when absent, or when
+     * `entry_points.json` doesn't exist for this repo, the orientation-intent entry-point
+     * fallback below (`SYMBOL_HINT_EXTRACTION_EVIDENCE_2026-09-09.md`, Option 3) simply never
+     * fires, and `plan()` degrades to hint-validation-only behavior.
+     *
+     * `programGraphStore` is optional for the same reason again, and specifically exists to
+     * fix a real regression caught live-validating the symbol-hint fix: `ProgramGraphStore` has
+     * its OWN symbol space, distinct from `LogicalUnitStore`'s function/class/method-level
+     * table -- notably, a FILE node named after its own file stem (`craftconnect-frontend/src/
+     * lib/api.ts` -> symbol `api`). Validating hints against `LogicalUnitStore` alone silently
+     * discarded `api` for a real, previously-working question ("walk me through /api/mission"),
+     * even though `ProgramGraphProvider` itself would have resolved it fine. When present, a
+     * hint that fails the `LogicalUnitStore` check is re-admitted if it resolves against this
+     * store instead -- still a pure precision filter (a hint must resolve against SOMETHING
+     * real), just checking both of the two stores that actually consume `targetSymbols`.
      */
-    constructor(private readonly context: RepositoryContext, private readonly unitStore?: LogicalUnitStore) {}
+    constructor(
+        private readonly context: RepositoryContext,
+        private readonly unitStore?: LogicalUnitStore,
+        private readonly intentClassifier?: IntentClassifier,
+        private readonly entryPointsIndex?: EntryPointsIndexReader,
+        private readonly programGraphStore?: ProgramGraphStore
+    ) {}
 
     async plan(request: PlanningRequest, inferenceModel: string): Promise<ExecutionPlan> {
         // Selection-seeded and directive-seeded modes bypass free-text query classification
@@ -209,7 +335,113 @@ export class ExecutionPlanner {
         const category = mapQueryTypeToCategory(evidencePlan.queryType);
         const maxItems = request.constraints?.maxEvidenceItems ?? 50;
         const maxLatencyMs = request.constraints?.maxLatencyMs ?? 2500;
-        const providerIds = selectProviderIds(category);
+
+        // Symbol/file-hint validation (SYMBOL_HINT_EXTRACTION_EVIDENCE_2026-09-09.md, Option 2):
+        // classifyQueryType()'s regex path (buildEvidencePlan -> extractSymbolHints) has no
+        // general-English-vocabulary filter -- "Where's the actual entry point, where do I
+        // start reading?" produces symbolHints ['actual','entry','point','start','reading'],
+        // none of which are identifiers. Those flowed straight into retrievalPlan.targetSymbols
+        // and from there into ProgramGraphProvider's literal graph_store.getNodesBySymbol()
+        // lookups (0 items, safely) AND SymbolIndexProvider's lookupFuzzy() (a real, if narrow,
+        // false-positive-match risk a generic word carries that an LLM-invented hint already
+        // gets checked for). `partitionHints()` (moved here from the LLM-only path, see its own
+        // doc comment) validates every hint against the same exact lookups retrieval itself
+        // uses, keeping only ones that resolve to something real. This is a pure precision
+        // filter -- it can only ever REMOVE candidates, never introduce a new match -- which is
+        // the deliberate opposite direction from the removed queryTermsForGraph fallback that
+        // caused a real contamination regression by LOOSENING matching (see
+        // programGraphProvider.ts's retrieveGraphEvidence() comment). Applied uniformly here,
+        // after evidencePlan is built, so it covers BOTH the regex and LLM planning paths with
+        // one check, without touching extractSymbolHints() itself (kept a pure function) or
+        // duplicating llmEvidencePlanner.ts's existing validation of its OWN invented hints.
+        // evidencePlan.symbolHints/fileHints themselves are left untouched (diagnostic value
+        // preserved); only the LOCAL targetSymbols/targetFiles used below for retrievalPlan
+        // change. Gated on `this.unitStore` for the same graceful-degradation reason as the
+        // rest of this optional-injection convention -- absent, this degrades to the exact
+        // pre-fix behavior (raw, unvalidated hints).
+        let targetSymbols = evidencePlan.symbolHints;
+        let targetFiles = evidencePlan.fileHints;
+        if (this.unitStore) {
+            const [symbolResult, fileResult] = await Promise.all([
+                partitionHints(evidencePlan.symbolHints, 'symbol', this.unitStore),
+                partitionHints(evidencePlan.fileHints, 'file', this.unitStore)
+            ]);
+            targetSymbols = symbolResult.valid;
+            targetFiles = fileResult.valid;
+            let stillDiscarded = symbolResult.discarded;
+            // Re-admit hints discarded by LogicalUnitStore's check that resolve against
+            // ProgramGraphStore's OWN, separate symbol space instead -- found live-validating
+            // this fix (Q11, "walk me through /api/mission"): ProgramGraphStore names a FILE
+            // node after its own file stem ("craftconnect-frontend/src/lib/api.ts" -> symbol
+            // "api"), which LogicalUnitStore's function/class/method-level table has no
+            // knowledge of at all. Without this, a hint real enough for ProgramGraphProvider to
+            // use today would be wrongly discarded -- exactly the "don't regress an
+            // already-working case" requirement this fix was built against.
+            if (this.programGraphStore) {
+                const graphRescued = symbolResult.discarded.filter(hint => this.programGraphStore!.getNodesBySymbol(hint).length > 0);
+                if (graphRescued.length > 0) {
+                    targetSymbols = unique([...targetSymbols, ...graphRescued]);
+                    stillDiscarded = symbolResult.discarded.filter(hint => !graphRescued.includes(hint));
+                }
+            }
+            if (stillDiscarded.length > 0) {
+                evidencePlan.diagnostics.push(`Discarded ${stillDiscarded.length} symbol hint(s) with no match in the real repo: ${stillDiscarded.join(', ')}`);
+            }
+            if (fileResult.discarded.length > 0) {
+                evidencePlan.diagnostics.push(`Discarded ${fileResult.discarded.length} file hint(s) with no match in the real repo: ${fileResult.discarded.join(', ')}`);
+            }
+        }
+
+        // Query-intent-routing consolidation: classify intent HERE, before providerIds is
+        // finalized, so a correct classification (IntentClassifier's `orientation` intent
+        // already recognizes "entry point" questions) can widen provider selection instead of
+        // being computed too late to matter -- see QUERY_INTENT_ROUTING_CONSOLIDATION_EVIDENCE_2026-09-09.md
+        // and ISSUES_3_QUERY_INTENT_CONSOLIDATION_2026-09-09.md. `allowLLMPlanning === false`
+        // (the gather_evidence path) also gates this call to the heuristic-only path, matching
+        // the existing category-classification gate above -- otherwise moving classification
+        // earlier would make gather_evidence pay the ~3.6s model-classification cost it
+        // deliberately opts out of today.
+        let classifiedIntent: ClassifiedIntent | undefined;
+        let routedStrategy: RoutedStrategy | undefined;
+        let providerIds = selectProviderIds(category);
+        // Set only when intent classification widened providerIds beyond `category`'s own
+        // list -- threaded onto retrievalPlan below so per-provider canHandle() gates (see the
+        // fix note on RetrievalPlan.intentCategory) can recognize the widened selection, not
+        // just the base category.
+        let intentCategoryForPlan: QueryCategory | undefined;
+        if (this.intentClassifier) {
+            classifiedIntent = await this.intentClassifier.classify(request.query, { heuristicOnly: !allowLLMPlanning });
+            const intentCategory = mapIntentTypeToCategory(classifiedIntent.intent);
+            if (intentCategory !== category) {
+                // Union, never replacement: a disagreeing intent classification can only ADD
+                // providers a query didn't already reach, never remove ones it had.
+                const widened = new Set([...providerIds, ...selectProviderIds(intentCategory)]);
+                providerIds = Array.from(widened);
+                intentCategoryForPlan = intentCategory;
+            }
+            routedStrategy = await new StrategyRouter(this.context).route(request.query, classifiedIntent);
+        }
+
+        // Orientation-intent entry-point fallback (SYMBOL_HINT_EXTRACTION_EVIDENCE_2026-09-09.md,
+        // Option 3): a question like "where's the entry point, where do I start reading" names
+        // no literal identifier at all -- hint validation above correctly leaves targetSymbols/
+        // targetFiles empty, and no amount of filtering can invent a target that was never in
+        // the question's text. Deliberately narrow, so it can only ever ADD a target, never
+        // override real hints when they exist: fires only when (a) intent classification ran
+        // and landed on `orientation` specifically (not the whole intent taxonomy), AND (b)
+        // hint validation left NOTHING to anchor retrieval on. Resolves directly against the
+        // repository's own already-detected entry points (`entry_points.json`) instead of
+        // re-attempting lexical extraction. Validated live against the 27-question corpus
+        // before shipping -- see ISSUES_3_SYMBOL_HINT_EXTRACTION_2026-09-09.md for whether this
+        // was sufficient on its own or needed the entry-point fallback to actually close the gap.
+        if (classifiedIntent?.intent === 'orientation' && targetSymbols.length === 0 && targetFiles.length === 0 && this.entryPointsIndex?.isLoaded()) {
+            const primary = this.entryPointsIndex.getPrimaryEntryPoints();
+            if (primary.length > 0) {
+                targetSymbols = unique(primary.map(ep => ep.symbol));
+                evidencePlan.diagnostics.push(`No lexical symbol/file hints resolved for this orientation-intent question; fell back to ${targetSymbols.length} real entry point(s) from entry_points.json: ${targetSymbols.join(', ')}`);
+            }
+        }
+
         const verification = verificationPlanForMode(request.mode, evidencePlan.requiredEvidence);
 
         return {
@@ -229,14 +461,17 @@ export class ExecutionPlanner {
             },
             retrievalPlan: {
                 strategy: mapRetrievalStrategy(evidencePlan.retrievalStrategy),
-                targetSymbols: evidencePlan.symbolHints,
-                targetFiles: evidencePlan.fileHints,
+                targetSymbols,
+                targetFiles,
                 targetConcepts: [],
                 providerIds,
                 excludedRoles: evidencePlan.mustExcludeRoles as ExcludedEvidenceRole[],
                 preferredEvidenceTypes: evidencePlan.requiredEvidence,
                 maxItems,
-                maxLatencyMs
+                maxLatencyMs,
+                classifiedIntent,
+                routedStrategy,
+                intentCategory: intentCategoryForPlan
             },
             intelligencePlan: {
                 enabled: providerIds.includes('repository_brain'),

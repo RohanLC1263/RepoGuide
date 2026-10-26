@@ -93,6 +93,51 @@ test('question-aware rescue (fc-08 shape): a low-score item containing the quest
     );
 });
 
+test('packing floor rule: a near-certain match (score > 0.95) survives a crowd of lower-score, higher-lexRel siblings', () => {
+    // Mirrors the real, measured production shape (docs/engineering-log/
+    // ALL_8_ISSUES_EVIDENCE_2026-09-06.md #2): `start_mission`'s real handler scored 0.982
+    // (second-highest of 186 candidates) but missed the packing cutoff by one slot because
+    // several lower-score siblings repeated more of the question's literal words. Here the
+    // near-certain item has real, if sparse, question-term overlap (lexRel > 0) -- the floor
+    // rule's gating condition -- unlike bigGenericItem()'s zero-overlap shape above.
+    // Sized (~2.3KB each) and numbered (30x) so their combined content comfortably exceeds
+    // the whole evidence budget (~44KB) -- forcing a REAL budget-driven drop of whichever
+    // items sort last, not merely an ordering check with room for everyone regardless. Every
+    // item, including nearCertain below, is kept in the same size class deliberately: the
+    // packer's greedy "skip but keep scanning" behavior means a much SMALLER item could slip
+    // into whatever tiny fragment is left over even when ranked last, which would make this
+    // test pass regardless of ranking and silently fail to catch a regression (found by
+    // actually running a sanity check with the floor rule disabled before trusting this test).
+    // lexRel is capped per-term (occurrences beyond 3 don't count further), so crowd's
+    // margin over nearCertain has to come from DISTINCT term coverage, not raw repetition:
+    // crowd hits all 4 question terms (system/handle/stuck/job), nearCertain only "job" --
+    // otherwise, as a first attempt at this test found, both sides saturate the same lexRel
+    // ceiling and the near-certain item wins on raw score alone with no floor rule involved,
+    // which would make this test pass regardless of whether the floor exists (checked by
+    // disabling the floor rule and confirming this exact version of the test fails, then
+    // restoring it -- not just reasoned about).
+    const crowd = Array.from({ length: 30 }, (_, i) => item({
+        id: `crowd-${i}`,
+        file: `app/routers/sibling_${i}.py`,
+        score: 0.3,
+        content: `# system handle stuck job -- system handle stuck job -- system handle stuck job\n` +
+            Array.from({ length: 50 }, (_, j) => `    filler_line_${j}()  # unrelated padding text to reach realistic item size`).join('\n')
+    }));
+    const nearCertain = item({
+        id: 'near-certain',
+        file: 'app/routers/payments.py',
+        score: 0.98,
+        content: '"""The real handler for a job in the payment retry path."""\n' +
+            'async def requeue(job):\n' +
+            Array.from({ length: 50 }, (_, j) => `    real_step_${j}(job)  # actual requeue logic, unrelated padding text`).join('\n')
+    });
+    const messages = buildEvidenceMessages(packet('how does the system handle a stuck job?', [...crowd, nearCertain]));
+    assert.ok(
+        messages[0].content.includes('The real handler for a job in the payment retry path'),
+        'near-certain (score > 0.95) item was dropped despite the packing floor rule'
+    );
+});
+
 test('snake_case question term matches its squashed CamelCase spelling in code', () => {
     const camel = item({
         id: 'camel',

@@ -236,6 +236,47 @@ function blendedScore(item: EvidenceItem, terms: string[]): number {
 }
 
 /**
+ * Packing-cut floor rule for general code items (docs/engineering-log/
+ * ALL_8_ISSUES_EVIDENCE_2026-09-06.md #2, EVIDENCE_FOR_PERMANENT_FIX_2026-09-06.md).
+ *
+ * `blendedScore` alone let a near-certain match lose the packing cut to several lower-score
+ * items that merely repeat more of the question's literal words -- measured live: the real
+ * `get_backend()` fallback-chain logic (retrieval/rerank score 0.784) lost to a stale
+ * docstring (score 0.950) it should have coexisted with, and the real `POST /api/mission`
+ * handler (score 0.982, the second-highest RAW score of 186 candidates) missed the packing
+ * cutoff by exactly one slot to route siblings with lower scores but higher lexical overlap.
+ *
+ * HIGH_SCORE_PACKING_FLOOR guarantees any item whose retrieval/rerank score already clears
+ * 0.95 a packing slot ahead of the normal blended sort, rather than letting
+ * `lexicalRelevance`'s term-density term push it out. Validated offline against 22 real
+ * questions across two repositories before shipping: this rescued every real case found where
+ * the shipped (pre-floor) formula dropped a score>0.95 item, while only reordering 5 of the 22
+ * questions' packed sets -- about 16x less collateral disruption than the alternative
+ * considered (globally lowering lexicalRelevance's 0.75 weight, which reordered all 22).
+ * +1000 is an arbitrary margin comfortably larger than blendedScore's realistic range (score
+ * is at most 1, lexicalRelevance is a small integer-ish count), so a floor-tier item can never
+ * lose to a non-floor item, and floor-tier items still sort among themselves by blendedScore.
+ */
+const HIGH_SCORE_PACKING_FLOOR = 0.95;
+
+function packingScore(item: EvidenceItem, terms: string[]): number {
+    const lexRel = lexicalRelevance(item, terms);
+    const blended = item.score + 0.75 * lexRel;
+    // Requiring lexRel > 0, not just score > HIGH_SCORE_PACKING_FLOOR, is load-bearing --
+    // found by running this change against the existing suite, not assumed. The naive
+    // "score alone" version of this rule broke test 'question-aware rescue (fc-08 shape)':
+    // a score-1.0 GENERIC item with zero question-term overlap (blendedScore's own founding
+    // case, see its doc comment) was getting the same guaranteed slot as a genuine
+    // near-certain match, reintroducing the exact bug lexicalRelevance exists to prevent.
+    // Every real rescued case in the validating sample had lexRel > 0 except one
+    // (class::82, lexRel=0, from the boot-env-vars question) -- declining to float that one
+    // is the conservative, correct call: a score>0.95 item with ZERO literal connection to
+    // the question is indistinguishable from the generic-match failure mode this guards
+    // against, so it stays in the normal blended competition rather than being force-packed.
+    return item.score > HIGH_SCORE_PACKING_FLOOR && lexRel > 0 ? blended + 1000 : blended;
+}
+
+/**
  * A line that opens (or continues) a control-flow construct -- the lines whose absence
  * silently inverts meaning when a truncated excerpt keeps only their bodies. `[\s}]*`
  * covers C-style `} else {` continuations as well as plain indentation.
@@ -462,7 +503,7 @@ function formatPacket(packet: EvidencePacket, budgetChars: number): { text: stri
             .sort((a, b) => blendedScore(b, terms) - blendedScore(a, terms) || String(a.id).localeCompare(String(b.id)));
         const containerIds = new Set(containerItems.map(i => i.id));
         const codeItems = packet.items.filter(i => !isGapItem(i) && !isAnnotation(i) && !containerIds.has(i.id))
-            .sort((a, b) => blendedScore(b, terms) - blendedScore(a, terms) || String(a.id).localeCompare(String(b.id)));
+            .sort((a, b) => packingScore(b, terms) - packingScore(a, terms) || String(a.id).localeCompare(String(b.id)));
 
         const packed: EvidenceItem[] = [];
         for (const item of [...gapItems, ...containerItems, ...annotationItems, ...codeItems]) {

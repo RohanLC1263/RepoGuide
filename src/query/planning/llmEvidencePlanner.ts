@@ -283,7 +283,24 @@ export function anchorDerivedSubQuestion(text: string, symbolHints: string[], fi
     return `${text} (Focus on: ${anchors.join(', ')})`;
 }
 
-async function partitionHints(
+/**
+ * Validates a batch of candidate symbol/file hints against the real index (exact,
+ * case-insensitive `LogicalUnitStore.searchBySymbol`/`getUnitsByFile` lookups -- the same
+ * lookups retrieval itself performs), keeping only the ones that resolve to something real.
+ * Originally built for the LLM planner's own invented hints (see the module doc comment
+ * above); exported so `ExecutionPlanner.plan()` can apply the identical check to the
+ * regex planner's raw `extractSymbolHints()`/`extractFileHints()` output too
+ * (`SYMBOL_HINT_EXTRACTION_EVIDENCE_2026-09-09.md`, Option 2) -- that function has no
+ * general-English-vocabulary filter at all, so a vague question like "where do I start
+ * reading" produces hints like `['actual', 'entry', 'point', 'start', 'reading']`, none of
+ * which are identifiers. A hint that fails this check would resolve to nothing in
+ * `LogicalUnitStoreProvider`/`FactStoreProvider` either (same lookup), and would only ever
+ * feed a spurious fuzzy match in `SymbolIndexProvider.lookupFuzzy()` or a wasted lookup in
+ * `ProgramGraphProvider` -- this can only ever remove candidates, never introduce a new
+ * match, so it is safe in the direction the removed `queryTermsForGraph` fallback was not
+ * (see `programGraphProvider.ts`'s `retrieveGraphEvidence()` comment).
+ */
+export async function partitionHints(
     hints: string[],
     kind: 'symbol' | 'file',
     unitStore: LogicalUnitStore

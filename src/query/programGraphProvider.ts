@@ -79,7 +79,14 @@ export class ProgramGraphProvider implements EvidenceProvider {
         // holding the edges. Planner-driven retrieval (no forcedProviderIds) still
         // gates on category as before.
         const forced = request.retrievalPlan.forcedProviderIds?.includes(this.id) ?? false;
-        if (!forced && !this.capabilities.queryCategories.includes(request.category)) {
+        // Accept the base category OR the intent-widened one (see RetrievalPlan.intentCategory's
+        // doc comment -- a real bug found live-validating the symbol-hint-extraction fix:
+        // ISSUES_3_SYMBOL_HINT_EXTRACTION_2026-09-09.md). Without this, providerIds could
+        // include this provider via the union while this same gate silently rejected it anyway,
+        // since `request.category` alone never reflects what the union widened to.
+        const acceptedCategory = this.capabilities.queryCategories.includes(request.category)
+            || (request.retrievalPlan.intentCategory !== undefined && this.capabilities.queryCategories.includes(request.retrievalPlan.intentCategory));
+        if (!forced && !acceptedCategory) {
             return { canHandle: false, reason: `ProgramGraphProvider does not handle ${request.category}.` };
         }
         return { canHandle: true };
@@ -154,6 +161,24 @@ export class ProgramGraphProvider implements EvidenceProvider {
             for (const node of dependents.importers) items.push(nodeToEvidenceItem(node, this.id, 'graph_import_dependency', dependents.confidence));
             for (const node of dependents.instantiators) items.push(nodeToEvidenceItem(node, this.id, 'graph_instantiation_dependency', dependents.confidence));
             for (const node of dependents.fallbackConsumers) items.push(nodeToEvidenceItem(node, this.id, 'graph_fallback_dependency', dependents.confidence));
+            // Framework-dispatched invocation (issue #3, both sub-capabilities) -- kept as its
+            // own signal family, not folded into graph_caller_dependency, since it rests on a
+            // decorator/keyword-argument pattern classification rather than a parsed call site
+            // (see programGraphStore.ts's getDependents() and ISSUES_3_5_BUILD_DECISION_2026-09-07.md).
+            // One bucket, per the sub-capability 2 design choice (both mechanisms are the same
+            // certainty tier), but the signal label still distinguishes which mechanism by
+            // inspecting the synthetic dispatch node's own symbol -- route_dispatch vs.
+            // lifespan_dispatch (see programGraphBuilder.ts) -- rather than losing that
+            // distinction just because they share a bucket.
+            // Defensive `?? []`: a caller/test double built against the pre-#3 getDependents()
+            // shape may not supply this field at all -- absence must degrade to "nothing to
+            // report," not throw and abort every other bucket this loop still needs to emit.
+            for (const node of dependents.frameworkInvokers ?? []) {
+                const signal = node.symbol === 'lifespan_dispatch'
+                    ? 'graph_framework_lifespan_dependency'
+                    : 'graph_framework_route_dependency';
+                items.push(nodeToEvidenceItem(node, this.id, signal, dependents.confidence));
+            }
 
             // 3. Outbound mirror -- "what does this itself depend on," backing the
             // get_dependencies MCP tool. Computed unconditionally alongside

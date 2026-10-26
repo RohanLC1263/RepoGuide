@@ -33,7 +33,8 @@ const FACT_TYPES = new Set<FactType>([
     'call_site',
     'calls_method',
     'implements_interface',
-    'assignment'
+    'assignment',
+    'parsed_condition'
 ]);
 
 export class FactStoreProvider implements EvidenceProvider {
@@ -92,7 +93,12 @@ export class FactStoreProvider implements EvidenceProvider {
         if (!request.retrievalPlan.providerIds.includes(this.id)) {
             return { canHandle: false, reason: 'Provider was not selected by the execution plan.' };
         }
-        if (!this.capabilities.queryCategories.includes(request.category)) {
+        // Accept the base category OR the intent-widened one -- a real bug found live-
+        // validating the symbol-hint-extraction fix (ISSUES_3_SYMBOL_HINT_EXTRACTION_2026-09-09.md);
+        // see RetrievalPlan.intentCategory's doc comment for the full explanation.
+        const acceptedCategory = this.capabilities.queryCategories.includes(request.category)
+            || (request.retrievalPlan.intentCategory !== undefined && this.capabilities.queryCategories.includes(request.retrievalPlan.intentCategory));
+        if (!acceptedCategory) {
             return { canHandle: false, reason: `FactStoreProvider does not handle ${request.category}.` };
         }
         return { canHandle: true };

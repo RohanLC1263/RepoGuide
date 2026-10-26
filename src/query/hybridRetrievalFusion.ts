@@ -8,10 +8,11 @@ import { FileAnnotationEngine, FileAnnotation } from '../comprehension/fileAnnot
 import { CommunityClusteringOutput, CommunitySummary } from '../comprehension/communityClustering';
 import { embedText } from '../ollama/embedder';
 import { IntentClassifier } from './intentClassifier';
+import { ClassifiedIntent } from '../comprehension/types';
 import { CodeChunk, SymbolEntry } from '../store/storeTypes';
 import { SymbolIndex } from '../indexing/symbolIndex';
 import { isOnboardingQuestion } from '../prompts/chatPrompt';
-import { StrategyRouter } from './strategyRouter';
+import { StrategyRouter, RoutedStrategy } from './strategyRouter';
 import { trimToTokenBudget } from './tokenBudget';
 import { ImportGraphSearcher } from '../comprehension/importGraphSearcher';
 import { ConceptMapSearcher } from '../comprehension/conceptMapSearcher';
@@ -100,6 +101,44 @@ export function computeDegradedChannels(
         }));
 }
 
+/**
+ * Builds a per-chunk-id map of each channel's pre-fusion rank (1-indexed position in that
+ * channel's own result list), for the reranker's code-vs-prose shape correction (issue #1 --
+ * see `crossEncoderReranker.ts`).
+ *
+ * Extracted as a pure function -- same reasoning as `computeDegradedChannels` above -- so this
+ * is directly unit-testable without needing retrieveContext()'s full dependency chain
+ * (IntentClassifier, StrategyRouter, etc., which reach out to Ollama).
+ *
+ * Keyed by chunk id, NOT attached directly to each array's chunk object, deliberately: a chunk
+ * found by BOTH channels exists as two SEPARATE `CodeChunk` instances (`bm25Results` and
+ * `vectorResults` are resolved from two independent store calls), and only one instance's
+ * object reference survives into `retrieveContext()`'s `combinedScores` map (whichever
+ * channel's `addScore()` call ran first for that id). Decorating the object itself -- the first
+ * design tried while prototyping this (see `docs/engineering-log/
+ * ISSUES_1_3_5_GAP_CLOSURE_2026-09-06.md` #1 Gap B) -- silently lost the OTHER channel's rank
+ * whenever a chunk appeared in both lists, because the discarded object instance's own
+ * decoration went with it. Building the map first, keyed by id, and merging it onto whichever
+ * chunk object survives is what actually preserves both channels' ranks.
+ */
+export function buildPreFusionRankMap(
+    bm25Results: CodeChunk[],
+    vectorResults: CodeChunk[]
+): Map<string, { bm25Rank?: number; vectorRank?: number }> {
+    const rankByChunkId = new Map<string, { bm25Rank?: number; vectorRank?: number }>();
+    bm25Results.forEach((c, idx) => {
+        const entry = rankByChunkId.get(c.id) ?? {};
+        entry.bm25Rank = idx + 1;
+        rankByChunkId.set(c.id, entry);
+    });
+    vectorResults.forEach((c, idx) => {
+        const entry = rankByChunkId.get(c.id) ?? {};
+        entry.vectorRank = idx + 1;
+        rankByChunkId.set(c.id, entry);
+    });
+    return rankByChunkId;
+}
+
 // Generic terms to skip for symbol lookup and definition bonus
 const GENERIC_PLANNER_TERMS = new Set([
     'data', 'type', 'value', 'name', 'list', 'item', 'result', 'error',
@@ -154,17 +193,31 @@ export class HybridRetrievalFusion {
         question: string,
         seedFiles: string[] = [],
         preferredAnnotationSignals: string[] = [],
-        opts?: { heuristicClassificationOnly?: boolean }
+        opts?: {
+            heuristicClassificationOnly?: boolean;
+            /** Query-intent-routing consolidation
+             * (`QUERY_INTENT_ROUTING_CONSOLIDATION_EVIDENCE_2026-09-09.md`,
+             * `ISSUES_3_QUERY_INTENT_CONSOLIDATION_2026-09-09.md`): `ExecutionPlanner.plan()`
+             * now classifies intent once, before provider selection, and passes the result
+             * through here so this method doesn't pay for a second, redundant classification
+             * call. Callers that invoke `retrieveContext()` directly without going through the
+             * planner (`HybridRetrievalProvider.retrieveRawContext()`, standalone eval scripts,
+             * tests) simply omit this and get the previous behavior unchanged -- classification
+             * happens internally, exactly as before. */
+            precomputedIntent?: ClassifiedIntent;
+            precomputedStrategy?: RoutedStrategy;
+        }
     ): Promise<HybridContextAssembly> {
         this.channelErrors = [];
 
         // 1. Intent Classification & Strategy Routing
         const _tcStart = performance.now();
-        const classified = await this.intentClassifier.classify(question, { heuristicOnly: opts?.heuristicClassificationOnly });
+        const classified = opts?.precomputedIntent
+            ?? await this.intentClassifier.classify(question, { heuristicOnly: opts?.heuristicClassificationOnly });
         const _classifyMs = performance.now() - _tcStart;
         const _trStart = performance.now();
-        const router = new StrategyRouter('http://127.0.0.1:11434', 'llama3', this.context);
-        const routedStrategy = await router.route(question, classified);
+        const routedStrategy = opts?.precomputedStrategy
+            ?? await new StrategyRouter(this.context).route(question, classified);
         const _routeMs = performance.now() - _trStart;
         this.context.logger.info(`[HybridRetrieval timing] classify=${_classifyMs.toFixed(0)}ms route=${_routeMs.toFixed(0)}ms`);
 
@@ -438,6 +491,11 @@ export class HybridRetrievalFusion {
             combinedScores.get(chunk.id)!.score += baseRankScore;
         };
 
+        // Pre-fusion per-channel rank, kept for the reranker's shape-bias correction (issue #1
+        // -- see crossEncoderReranker.ts). See buildPreFusionRankMap's own comment for why this
+        // is keyed by chunk id rather than attached directly to each array's chunk object.
+        const preFusionRankByChunkId = buildPreFusionRankMap(bm25Results, vectorResults);
+
         bm25Results.forEach((c, idx) => addScore(c, idx + 1, config.bm25Weight));
         vectorResults.forEach((c, idx) => addScore(c, idx + 1, config.vectorWeight));
 
@@ -581,6 +639,15 @@ export class HybridRetrievalFusion {
         // 4. CONTEXT ASSEMBLY
         const topChunks = trimmedChunks.slice(0, targetChunks).map((chunk, idx) => {
             const original = rankedChunks.find(c => c.chunk.id === chunk.id);
+            // Surface pre-fusion channel rank as passthrough metadata on the surviving chunk
+            // instance -- purely additive, read only by hybridRetrievalProvider.ts downstream,
+            // never by scoring/sorting here. Same idiom this file already uses for
+            // __preFusionScore/__symbolScore/__seedFileScore.
+            const preFusionRank = preFusionRankByChunkId.get(chunk.id);
+            if (preFusionRank) {
+                (chunk as any).__bm25Rank = preFusionRank.bm25Rank;
+                (chunk as any).__vectorRank = preFusionRank.vectorRank;
+            }
             return {
                 chunk,
                 score: original?.score ?? 0,

@@ -1,4 +1,5 @@
 import { EvidenceItem } from '../query/evidencePacket';
+import { isCodeShaped } from './passageShapeClassifier';
 
 /**
  * Cross-encoder reranking of retrieved code context, between retrieval and packing.
@@ -61,11 +62,100 @@ const RERANK_FLOOR = 0.3;
 /** Candidates scored per forward pass. */
 const BATCH_SIZE = 8;
 
+/**
+ * CODE-VS-PROSE SHAPE BIAS CORRECTION (issue #1).
+ *
+ * `docs/engineering-log/ALL_8_ISSUES_EVIDENCE_2026-09-06.md` #1 confirmed both offered
+ * backends systematically prefer prose/docstring-shaped passages over code-shaped ones for the
+ * same question -- 8/8 tested pairs, both backends, including a synthetic pair unrelated to any
+ * real codebase. There is no reranker-side parameter fix (no available backend or weight
+ * changes the outcome), so the correction lives here: when a candidate is (a) code-shaped, per
+ * `passageShapeClassifier.ts`, and (b) already had a strong pre-rerank retrieval signal -- BM25
+ * or vector rank -- restore a minimum confidence the shape bias would otherwise compress away.
+ *
+ * WHY A FLOOR, NOT AN OVERRIDE OR A BLEND. Three designs were considered:
+ *   1. Override the reranker score outright for flagged items. Rejected: this would fully
+ *      discard the reranker's judgement even for a code-shaped candidate the reranker correctly
+ *      downranked for being genuinely irrelevant despite a coincidental strong BM25/vector hit
+ *      (lexical/semantic overlap does not guarantee relevance) -- a real risk this pass has no
+ *      evidence rules out.
+ *   2. Blend with a rank-derived score (weighted average). Rejected: blending can still pull
+ *      DOWN an already-correctly-high rerank score if the rank-derived term is itself
+ *      mediocre, which a floor cannot do by construction.
+ *   3. A bounded corrective floor via `Math.max` (chosen): can only raise a score, never lower
+ *      one, and only for the narrow population gated by both conditions. This mirrors
+ *      `evidencePrompt.ts`'s `HIGH_SCORE_PACKING_FLOOR` (issue #2) -- an established, already-
+ *      shipped pattern in this codebase for "restore confidence without displacing anything
+ *      else" corrections, applied here to shape+rank instead of raw score.
+ *
+ * THRESHOLDS, CALIBRATED AGAINST REAL DATA, NOT GUESSED. Ran the real production retrieval +
+ * rerank path (`HybridRetrievalFusion` + `CrossEncoderReranker`, `bge` backend) against all 21
+ * real golden queries (16 CraftConnect + 5 axios), inspecting every reranked candidate's real
+ * bm25Rank/vectorRank and real post-rerank score (`docs/engineering-log/
+ * ISSUES_1_RERANKER_CODE_PROSE_CORRECTION_2026-09-07.md`). At bestRank <= 5 (on either channel;
+ * BM25's candidate pool is 50, vector's is 15, so rank 5 is a top-third vector hit or top-10%
+ * BM25 hit), 63 code-shaped candidates qualified and 31 of them (49%) already scored below 0.5
+ * despite the strong pre-rerank signal -- a real, material rate, not a rare edge case. 0.5 (the
+ * midpoint of [RERANK_FLOOR, 1]) was chosen as the floor rather than a value close to 1.0: real
+ * strongly-ranked PROSE candidates in the same data mostly score 0.78-1.0, and flooring code
+ * candidates up to that same range would just invert the bias into an equally blunt
+ * code-favoring one instead of correcting it. 0.5 restores "not compressed near the floor
+ * purely for being code-shaped" without asserting a confidence this pass has no evidence for.
+ */
+const STRONG_PRE_RERANK_RANK = 5;
+const CODE_SHAPE_RANK_FLOOR = 0.5;
+
+/**
+ * Best (lowest-numbered) pre-rerank channel rank for an item, or null if neither channel found
+ * it. Read from `provenance.metadata` -- present only for items sourced from the
+ * `hybrid_retrieval` provider (see `hybridRetrievalProvider.ts`); items from other providers
+ * (LogicalUnitBm25Store-sourced, graph-expansion, symbol-hint, etc.) simply have no such
+ * metadata and are correctly never eligible for this correction, a disclosed scope limit, not
+ * a bug -- absence must never be read as "found at an infinitely bad rank."
+ */
+function bestPreRerankRank(item: EvidenceItem): number | null {
+    const metadata = (item as unknown as { provenance?: { metadata?: Record<string, unknown> } }).provenance?.metadata;
+    if (!metadata) {
+        return null;
+    }
+    const ranks = [metadata.bm25Rank, metadata.vectorRank]
+        .filter((r): r is number => typeof r === 'number');
+    return ranks.length > 0 ? Math.min(...ranks) : null;
+}
+
+/**
+ * Applies the floor to every qualifying candidate in place. Extracted as a pure function --
+ * same reasoning as `computeDegradedChannels` elsewhere in this codebase -- so the correction's
+ * own logic is directly unit-testable without needing a real ONNX model. Returns how many
+ * candidates were actually lifted (score below the floor pre-correction), for telemetry.
+ */
+export function applyShapeRankCorrection(candidates: EvidenceItem[]): number {
+    let lifted = 0;
+    for (const item of candidates) {
+        const rank = bestPreRerankRank(item);
+        if (rank === null || rank > STRONG_PRE_RERANK_RANK) {
+            continue;
+        }
+        if (!isCodeShaped(item.content ?? '')) {
+            continue;
+        }
+        if ((item.score ?? 0) < CODE_SHAPE_RANK_FLOOR) {
+            lifted++;
+        }
+        item.score = Math.max(item.score ?? 0, CODE_SHAPE_RANK_FLOOR);
+    }
+    return lifted;
+}
+
 export interface RerankOutcome {
     reranked: number;
     skipped: number;
     durationMs: number;
     backend: string;
+    /** How many candidates the code-vs-prose shape correction lifted (issue #1). Surfaced
+     * separately from `reranked` so the correction's real hit rate is visible in telemetry,
+     * not folded silently into the reranked count. */
+    shapeCorrected: number;
 }
 
 export class CrossEncoderReranker {
@@ -120,7 +210,7 @@ export class CrossEncoderReranker {
      */
     async rerank(question: string, items: EvidenceItem[]): Promise<RerankOutcome> {
         const startedAt = Date.now();
-        const outcome: RerankOutcome = { reranked: 0, skipped: items.length, durationMs: 0, backend: this.label };
+        const outcome: RerankOutcome = { reranked: 0, skipped: items.length, durationMs: 0, backend: this.label, shapeCorrected: 0 };
         if (this.failed || items.length === 0) {
             outcome.durationMs = Date.now() - startedAt;
             return outcome;
@@ -168,6 +258,12 @@ export class CrossEncoderReranker {
                 candidates[i].score = RERANK_FLOOR + relative * (1 - RERANK_FLOOR);
                 outcome.reranked++;
             }
+
+            // Code-vs-prose shape correction (issue #1), applied only within the reranked
+            // shortlist -- `remainder` items below never got a real cross-encoder judgement to
+            // correct in the first place, only a scaled-down copy of their pre-rerank score.
+            outcome.shapeCorrected = applyShapeRankCorrection(candidates);
+
             const tailMax = Math.max(1e-9, ...remainder.map(item => item.score ?? 0));
             for (const item of remainder) {
                 item.score = ((item.score ?? 0) / tailMax) * RERANK_FLOOR * 0.95;

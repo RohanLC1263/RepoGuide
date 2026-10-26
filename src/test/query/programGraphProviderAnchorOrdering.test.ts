@@ -24,8 +24,8 @@ function highDegreeStore(dependentCount: number): ProgramGraphStore {
         getNodesBySymbol: (sym: string) => (sym === 'HighDegree' ? ['node_HighDegree'] : []),
         getNode: (id: string) => (id === 'node_HighDegree' ? node('node_HighDegree', 'HighDegree') : node(id)),
         getDependents: (sym: string) => (sym === 'HighDegree'
-            ? { callers: dependents, readers: [], importers: [], instantiators: [], fallbackConsumers: [], confidence: 'HIGH' }
-            : { callers: [], readers: [], importers: [], instantiators: [], fallbackConsumers: [], confidence: 'LOW' }),
+            ? { callers: dependents, readers: [], importers: [], instantiators: [], fallbackConsumers: [], frameworkInvokers: [], confidence: 'HIGH' }
+            : { callers: [], readers: [], importers: [], instantiators: [], fallbackConsumers: [], frameworkInvokers: [], confidence: 'LOW' }),
         getDependencies: (sym: string) => (sym === 'HighDegree'
             ? { callees: dependents, readTargets: [], importTargets: [], instantiationTargets: [], fallbackTargets: [], confidence: 'HIGH' }
             : { callees: [], readTargets: [], importTargets: [], instantiationTargets: [], fallbackTargets: [], confidence: 'LOW' }),
