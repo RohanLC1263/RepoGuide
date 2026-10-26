@@ -83,6 +83,8 @@ eval_data/runs/
 # RAGAS data built from the private CraftConnect source.
 eval_data/craftconnect_golden_ragas.json
 eval_data/craftconnect_ragas_export.jsonl
+# Questions and expected answers taken from the private CraftConnect golden set.
+eval_data/craftconnect_explanation_only.json
 # Large superseded RAGAS pilot exports and results (> 1 MB each).
 eval_data/axios_ragas_export_64.jsonl
 eval_data/axios_ragas_results_pilot.json
