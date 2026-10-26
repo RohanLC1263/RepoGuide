@@ -10,6 +10,10 @@
     "type": "git",
     "url": "https://github.com/RohanLC1263/RepoGuide.git"
   },
+  "bugs": {
+    "url": "https://github.com/RohanLC1263/RepoGuide/issues"
+  },
+  "homepage": "https://github.com/RohanLC1263/RepoGuide#readme",
   "engines": {
     "vscode": "^1.115.0",
     "node": ">=22.5.0"
@@ -64,10 +68,15 @@
           "default": "qwen2.5-coder:7b",
           "description": "Ollama model for inference"
         },
+        "repoguide.planningModel": {
+          "type": "string",
+          "default": "qwen2.5-coder:3b",
+          "description": "Ollama model for lightweight planning tasks: intent classification, strategy routing, and synonym normalization"
+        },
         "repoguide.qaGenerationModel": {
           "type": "string",
-          "default": "qwen2.5-coder:7b",
-          "description": "Ollama model used for background Q&A cache generation"
+          "default": "",
+          "description": "Ollama model used for background Q&A cache generation (ComprehensionQAGenerator). Leave empty to use repoguide.planningModel -- background generation runs on CPU by design (num_gpu: 0) to avoid competing with interactive queries for GPU time; measured live, routing it through the 7B inference model instead added ~15.6s to a concurrent interactive query, versus ~0.4s for the CPU-only planning model at equivalent output quality. Only override this if you specifically want a different model for background generation."
         },
         "repoguide.embeddingModel": {
           "type": "string",

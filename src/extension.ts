@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 import { startupCheck } from './health/startupCheck';
+import { decideStartupIndexAction, describeSetupNeeded } from './health/startupGate';
 import { StatusBarManager } from './ui/statusBar';
 import { LanceStore } from './store/lanceStore';
 import { IndexManager } from './indexing/indexManager';
@@ -45,6 +46,7 @@ import { ComprehensionEngine } from './comprehension/comprehensionEngine';
 import { ComprehensionJobRunner } from './comprehension/comprehensionJobRunner';
 import { ImportGraphSearcher } from './comprehension/importGraphSearcher';
 import { BehavioralPathSearcher } from './comprehension/behavioralPathSearcher';
+import { EntryPointsIndexReader } from './comprehension/entryPointsIndexReader';
 import { UnderstandingHealthService } from './comprehension/understandingHealthService';
 import { WorkspaceRootDetector } from './workspaceRootDetector';
 import { RepoGuideLogger } from './logging/repoguideLogger';
@@ -182,7 +184,7 @@ export async function activate(context: vscode.ExtensionContext) {
         const logger = repoGuideContext.logger as RepoGuideLogger;
         context.subscriptions.push({ dispose: () => logger.dispose?.() });
 
-        await startupCheck(context, logger);
+        const startupVerdict = await startupCheck(context, logger);
 
         const store = new LanceStore(dbPath);
         await store.init();
@@ -465,6 +467,9 @@ export async function activate(context: vscode.ExtensionContext) {
         const behavioralPathSearcher = new BehavioralPathSearcher();
         behavioralPathSearcher.load(repoguideDir);
 
+        const entryPointsIndex = new EntryPointsIndexReader();
+        entryPointsIndex.load(repoguideDir);
+
         // Verify critical searchers loaded
         if (!behavioralPathSearcher.isLoaded()) {
             outputChannel.appendLine(
@@ -577,7 +582,7 @@ export async function activate(context: vscode.ExtensionContext) {
             repositoryBrainProvider,
             flowContextProvider
         ]);
-        const executionPlanner = new ExecutionPlanner(repoGuideContext, indexManager.getUnitStore());
+        const executionPlanner = new ExecutionPlanner(repoGuideContext, indexManager.getUnitStore(), intentClassifier, entryPointsIndex, programGraphStore);
 
         scheduleRepositoryBrainRebuild(repositoryBrainOrchestrator, repositoryBrainDb, commitIngestionEngine, adrIngestionEngine, adrStore, adrCodeLinkBuilder, repositoryBrain, workspaceRoot, outputChannel);
 
@@ -592,6 +597,10 @@ export async function activate(context: vscode.ExtensionContext) {
 
         let gitWatcherRegistered = false;
         let indexReady = false;
+        // Set when activation held off building the index because startupCheck() was not
+        // 'ready' (ledger #19); cleared by the next successful rebuild. While set, chat says WHY
+        // there is no index instead of claiming a rebuild is in progress.
+        let setupNeededMessage: string | undefined;
 
         const registerGitWatcherOnce = () => {
             if (gitWatcherRegistered) {
@@ -611,6 +620,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
         const reloadPostIndexArtifacts = async () => {
             behavioralPathSearcher.load(repoguideDir);
+            entryPointsIndex.load(repoguideDir);
             importGraphSearcher.load(repoguideDir);
             await programGraphStore.load(workspaceRoot);
             const chunks = await store.getAllChunks();
@@ -706,6 +716,7 @@ export async function activate(context: vscode.ExtensionContext) {
                 );
                 registerGitWatcherOnce();
                 indexReady = true;
+                setupNeededMessage = undefined;
                 repositoryLivenessGate.invalidate();
                 const diagnostics = indexManager.getDiagnostics();
                 void vscode.window.showInformationMessage(
@@ -732,13 +743,25 @@ export async function activate(context: vscode.ExtensionContext) {
             outputChannel
         );
 
-        if (!startupIndexValid || rebuildSymbols) {
+        const startupIndexAction = decideStartupIndexAction({
+            verdict: startupVerdict,
+            indexValid: startupIndexValid,
+            rebuildSymbols
+        });
+
+        if (startupIndexAction === 'rebuild') {
             await rebuildIndexWithProgress(
                 rebuildSymbols
                     ? 'Stale symbol index detected. Building a fresh RepoGuide index.'
                     : 'Missing or incomplete RepoGuide index detected. Building a fresh index.'
             );
             void runStartupComprehensionRepair();
+        } else if (startupIndexAction === 'skip-setup-needed' && startupVerdict !== 'ready') {
+            // No extra popup: startupCheck() already showed the actionable warning
+            // (`ollama serve` / `ollama pull ...`). The extension still activates; the index is
+            // built by "RepoGuide: Rebuild Index" once setup is fixed.
+            setupNeededMessage = describeSetupNeeded(startupVerdict);
+            outputChannel.appendLine(`[Warn] Startup indexing skipped (${startupVerdict}): ${setupNeededMessage}`);
         } else {
             const indexedFiles = await store.getAllFilePaths();
             outputChannel.appendLine(`[Info] Existing index loaded. ${indexedFiles.length} files indexed.`);
@@ -774,7 +797,9 @@ export async function activate(context: vscode.ExtensionContext) {
         queryPipeline = {
             query: async function* (question, abortSignal, onConfidence) {
                 if (!indexReady || indexManager.getIsIndexing()) {
-                    yield 'RepoGuide is rebuilding the index. Please wait for indexing to finish before asking a question.';
+                    yield setupNeededMessage && !indexManager.getIsIndexing()
+                        ? setupNeededMessage
+                        : 'RepoGuide is rebuilding the index. Please wait for indexing to finish before asking a question.';
                     return;
                 }
                 const liveness = await repositoryLivenessGate.check();
@@ -1206,6 +1231,7 @@ export async function activate(context: vscode.ExtensionContext) {
             async () => { await indexManager.forceFullReindex(); },
             async () => {
                 behavioralPathSearcher.load(repoguideDir);
+                entryPointsIndex.load(repoguideDir);
                 const chunks = await store.getAllChunks();
                 artifactDependencyGraph.build(chunks);
             },

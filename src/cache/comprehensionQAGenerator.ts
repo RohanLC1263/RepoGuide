@@ -7,7 +7,7 @@ import { ModuleUnderstanding, ProjectUnderstanding } from '../comprehension/type
 import { getProfile } from '../config/performanceConfig';
 import { IdleDetector } from '../performance/idleDetector';
 import { embedText } from '../ollama/embedder';
-import { INFERENCE_MODEL_OPTIONS } from '../ollama/inferencer';
+import { PLANNING_MODEL_OPTIONS } from '../ollama/inferencer';
 
 const VALID_CATEGORIES = new Set(['location', 'flow', 'architecture', 'explanation', 'debugging']);
 
@@ -159,10 +159,10 @@ export class ComprehensionQAGenerator {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    model: profile.inferenceModel,
+                    model: profile.qaGenerationModel,
                     prompt,
                     stream: false,
-                    options: { ...INFERENCE_MODEL_OPTIONS, num_predict: 600 },
+                    options: { ...PLANNING_MODEL_OPTIONS, num_predict: 600 },
                     keep_alive: '0'
                 }),
                 signal: controller.signal as RequestInit['signal']
@@ -234,10 +234,10 @@ export class ComprehensionQAGenerator {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        model: getProfile().inferenceModel,
+                        model: getProfile().qaGenerationModel,
                         prompt,
                         stream: false,
-                        options: { ...INFERENCE_MODEL_OPTIONS, num_predict: 200 },
+                        options: { ...PLANNING_MODEL_OPTIONS, num_predict: 200 },
                         keep_alive: '0'
                     }),
                     signal: controller.signal as RequestInit['signal']

@@ -36,6 +36,7 @@ import {
 
 import { ComprehensionEngine } from '../comprehension/comprehensionEngine.js';
 import { BehavioralPathSearcher } from '../comprehension/behavioralPathSearcher.js';
+import { EntryPointsIndexReader } from '../comprehension/entryPointsIndexReader.js';
 import { UnderstandingHealthService } from '../comprehension/understandingHealthService.js';
 import { QueryDispatcher } from '../query/queryDispatcher.js';
 import { ConversationHistory } from '../query/conversationHistory.js';
@@ -292,6 +293,8 @@ async function main() {
 
     const behavioralPathSearcher = new BehavioralPathSearcher();
     behavioralPathSearcher.load(repoguideDir);
+    const entryPointsIndex = new EntryPointsIndexReader();
+    entryPointsIndex.load(repoguideDir);
     const understandingHealthService = new UnderstandingHealthService(path.join(repoguideDir, 'understanding'), workspaceRoot);
 
     const importGraphSearcher = new ImportGraphSearcher();
@@ -404,7 +407,7 @@ async function main() {
         bm25Provider,
         flowContextProvider
     ]);
-    const executionPlanner = new ExecutionPlanner(context, unitStore);
+    const executionPlanner = new ExecutionPlanner(context, unitStore, intentClassifier, entryPointsIndex, programGraphStore);
 
     const manifestStore = new IndexManifestStore(repoguideDir);
     await manifestStore.init();
@@ -490,7 +493,7 @@ async function main() {
         },
         {
             name: "get_dependents",
-            description: "Find what depends on or imports a specific symbol or file -- use before modifying any exported/shared symbol to see what could break. Returns each dependent with its file, symbol, line, and relationship (caller/reader/importer/instantiator/fallback_consumer).",
+            description: "Find what depends on or imports a specific symbol or file -- use before modifying any exported/shared symbol to see what could break. Returns each dependent with its file, symbol, line, and relationship (caller/reader/importer/instantiator/fallback_consumer/framework_route_invoker/framework_lifespan_invoker -- the last two are web-framework-driven invocation inferred from a static pattern rather than a literal call site: a decorated route handler, or a function registered via FastAPI's `lifespan=` keyword argument).",
             inputSchema: {
                 type: "object",
                 properties: {
