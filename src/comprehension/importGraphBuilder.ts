@@ -375,6 +375,23 @@ function resolveTsJsRelativeImport(
 ): string | null {
     const base = path.resolve(path.dirname(importingFilePath), moduleName);
     const candidates: string[] = [];
+    // EXPLICIT-EXTENSION FIX (ledger #56). The loops below only ever APPEND an extension, so a
+    // specifier that already carries one -- `import axios from './lib/axios.js'`, the required
+    // form in native ESM and the norm in modern JS -- was probed as `axios.js.ts`, `axios.js.js`,
+    // ... and never matched. On axios that left 0 local edges out of 261 relative imports. Try the
+    // specifier as written first, then TypeScript's NodeNext convention where `./util.js` names
+    // the source file `util.ts`. Limited to code extensions: `import './style.css'` stays
+    // unresolved rather than becoming an edge to a file the graph has no node for.
+    const explicitExt = path.extname(base);
+    if (TS_JS_EXTENSIONS.includes(explicitExt)) {
+        candidates.push(base);
+        const stem = base.slice(0, -explicitExt.length);
+        for (const ext of TS_JS_EXTENSIONS) {
+            if (ext !== explicitExt) {
+                candidates.push(`${stem}${ext}`);
+            }
+        }
+    }
     for (const ext of TS_JS_EXTENSIONS) {
         candidates.push(`${base}${ext}`);
     }
@@ -386,7 +403,9 @@ function resolveTsJsRelativeImport(
 
 function firstExistingRelative(projectRoot: string, candidates: string[]): string | null {
     for (const candidate of candidates) {
-        if (fs.existsSync(candidate)) {
+        // Every candidate is a file path; a directory that happens to share the name (e.g. a
+        // folder called `vendor.js`) is not an import target.
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
             return toRelativePath(projectRoot, candidate);
         }
     }

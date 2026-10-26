@@ -19,7 +19,14 @@ export const UNDERSTANDING_STAGES = [
     'concept_map',
     'behavioral_paths',
     'project_synthesis',
-    'validation'
+    'validation',
+    // Added for issue #3 sub-capability 1 (route-decorator graph edges) -- 'lexical_map' and
+    // 'decorator_map' were already declared here (the manifest schema anticipated these stages
+    // before any of the three were actually implemented); 'entry_points' was not, since nothing
+    // previously produced entry_points.json at all. Kept as its own stage, matching
+    // artifactDependencyGraph.ts's own treatment of entry_points.json as a distinct artifact
+    // with its own dependency edges, rather than folding it into decorator_map's completion.
+    'entry_points'
 ] as const;
 
 export type UnderstandingStageName = typeof UNDERSTANDING_STAGES[number];

@@ -8,8 +8,7 @@ import { FlowExtractor } from './flowExtractor';
 import { extractFunctionNodes } from './functionNodeExtractor';
 import { assembleGraph } from './graphAssembler';
 import { wrapArtifact, unwrapArtifact } from '../schema-versions';
-
-const GRAPH_FILE_NAME = 'call_graph_v1.json';
+import { CALL_GRAPH_FILE_NAME as GRAPH_FILE_NAME, getCallGraphFilePath as getGraphFilePath } from './callGraphArtifact';
 
 export class CallGraphBuilderV2 {
     private graph: FunctionCallGraph | null = null;
@@ -113,9 +112,20 @@ export class CallGraphBuilderV2 {
         return this.extractor;
     }
 
+    /**
+     * `totalCallSites` is every call site the resolver saw (resolved + unresolved), so
+     * `resolvedEdges / totalCallSites` is the graph's real coverage.
+     *
+     * This used to report `totalEdges: graph.edges.length`. Only RESOLVED calls ever become
+     * edges, so that number always equalled `resolvedEdges`, while its name read as a total.
+     * Persisted into manifest.json's call_graph_v1 stats, it made axios look like a
+     * 4,118-edge graph with 19,033 "extra" unresolved calls, instead of 4,118 of 23,151 call
+     * sites resolved (17.8%) -- ledger #54 / #52. Removed rather than kept alongside, so the
+     * misleading field does not survive in new manifests.
+     */
     getStats(): {
         totalFunctions: number;
-        totalEdges: number;
+        totalCallSites: number;
         resolvedEdges: number;
         unresolvedEdges: number;
         entryPoints: number;
@@ -123,18 +133,20 @@ export class CallGraphBuilderV2 {
         if (!this.graph) {
             return {
                 totalFunctions: 0,
-                totalEdges: 0,
+                totalCallSites: 0,
                 resolvedEdges: 0,
                 unresolvedEdges: 0,
                 entryPoints: 0
             };
         }
 
+        const resolvedEdges = this.graph.edges.filter(edge => edge.isResolved).length;
+        const unresolvedEdges = this.graph.unresolvedCalls.length;
         return {
             totalFunctions: Object.keys(this.graph.nodes).length,
-            totalEdges: this.graph.edges.length,
-            resolvedEdges: this.graph.edges.filter(edge => edge.isResolved).length,
-            unresolvedEdges: this.graph.unresolvedCalls.length,
+            totalCallSites: resolvedEdges + unresolvedEdges,
+            resolvedEdges,
+            unresolvedEdges,
             entryPoints: this.graph.entryPoints.length
         };
     }
@@ -152,10 +164,6 @@ async function saveGraph(graph: FunctionCallGraph, repoguideDir: string): Promis
         JSON.stringify(envelope, null, 2),
         'utf8'
     );
-}
-
-function getGraphFilePath(repoguideDir: string): string {
-    return path.join(repoguideDir, GRAPH_FILE_NAME);
 }
 
 async function readFileStructures(repoguideDir: string): Promise<FileStructure[]> {
