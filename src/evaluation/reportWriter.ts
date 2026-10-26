@@ -49,6 +49,26 @@ export function summarizeResults(
         }
     }
 
+    // Bucket the SAME results by which shipped capability actually answered them. `byType` alone
+    // hides a real distinction: an `explanation` question WITH a snippet is answered by the
+    // editor's "Explain this code" command (selection-seeded), while one WITHOUT a snippet is
+    // answered by the chat/MCP question path. Blending those into a single `explanation`
+    // composite reports two capabilities as one number -- see EvalAnswerPath and
+    // docs/engineering-log/MODEL_CEILING_ABLATION_2026-09-12.md, which found the pre-correction
+    // `explanation` score was entirely the selection path.
+    const byAnswerPath: NonNullable<EvalRunSummary['byAnswerPath']> = {};
+    for (const result of results) {
+        const key = result.answerPath ?? 'unknown';
+        const pathResults = results.filter(r => (r.answerPath ?? 'unknown') === key);
+        byAnswerPath[key] = {
+            count: pathResults.length,
+            composite: avg(pathResults.map(r => compositeScore(r.scores))),
+            types: Array.from(new Set(pathResults.map(r => r.type))).sort()
+        };
+    }
+
+    const byConfidenceLevel = summarizeByConfidenceLevel(results);
+
     const overallScore = avg(results.map(result => compositeScore(result.scores)));
     const weakQuestionTypes = Object.entries(byType)
         .filter(([, bucket]) => bucket.composite <= 0.25)
@@ -99,6 +119,8 @@ export function summarizeResults(
         overallScore,
         passed: overallScore >= threshold,
         byType,
+        byAnswerPath,
+        byConfidenceLevel,
         weakQuestionTypes,
         regressions
     };
@@ -183,6 +205,40 @@ function renderMarkdown(run: EvalRunResult): string {
         }
     }
     lines.push('');
+
+    if (run.summary.byAnswerPath && Object.keys(run.summary.byAnswerPath).length > 0) {
+        lines.push('## Aggregate By Answer Path');
+        lines.push('');
+        lines.push('Which shipped capability actually answered each question. `query` is the chat/MCP');
+        lines.push('question path; `explain_selection` is the editor\'s "Explain this code" command, which is');
+        lines.push('seeded by the user\'s selection rather than by the question. These are different');
+        lines.push('capabilities -- do not read a blended per-type score as measuring either one alone.');
+        lines.push('');
+        lines.push('| Answer path | Count | Composite | Question types |');
+        lines.push('|---|---:|---:|---|');
+        for (const [pathKey, bucket] of Object.entries(run.summary.byAnswerPath)) {
+            lines.push(`| ${pathKey} | ${bucket.count} | ${percent(bucket.composite)} | ${bucket.types.join(', ')} |`);
+        }
+        lines.push('');
+    }
+
+    if (run.summary.byConfidenceLevel && Object.keys(run.summary.byConfidenceLevel).length > 0) {
+        lines.push('## Confidence Calibration');
+        lines.push('');
+        lines.push('Mean composite correctness per confidence level shown to the user. A calibrated badge');
+        lines.push('orders high > medium > low. `none` = no confidence emitted (e.g. the explain_selection');
+        lines.push('path). "Gate-derived" counts levels from `confidenceFromGate()`, not the provisional badge.');
+        lines.push('');
+        lines.push('| Confidence | Count | Composite | Gate-derived |');
+        lines.push('|---|---:|---:|---:|');
+        for (const level of CONFIDENCE_BUCKET_ORDER) {
+            const bucket = run.summary.byConfidenceLevel[level];
+            if (bucket) {
+                lines.push(`| ${level} | ${bucket.count} | ${percent(bucket.composite)} | ${bucket.gateDerived} |`);
+            }
+        }
+        lines.push('');
+    }
 
     if (run.summary.regressions.length > 0) {
         lines.push('## 🚨 Regressions Detected');
@@ -278,6 +334,34 @@ function renderMarkdown(run: EvalRunResult): string {
 function evidenceTelemetry(run: EvalRunResult, result: EvalQuestionResult) {
     return result.telemetry;
 }
+const CONFIDENCE_BUCKET_ORDER = ['high', 'medium', 'low', 'none'] as const;
+
+/**
+ * Whether a captured confidence came from the answer gate. The chat path's final badge is
+ * confidenceFromGate(), whose explanation is `Verification: gate <outcome>.` (single-shot) or
+ * `Decomposed into N parts ...`; the provisional post-retrieval badge says `Running Evidence
+ * Pipeline...`. A question that never reached the gate is left holding the provisional one.
+ */
+export function isGateDerivedConfidence(explanation: string | undefined): boolean {
+    return !!explanation && (explanation.startsWith('Verification: gate') || explanation.startsWith('Decomposed into'));
+}
+
+export function summarizeByConfidenceLevel(results: EvalQuestionResult[]): NonNullable<EvalRunSummary['byConfidenceLevel']> {
+    const buckets: NonNullable<EvalRunSummary['byConfidenceLevel']> = {};
+    for (const level of CONFIDENCE_BUCKET_ORDER) {
+        const members = results.filter(result => (result.confidence?.level ?? 'none') === level);
+        if (members.length === 0) {
+            continue;
+        }
+        buckets[level] = {
+            count: members.length,
+            composite: avg(members.map(result => compositeScore(result.scores))),
+            gateDerived: members.filter(result => isGateDerivedConfidence(result.confidence?.explanation)).length
+        };
+    }
+    return buckets;
+}
+
 function compositeScore(scores: EvalScores): number {
     const values: number[] = [];
     if (scores.grounding !== null) values.push(scores.grounding / 2);

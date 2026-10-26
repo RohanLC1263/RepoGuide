@@ -27,6 +27,7 @@ installVscodeShim();
 import * as vscode from 'vscode';
 import { ComprehensionEngine } from '../comprehension/comprehensionEngine';
 import { QueryDispatcher } from '../query/queryDispatcher';
+import { ConfidenceResult } from '../query/confidenceScorer';
 import { ExecutionPlanner } from '../query/executionPlanner';
 import { RetrievalOrchestrator } from '../query/retrievalOrchestrator';
 import { SymbolIndexProvider } from '../query/symbolIndexProvider';
@@ -36,6 +37,7 @@ import { ProgramGraphProvider } from '../query/programGraphProvider';
 import { FlowContextProvider } from '../query/flowContextProvider';
 import { HybridRetrievalProvider } from '../query/hybridRetrievalProvider';
 import { BehavioralPathSearcher } from '../comprehension/behavioralPathSearcher';
+import { EntryPointsIndexReader } from '../comprehension/entryPointsIndexReader';
 import { UnderstandingHealthService } from '../comprehension/understandingHealthService';
 import { EvidenceQueryTelemetrySnapshot } from '../query/evidenceQueryTelemetry';
 import { ConversationHistory } from '../query/conversationHistory';
@@ -58,6 +60,7 @@ import { FileAnnotationEngine } from '../comprehension/fileAnnotationEngine';
 import { Logger, RepositoryContext } from '../context/repositoryContext';
 import {
     CapturedContext,
+    EvalAnswerPath,
     EvalControlEvents,
     GoldenQuestion,
     PipelineQuestionOutput
@@ -187,6 +190,8 @@ export class QueryPipelineHarness {
         const hybridRetrievalProvider = new HybridRetrievalProvider(canonicalFusion, { emitEvidenceItems: true });
         const behavioralPathSearcher = new BehavioralPathSearcher();
         behavioralPathSearcher.load(this.options.repoguideDir);
+        const entryPointsIndex = new EntryPointsIndexReader();
+        entryPointsIndex.load(this.options.repoguideDir);
         const understandingHealthService = new UnderstandingHealthService(path.join(this.options.repoguideDir, 'understanding'), this.options.workspaceRoot);
         const flowContextProvider = new FlowContextProvider(this.comprehensionEngine, behavioralPathSearcher, understandingHealthService);
         await symbolIndexProvider.initialize({ repositoryContext: this.context });
@@ -203,7 +208,7 @@ export class QueryPipelineHarness {
             hybridRetrievalProvider,
             flowContextProvider
         ]);
-        const executionPlanner = new ExecutionPlanner(this.context, this.unitStore);
+        const executionPlanner = new ExecutionPlanner(this.context, this.unitStore, intentClassifier, entryPointsIndex, programGraphStore);
 
         this.queryDispatcher = new QueryDispatcher(history, {
             unitStore: this.unitStore,
@@ -255,9 +260,22 @@ export class QueryPipelineHarness {
         let answer = '';
         let capturedContext: CapturedContext | undefined;
         let metadataFiles: string[] = [];
+        let finalConfidence: ConfidenceResult | null = null;
         this.currentTelemetry = undefined;
         const controlEvents: EvalControlEvents = { navigationResults: [] };
 
+        // Which production capability this question exercises. `explanation` + `snippet` routes
+        // to the editor's real "Explain this code" command path (repoguide.explain ->
+        // QueryDispatcher.explainSelection), which is selection-seeded; everything else routes to
+        // the chat/MCP question path. Both are shipped and both are worth measuring, but they are
+        // DIFFERENT capabilities -- recorded here so reportWriter can report them separately
+        // instead of blending them into one `explanation` composite. See EvalAnswerPath.
+        const answerPath: EvalAnswerPath =
+            question.type === 'explanation' && question.snippet ? 'explain_selection' : 'query';
+
+        // NOTE: the ternary below repeats the condition rather than testing `answerPath`, because
+        // TypeScript narrows `question.snippet` to non-undefined from the inline check but cannot
+        // narrow it through the derived `answerPath` variable.
         const generator = question.type === 'explanation' && question.snippet
             ? this.queryDispatcher.explainSelection(
                 resolveRepoPath(this.options.workspaceRoot, question.snippet.filePath),
@@ -268,8 +286,16 @@ export class QueryPipelineHarness {
                 undefined,
                 question.question
             )
-            : this.queryDispatcher.query(question.question);
-            
+            : this.queryDispatcher.query(question.question, undefined, confidence => {
+                // CONFIDENCE CAPTURE (ledger #49). The chat path calls onConfidence up to twice:
+                // a provisional computeEvidenceConfidence() badge right after retrieval, then the
+                // final confidenceFromGate() once the answer gate has run. Keep the LAST one --
+                // it is what the user is left looking at. This was hardcoded to null, so
+                // confidence had never been compared against correctness. explainSelection has
+                // no onConfidence parameter, so selection-path questions stay null.
+                finalConfidence = confidence;
+            });
+
         for await (const token of generator) {
             const trimmed = token.trim();
             if (trimmed.startsWith('{"__type":"healthCaveat"')) {
@@ -321,9 +347,10 @@ export class QueryPipelineHarness {
             answer,
             controlEvents,
             capturedContext: includeSnippetContext(capturedContext, this.options.workspaceRoot, question),
-            confidence: null,
+            confidence: finalConfidence,
             rawAnswerContexts: [],
-            telemetry: this.currentTelemetry
+            telemetry: this.currentTelemetry,
+            answerPath
         };
     }
 }

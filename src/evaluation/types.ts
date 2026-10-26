@@ -134,6 +134,8 @@ export interface EvalQuestionResult {
     shadowNotes?: string[];
     notes: string[];
     error?: string;
+    /** Which production path answered this question -- see `EvalAnswerPath`. */
+    answerPath?: EvalAnswerPath;
 }
 
 export interface ArtifactAvailability {
@@ -188,6 +190,29 @@ export interface EvalRunSummary {
         avgShadowStalenessHandling?: number | null;
         shadowComposite?: number;
     }>;
+    /**
+     * The same questions bucketed by which production path answered them, so the `explanation`
+     * type's score is never read as one capability when it is in fact two (see `EvalAnswerPath`).
+     * Additive and separate from `byType`, which keeps its existing keys so run-to-run regression
+     * comparison stays continuous.
+     */
+    byAnswerPath?: Record<string, {
+        count: number;
+        composite: number;
+        types: string[];
+    }>;
+    /**
+     * Calibration check (ledger #49): the same questions bucketed by the confidence level the
+     * user was shown, with mean composite correctness per bucket. A calibrated badge has
+     * high > medium > low. `none` = no confidence was emitted (the explain_selection path has no
+     * onConfidence, or the run errored). `gateDerived` counts how many of the bucket's levels came
+     * from confidenceFromGate() rather than the provisional pre-generation badge. Additive.
+     */
+    byConfidenceLevel?: Record<string, {
+        count: number;
+        composite: number;
+        gateDerived: number;
+    }>;
     weakQuestionTypes: Array<{ type: string; composite: number; likelyCause: string }>;
     regressions: RegressionAlert[];
 }
@@ -217,6 +242,21 @@ export interface EvalRunResult {
     };
 }
 
+/**
+ * Which production answer path a question was actually routed through.
+ *
+ * These are two genuinely different shipped capabilities, not two ways of asking the same
+ * thing, so their scores must never be blended into one unlabelled number:
+ * - `query` is the chat/MCP path (`QueryDispatcher.query`): the question drives planning and
+ *   retrieval, and the evidence-answer prompt synthesizes from the retrieved packet.
+ * - `explain_selection` is the editor's "Explain this code" command
+ *   (`repoguide.explain`, editor/context menu -> `QueryDispatcher.explainSelection`): the
+ *   USER'S SELECTION seeds planning, `allowLLMPlanning` is false, the selected text is placed
+ *   in the packet directly, and a different prompt is used. It still plans, retrieves and
+ *   gates -- it is not "retrieval-free" -- but it measures a different capability.
+ */
+export type EvalAnswerPath = 'query' | 'explain_selection';
+
 export interface PipelineQuestionOutput {
     answer: string;
     controlEvents: EvalControlEvents;
@@ -224,4 +264,5 @@ export interface PipelineQuestionOutput {
     confidence: ConfidenceResult | null;
     rawAnswerContexts: AnswerContext[];
     telemetry?: EvidenceQueryTelemetrySnapshot;
+    answerPath?: EvalAnswerPath;
 }

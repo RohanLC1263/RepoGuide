@@ -82,7 +82,12 @@ async function runEvaluation() {
     };
 
     const intentClassifier = new IntentClassifier('http://127.0.0.1:11434', 'llama3', context);
-    const router = new StrategyRouter('http://127.0.0.1:11434', 'llama3', context);
+    // StrategyRouter's model-calling constructor params were retired along with routeWithModel()
+    // (query-intent-routing consolidation, ISSUES_3_QUERY_INTENT_CONSOLIDATION_2026-09-09.md).
+    // The StrategyRouter.prototype.route monkey-patch below (line ~30) still works unchanged --
+    // it replaces the whole method regardless of what's inside -- but router.route() itself, when
+    // not overridden, now always takes the heuristic path, never a model call.
+    const router = new StrategyRouter(context);
     const fusion = new HybridRetrievalFusion(lanceStore, bm25Store, dbDir, repoPath, intentClassifier, context);
 
     const reportResults: any[] = [];

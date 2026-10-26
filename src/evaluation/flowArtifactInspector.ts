@@ -1,12 +1,28 @@
 import * as path from 'path';
 import * as fs from 'fs';
+import { getCallGraphFilePath } from '../comprehension/callGraph/callGraphArtifact';
+import { unwrapArtifact } from '../comprehension/schema-versions';
+import { FunctionCallGraph } from '../comprehension/types';
 
 export interface FlowArtifactState {
     behavioralPaths: any | null;
-    callGraph: any | null;
+    /** The FunctionCallGraph CallGraphBuilderV2 actually persists (unwrapped), or null. */
+    callGraph: FunctionCallGraph | null;
 }
 
-export function loadFlowArtifacts(understandingDir: string): FlowArtifactState {
+/**
+ * ARTIFACT FIX (ledger #27). The call graph used to be read from
+ * `understanding/call_graph_v2.json` in a `{caller:{relativePath,symbol}, callee:{...}}` edge
+ * shape. Neither matches anything a current builder writes: CallGraphBuilderV2 persists a
+ * FunctionCallGraph (`edges: {from, to}` node ids into `nodes`) at the .repoguide root, and the
+ * only `call_graph_v2.json` found on disk (yarn, 2026-07-03) was left by a since-deleted gap-fill
+ * builder. So flow scoring saw no call graph on axios/CraftConnect and scored every flow question
+ * 0. It now reads the builder's own location through the shared path helper.
+ *
+ * `behavioral_paths.json` is still read from understanding/, where the declared-but-unbuilt
+ * `behavioral_paths` stage would write it -- it exists on no current repo.
+ */
+export function loadFlowArtifacts(understandingDir: string, repoguideDir: string = path.dirname(understandingDir)): FlowArtifactState {
     let behavioralPaths = null;
     let callGraph = null;
 
@@ -20,9 +36,9 @@ export function loadFlowArtifacts(understandingDir: string): FlowArtifactState {
     }
 
     try {
-        const cgPath = path.join(understandingDir, 'call_graph_v2.json');
+        const cgPath = getCallGraphFilePath(repoguideDir);
         if (fs.existsSync(cgPath)) {
-            callGraph = JSON.parse(fs.readFileSync(cgPath, 'utf8'));
+            callGraph = unwrapArtifact<FunctionCallGraph>(JSON.parse(fs.readFileSync(cgPath, 'utf8')));
         }
     } catch (e) {
         // Handle gracefully
@@ -79,28 +95,26 @@ export function flowArtifactsContainExpectedPath(
         }
     }
 
-    if (state.callGraph && state.callGraph.data && state.callGraph.data.edges) {
-        for (const edge of state.callGraph.data.edges) {
-            if (edge.caller) {
-                if (edge.caller.relativePath) {
-                    const normPath = normalizePath(edge.caller.relativePath, workspaceRoot);
-                    if (expectedFiles.has(normPath)) matchedFiles.add(normPath);
-                }
-                if (edge.caller.symbol) {
-                    const sym = edge.caller.symbol.toLowerCase();
-                    if (expectedSymbols.has(sym)) matchedSymbols.add(sym);
-                }
+    const graph = state.callGraph;
+    if (graph && Array.isArray(graph.edges) && graph.nodes) {
+        const visit = (nodeId: string) => {
+            const node = graph.nodes[nodeId];
+            if (!node) {
+                return;
             }
-            if (edge.callee) {
-                if (edge.callee.relativePath) {
-                    const normPath = normalizePath(edge.callee.relativePath, workspaceRoot);
-                    if (expectedFiles.has(normPath)) matchedFiles.add(normPath);
-                }
-                if (edge.callee.symbol) {
-                    const sym = edge.callee.symbol.toLowerCase();
-                    if (expectedSymbols.has(sym)) matchedSymbols.add(sym);
-                }
+            const normPath = normalizePath(node.filePath, workspaceRoot);
+            if (expectedFiles.has(normPath)) matchedFiles.add(normPath);
+            // functionName is the bare name (`toString`); the node id's suffix may be qualified
+            // (`AxiosHeaders.toString`). Accept either spelling of an expected symbol.
+            const bare = node.functionName.toLowerCase();
+            const qualified = nodeId.slice(nodeId.lastIndexOf('::') + 2).toLowerCase();
+            for (const sym of [bare, qualified]) {
+                if (expectedSymbols.has(sym)) matchedSymbols.add(sym);
             }
+        };
+        for (const edge of graph.edges) {
+            visit(edge.from);
+            visit(edge.to);
         }
     }
 

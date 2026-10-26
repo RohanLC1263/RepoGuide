@@ -94,7 +94,8 @@ export function scoreQuestion(input: ScoreQuestionInput): EvalQuestionResult {
         telemetry: output.telemetry,
         shadowTelemetry: shadowOutput?.telemetry,
         shadowNotes,
-        notes
+        notes,
+        answerPath: output.answerPath
     };
 }
 

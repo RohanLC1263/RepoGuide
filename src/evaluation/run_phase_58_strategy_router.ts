@@ -129,7 +129,12 @@ async function answerQuery(fusion: HybridRetrievalFusion, query: string): Promis
 
 async function runEvaluation() {
     const classifier = new IntentClassifier('http://127.0.0.1:11434', 'llama3', mockContext);
-    const router = new StrategyRouter('http://127.0.0.1:11434', 'llama3', mockContext);
+    // StrategyRouter's model-calling constructor params were retired along with routeWithModel()
+    // (query-intent-routing consolidation, ISSUES_3_QUERY_INTENT_CONSOLIDATION_2026-09-09.md) --
+    // router.route() below now always exercises the heuristic path this script already measures
+    // against test cases, never a model call, so this eval's "strategy accuracy" numbers are
+    // now purely the heuristic's, not a model/heuristic blend as before.
+    const router = new StrategyRouter(mockContext);
     
     let strategyCorrect = 0;
     const confusionMatrix: Record<string, Record<string, number>> = {};

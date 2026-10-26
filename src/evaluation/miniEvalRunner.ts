@@ -76,7 +76,7 @@ export class MiniEvalRunner {
         const healthService = new UnderstandingHealthService(understandingDir, workspaceRoot);
         const healthReport = await healthService.evaluateHealth();
 
-        const flowArtifacts = loadFlowArtifacts(understandingDir);
+        const flowArtifacts = loadFlowArtifacts(understandingDir, repoguideDir);
         const results: EvalQuestionResult[] = [];
         for (const question of questionSet.questions) {
             this.outputChannel.appendLine(`[Eval] Running ${question.id}: ${question.question}`);
