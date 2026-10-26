@@ -119,6 +119,36 @@ export function detectFabricatedTechnologyClaims(
     return found;
 }
 
+/**
+ * Whether the answer makes an affirmative technology-usage claim about ANY known technology,
+ * present or absent -- for the confidence-badge redesign (ADR_2026-09-14..., Confidence badge
+ * redesign step), which needs to know whether this check found something of its shape at all,
+ * not just whether it found a fabrication. `detectFabricatedTechnologyClaims` only surfaces
+ * claims about ABSENT technologies by design (that is the fabrication it exists to catch), so a
+ * correct claim about a real dependency is invisible to its return value -- this scans the same
+ * way, without the presence filter, purely to answer "was this check's shape present at all."
+ */
+export function hasAnyTechnologyClaim(answer: string): boolean {
+    const verbRegex = new RegExp(USAGE_VERB, 'i');
+    for (const tech of KNOWN_TECHNOLOGY_TERMS) {
+        const escaped = tech.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const mentions = new RegExp('\\b' + escaped + '\\b', 'gi');
+        let m: RegExpExecArray | null;
+        while ((m = mentions.exec(answer)) !== null) {
+            const start = Math.max(0, m.index - PROXIMITY_WINDOW);
+            const end = Math.min(answer.length, m.index + tech.length + PROXIMITY_WINDOW);
+            const window = answer.slice(start, end);
+            if (NEGATION_REGEX.test(sentenceAt(answer, m.index))) {
+                continue;
+            }
+            if (verbRegex.test(window)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 /** Text-index surface used to resolve which technologies really exist (satisfied by LogicalUnitBm25Store). */
 export interface TechnologyPresenceLookup {
     search(query: string, maxResults: number): Promise<Array<{ filePath: string }>>;

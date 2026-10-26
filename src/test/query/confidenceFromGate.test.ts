@@ -2,15 +2,21 @@ import test from 'node:test';
 import * as assert from 'node:assert/strict';
 import { confidenceFromGate } from '../../query/queryDispatcher';
 import { EvidencePacket, EvidenceItem } from '../../query/evidencePacket';
+import { CheckOutcome } from '../../query/answerGate';
 
 /**
- * The Chat confidence badge must track what the gate VERIFIED, not how much
- * evidence was retrieved. Previously it was derived purely from retrieval volume
- * (`coverageScore` + avg score + item count), so on real CraftConnect questions the
- * same "Low" badge covered both a fully-correct answer and one containing
- * fabricated dependents -- and because `coverageScore` is 0 for most queries by
- * construction, essentially nothing could earn a higher badge regardless of
- * correctness.
+ * The Chat confidence badge must track what the gate actually VERIFIED, not how much
+ * evidence was retrieved, and not merely whether the gate's outcome happened to be `pass`.
+ *
+ * SUPERSEDES the pre-2026-09-16 version of this file, which pinned the FIRST redesign
+ * attempt (`evidenceCount >= 3` on a clean pass) -- the one `docs/ISSUE_LEDGER.md` #49
+ * measured at Spearman 0.076. That version could not distinguish "the gate found nothing to
+ * object to because the answer contained nothing checkable" from "the gate found several
+ * things and confirmed every one of them" -- both looked like `outcome: 'pass'` with plenty
+ * of retrieved evidence. This version reads `GateResult.checks` (added alongside ledger #12's
+ * Phase 2, one entry per numbered AnswerGate check) instead. See `confidenceFromGate`'s own
+ * doc comment in `queryDispatcher.ts` for the exact rule and `docs/ISSUE_LEDGER.md` #49 for
+ * the re-measurement this was shipped against.
  */
 
 function item(over: Partial<EvidenceItem> = {}): EvidenceItem {
@@ -30,36 +36,70 @@ function packet(itemCount: number, coverageScore = 0): EvidencePacket {
     };
 }
 
-test('a blocked gate is always low confidence, however much evidence was retrieved', () => {
-    const r = confidenceFromGate(packet(50, 1), { outcome: 'block', unsupported_claims: ['fabricated code'] }, 'x');
+function check(checkId: string, result: CheckOutcome['result']): CheckOutcome {
+    return { checkId, applicable: result !== 'not_applicable', result };
+}
+
+test('a blocked gate is always low confidence, however many checks applied cleanly elsewhere', () => {
+    const r = confidenceFromGate(packet(50, 1), {
+        outcome: 'block', unsupported_claims: ['fabricated code'],
+        checks: [check('1', 'supported'), check('3', 'supported'), check('4', 'supported')]
+    }, 'x');
     assert.equal(r.level, 'low');
 });
 
-test('a revised answer (delivered with a caveat) caps at medium', () => {
-    const r = confidenceFromGate(packet(50, 1), { outcome: 'revise', unsupported_claims: [] }, 'x');
+test('zero applicable checks caps at medium, NEVER high, however much evidence was retrieved (the Option D trap)', () => {
+    const r = confidenceFromGate(packet(50, 1), { outcome: 'pass', unsupported_claims: [], checks: [] }, 'x');
     assert.equal(r.level, 'medium');
 });
 
-test('a clean pass with unsupported claims recorded still caps at medium', () => {
-    const r = confidenceFromGate(packet(50, 1), { outcome: 'pass', unsupported_claims: ['some claim'] }, 'x');
+test('zero applicable checks caps at medium even when `checks` is entirely absent (a caller that has not populated it)', () => {
+    const r = confidenceFromGate(packet(50, 1), { outcome: 'pass', unsupported_claims: [] }, 'x');
     assert.equal(r.level, 'medium');
 });
 
-test('a clean pass with real grounding earns high EVEN WHEN coverageScore is 0 (the Q4 regression)', () => {
-    // The accurate, correctly-cited "where is execute_mission implemented" answer
-    // was labelled Low purely because coverageScore was 0 -- which it is for most
-    // queries by construction. Verification status, not that metric, decides now.
-    const r = confidenceFromGate(packet(10, 0), { outcome: 'pass', unsupported_claims: [] }, 'x');
+test('at least one applicable check FLAGGED caps at medium, regardless of how many others were clean', () => {
+    const r = confidenceFromGate(packet(10, 0), {
+        outcome: 'revise', unsupported_claims: ['some claim'],
+        checks: [check('1', 'supported'), check('3', 'supported'), check('6c2', 'flagged')]
+    }, 'x');
+    assert.equal(r.level, 'medium');
+});
+
+test('at least one applicable check SKIPPED (found something, declined a verdict) caps at medium -- a skip is not a confirmation', () => {
+    const r = confidenceFromGate(packet(10, 0), {
+        outcome: 'pass', unsupported_claims: [],
+        checks: [check('1', 'supported'), check('3', 'supported'), check('6c2', 'skipped')]
+    }, 'x');
+    assert.equal(r.level, 'medium');
+});
+
+test('>= 3 applicable checks, all supported, earns high -- EVEN WHEN coverageScore is 0 (the Q4 regression this must still fix)', () => {
+    const r = confidenceFromGate(packet(10, 0), {
+        outcome: 'pass', unsupported_claims: [],
+        checks: [check('1', 'supported'), check('3', 'supported'), check('4', 'supported')]
+    }, 'x');
     assert.equal(r.level, 'high');
 });
 
-test('a clean pass on thin evidence stays medium, not high', () => {
-    const r = confidenceFromGate(packet(2, 0), { outcome: 'pass', unsupported_claims: [] }, 'x');
+test('only 1 or 2 applicable checks, even all clean, stays medium -- not enough real verification yet to promote', () => {
+    const r = confidenceFromGate(packet(10, 0), {
+        outcome: 'pass', unsupported_claims: [],
+        checks: [check('1', 'supported'), check('4', 'supported')]
+    }, 'x');
     assert.equal(r.level, 'medium');
 });
 
+test('massive evidence volume alone (50 items) does not substitute for applicable checks', () => {
+    const r = confidenceFromGate(packet(50, 1), {
+        outcome: 'pass', unsupported_claims: [],
+        checks: [check('4', 'supported')]
+    }, 'x');
+    assert.equal(r.level, 'medium', 'one applicable check, however much evidence sits alongside it, is not enough for high');
+});
+
 test('non-level fields (topFiles, chunkCount, explanation) are preserved from the evidence computation', () => {
-    const r = confidenceFromGate(packet(4, 0), { outcome: 'pass', unsupported_claims: [] }, 'my explanation');
+    const r = confidenceFromGate(packet(4, 0), { outcome: 'pass', unsupported_claims: [], checks: [] }, 'my explanation');
     assert.equal(r.chunkCount, 4);
     assert.equal(r.explanation, 'my explanation');
 });

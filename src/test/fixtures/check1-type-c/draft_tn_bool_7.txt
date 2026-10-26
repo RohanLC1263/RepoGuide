@@ -1,0 +1,15 @@
+To determine if the combined stop condition `stop_any(stop_after_attempt(5), stop_after_delay(60))` says to stop, we need to evaluate each stop condition individually and then combine their results.
+
+1. **Evaluating `stop_after_attempt(5)`**:
+   - This stop condition stops when the attempt number is greater than or equal to 5.
+   - Given `retry_state.attempt_number == 3`, this condition is not met because 3 is less than 5.
+
+2. **Evaluating `stop_after_delay(60)`**:
+   - This stop condition stops when the time since the first attempt is greater than or equal to 60 seconds.
+   - Given `retry_state.seconds_since_start == 65`, this condition is met because 65 is greater than 60.
+
+3. **Combining the results**:
+   - The `stop_any` condition stops if any of the individual stop conditions are met.
+   - Since `stop_after_delay(60)` is met, the combined stop condition `stop_any(stop_after_attempt(5), stop_after_delay(60))` is met.
+
+Therefore, the combined stop condition says to stop.

@@ -70,8 +70,13 @@ export interface RelationViolation extends RelationClaim {
  *
  *  The optional `s` is load-bearing, not cosmetic: the one claim this check originally missed
  *  reads "...which ultimately depend on the `execute` method" -- plural subject, so bare
- *  "depend", which a `depends`-only pattern cannot see. */
-const RELATION_PREDICATE = '(?:calls?|uses?|depends?\\s+on|invokes?|instantiates?|references?|imports?|consumes?)';
+ *  "depend", which a `depends`-only pattern cannot see.
+ *
+ *  Exported so the unnamed-relation-claim shape (ledger #12's other half, see
+ *  `detectUnnamedRelationClaims` below and `callGraphRelationVerifier.ts`) recognizes the same
+ *  verb set rather than defining its own -- one vocabulary of "this asserts a call", not two
+ *  that can drift apart. */
+export const RELATION_PREDICATE = '(?:calls?|uses?|depends?\\s+on|invokes?|instantiates?|references?|imports?|consumes?|triggers?)';
 
 /** A repo-relative source path with a directory component. Requiring the separator keeps bare
  *  mentions like "agent.py" -- which cannot be resolved unambiguously -- out of scope. */
@@ -90,8 +95,9 @@ const RELATION_CLAIM_REGEX = new RegExp(
     'gi'
 );
 
-/** Negated clauses ("does not call", "is never used by") are honest denials, not claims. */
-const RELATION_NEGATION_REGEX = /\b(?:not|never|no|n't|nowhere|without)\b/i;
+/** Negated clauses ("does not call", "is never used by") are honest denials, not claims.
+ *  Exported for reuse by `detectUnnamedRelationClaims`, same reason as `RELATION_PREDICATE`. */
+export const RELATION_NEGATION_REGEX = /\b(?:not|never|no|n't|nowhere|without)\b/i;
 
 /** Start of a numbered markdown list item -- the format every measured inbound-dependency
  *  answer used, one claimed dependent per item. */
@@ -174,6 +180,97 @@ export function detectRelationClaims(answer: string): RelationClaim[] {
             }
             add(file, pm[1], pm[0]);
         }
+    }
+    return claims;
+}
+
+/** A prose claim that one SYMBOL calls/uses another, with no file named for either side --
+ *  the shape a file-reading oracle cannot adjudicate (there is nothing to read). Verified
+ *  against the call graph instead; see `callGraphRelationVerifier.ts`. */
+export interface UnnamedRelationClaim {
+    /** The claimed caller, as written (e.g. "nextValue"). */
+    symbolA: string;
+    /** The claimed callee, as written (e.g. "transform"). */
+    symbolB: string;
+    /** Matched text, for diagnostics. */
+    context: string;
+}
+
+/**
+ * `` `<symbolA>` ... <predicate> ... `<symbolB>` ``, within one clause, with NEITHER side a
+ * file path. This is ledger #12's unnamed half of the shape `detectRelationClaims` already
+ * covers for named ("`<file>` calls `<symbol>`") claims -- reuses the same predicate and
+ * negation vocabulary so the two detectors cannot drift apart on what counts as "asserts a
+ * call".
+ *
+ * `sm_bool_3` (`REPOGUIDE_CAPABILITY_REPORT_2026-09-14.md` §10.2) is exactly this shape:
+ * "`nextValue` calls `transform`" -- both bare symbol names, no file mentioned for either.
+ *
+ * Clause-bounded by `[^.\n]` on both gaps, same as `RELATION_CLAIM_REGEX`, for the same reason:
+ * a period or newline ends the claim, so a symbol named in one sentence cannot be paired with a
+ * predicate and symbol from the next.
+ *
+ * A file path anywhere NEAR the matched symbol pair (not just inside the matched span -- a
+ * file mentioned just before it, e.g. "In `data/item.go`, `nextValue` calls `transform`",
+ * would not otherwise appear in `m[0]`) is grounds to skip it here: that is
+ * `detectRelationClaims`'s shape (a file paired with a symbol), and a bare-symbol match that
+ * happens to have a path floating nearby is more likely a mis-scoped variant of the named claim
+ * than a second, independent one. Checked with a fixed character window rather than exact
+ * sentence boundaries -- a period-scanning clause splitter would misfire on the periods
+ * file extensions themselves contain (`data/item.go`'s own '.').
+ */
+const UNNAMED_RELATION_CLAIM_REGEX = new RegExp(
+    '`([A-Za-z_][\\w]*)`[^.\\n]{0,80}?\\b' + RELATION_PREDICATE + '\\b[^.\\n]{0,60}?`([A-Za-z_][\\w]*)`',
+    'gi'
+);
+
+/** How far around a matched symbol pair to look for a nearby file mention -- see
+ *  `UNNAMED_RELATION_CLAIM_REGEX`'s doc. Generous enough to cover a file named earlier in the
+ *  same sentence ("In `path/to/file.go`, `A` calls `B`") without spanning into an adjacent one. */
+const NEARBY_FILE_CHECK_WINDOW = 100;
+
+function hasNearbyFileMention(text: string, matchStart: number, matchEnd: number): boolean {
+    const windowStart = Math.max(0, matchStart - NEARBY_FILE_CHECK_WINDOW);
+    const windowEnd = Math.min(text.length, matchEnd + NEARBY_FILE_CHECK_WINDOW);
+    return new RegExp(FILE_MENTION_REGEX.source, 'gi').test(text.slice(windowStart, windowEnd));
+}
+
+/**
+ * Extracts "`<symbolA>` calls `<symbolB>`" claims -- no file named for either symbol -- from an
+ * answer. Exported for direct testing, mirroring `detectRelationClaims`.
+ */
+export function detectUnnamedRelationClaims(answer: string): UnnamedRelationClaim[] {
+    const claims: UnnamedRelationClaim[] = [];
+    const seen = new Set<string>();
+    const regex = new RegExp(UNNAMED_RELATION_CLAIM_REGEX.source, 'gi');
+    let m: RegExpExecArray | null;
+    while ((m = regex.exec(answer)) !== null) {
+        const [context, symbolA, symbolB] = m;
+        // Re-scan from just past this match's START, not its end. The gap allows backticks
+        // (only periods bound it), so a leftmost match starting at an EARLIER backtick can
+        // consume a later, genuinely valid pair inside its own span -- e.g. "`transform` runs
+        // ... because `nextValue` calls `transform`" first matches transform->transform (a
+        // rejected self-loop) and, left uncorrected, its end-of-match lastIndex would skip past
+        // `nextValue` entirely, silently losing the real nextValue->transform claim. Resetting
+        // to `m.index + 1` guarantees every backtick position gets a chance to be tried as a
+        // starting symbolA, at the cost of possibly re-examining some overlapping spans -- the
+        // `seen` set below already de-duplicates, so that cost is free.
+        regex.lastIndex = m.index + 1;
+        if (symbolA === symbolB) {
+            continue; // not a relation between two distinct symbols
+        }
+        if (RELATION_NEGATION_REGEX.test(context)) {
+            continue;
+        }
+        if (hasNearbyFileMention(answer, m.index, m.index + context.length)) {
+            continue; // a file is named nearby -- detectRelationClaims's shape, not this one
+        }
+        const key = `${symbolA}::${symbolB}`;
+        if (seen.has(key)) {
+            continue;
+        }
+        seen.add(key);
+        claims.push({ symbolA, symbolB, context: context.trim() });
     }
     return claims;
 }

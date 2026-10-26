@@ -1,0 +1,1 @@
+Axios defines its default `validateStatus` function in the `lib/defaults/index.js` file [id: lib/defaults/index.js::defaults::constant_block::38]. This function checks if the HTTP status code is between 200 (inclusive) and 300 (exclusive), which corresponds to success status codes as defined by the HTTP specification.

@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { isAbsolutePathAnyOs } from '../store/pathNormalization';
+import { findCitationIdSpans, isWithinCitationIdSpan } from './citationIdSpans';
 
 /**
  * Mechanically checks that a claim's citation actually SUPPORTS the claim, rather than
@@ -103,9 +104,18 @@ const FILE_ANAPHORA = /\b(?:the|this|that|its)\s+(?:file|module|script)\b/i;
  * symbol is genuinely absent, so an over-broad pairing cannot by itself produce a
  * false accusation.
  */
-export function extractCitedSymbolClaims(answer: string): CitedSymbolClaim[] {
+export function extractCitedSymbolClaims(
+    answer: string,
+    isKnownCitationId: (id: string) => boolean = () => false
+): CitedSymbolClaim[] {
     const claims: CitedSymbolClaim[] = [];
     const seen = new Set<string>();
+
+    // Ledger #64. A verified `[id: ...]` bracket's own segments (its kind, role, or line number)
+    // are citation metadata, not a claim about the file's contents -- see citationIdSpans.ts for
+    // why. Only brackets whose id resolves to a REAL item/fact are exempted, so a fabricated
+    // `[id: ...]`-shaped string cannot be used to dodge this check.
+    const citationSpans = findCitationIdSpans(answer).filter(span => isKnownCitationId(span.id));
 
     const files: Array<{ file: string; index: number }> = [];
     let fm: RegExpExecArray | null;
@@ -122,6 +132,13 @@ export function extractCitedSymbolClaims(answer: string): CitedSymbolClaim[] {
     while ((sm = symbolRegex.exec(answer)) !== null) {
         const symbol = sm[1];
         if (SYMBOL_STOPWORDS.has(symbol) || symbol.length < 4) {
+            continue;
+        }
+        // Ledger #64: a token that IS a verified citation bracket's own kind/role/symbol segment
+        // (e.g. `whole_file_fallback` in `[id: lib/strong_migrations.rb::block::
+        // whole_file_fallback::1]`) is metadata about the citation, not a separate claim that the
+        // symbol appears in the file the same bracket names.
+        if (isWithinCitationIdSpan(sm.index, symbol.length, citationSpans)) {
             continue;
         }
         // Two ways a symbol can be bound to a file, checked in order of strength.
@@ -216,7 +233,8 @@ export function verifyCitedSymbolClaims(
     answer: string,
     workspaceRoot: string | undefined,
     readFile: (absPath: string) => string | null,
-    knownFiles: string[] = []
+    knownFiles: string[] = [],
+    isKnownCitationId: (id: string) => boolean = () => false
 ): CitationViolation[] {
     if (!workspaceRoot) {
         return [];
@@ -238,7 +256,7 @@ export function verifyCitedSymbolClaims(
     }
 
     const violations: CitationViolation[] = [];
-    for (const claim of extractCitedSymbolClaims(answer)) {
+    for (const claim of extractCitedSymbolClaims(answer, isKnownCitationId)) {
         let cited = claim.file;
         if (!/[/\\]/.test(cited)) {
             const matches = byBasename.get(cited.toLowerCase());

@@ -3,12 +3,46 @@ import * as path from 'path';
 import { EvidencePacket } from './evidencePacket';
 import { getAllIgnorePatterns, isIgnoredByPatterns } from '../indexing/fileWalker';
 import { DeadFileGraphLookup, isEntryPointOrFrameworkWired } from './deadFileDetector';
-import { detectFabricatedTechnologyClaims } from './technologyClaimVerifier';
-import { verifyCitedSymbolClaims } from './citationVerifier';
-import { verifyRelationClaims } from './relationClaimVerifier';
+import { detectFabricatedTechnologyClaims, hasAnyTechnologyClaim } from './technologyClaimVerifier';
+import { verifyCitedSymbolClaims, extractCitedSymbolClaims } from './citationVerifier';
+import { findCitationIdSpans, isWithinCitationIdSpan } from './citationIdSpans';
+import { verifyRelationClaims, detectRelationClaims } from './relationClaimVerifier';
+import { evaluateUnnamedRelationClaims } from './callGraphRelationVerifier';
+import { ConditionFact, verifyBranchClaims } from './branchConsistencyVerifier';
 import { abstentionScope } from './abstentionVerifier';
 import { isWithinWorkspace } from '../security/pathSafety';
 import { isAbsolutePathAnyOs } from '../store/pathNormalization';
+import { FunctionCallGraph } from '../comprehension/types';
+
+/**
+ * One numbered check's verdict on THIS answer, for the confidence-badge redesign
+ * (ADR_2026-09-14_REASONING_VERIFICATION_ROOT_CAUSE_AND_DESIGN.md's Confidence badge
+ * redesign step). `checkId` matches verify()'s own inline comment numbering ('1', '3b',
+ * '6a2', '6c2', ...).
+ *
+ * `applicable` is the field the old confidenceFromGate() had no way to ask: whether this
+ * check found ANYTHING of its shape in the answer to evaluate at all. Most checks are
+ * inapplicable to most answers (an answer with no numbers has nothing for check 1 to do),
+ * and treating "never applied" the same as "applied and passed" is exactly how
+ * `evidenceCount >= 3` produced Spearman 0.076 -- a huge, well-grounded, entirely
+ * unverified answer looked identical to a well-grounded, thoroughly-checked one.
+ *
+ * `result`:
+ *  - 'not_applicable' -- nothing of this check's shape was found (the common case).
+ *  - 'supported'      -- found and checked, came back clean.
+ *  - 'flagged'         -- found and checked, contradicted or unconfirmed (the check's own
+ *    existing revise/block tier still governs what happens to the answer; this only
+ *    records THAT it flagged something).
+ *  - 'skipped'         -- found something of this check's shape but consciously declined to
+ *    render a verdict (an ambiguous or unresolved symbol in 6c2, an entry-point exemption
+ *    or unavailable graph in 6b). Deliberately distinct from 'supported': the claim was
+ *    never actually confirmed true, only left alone.
+ */
+export interface CheckOutcome {
+    checkId: string;
+    applicable: boolean;
+    result: 'supported' | 'flagged' | 'skipped' | 'not_applicable';
+}
 
 export interface GateResult {
     outcome: 'pass' | 'revise' | 'block';
@@ -18,6 +52,12 @@ export interface GateResult {
     required_gaps: string[];
     finalAnswer: string;
     diagnostics: string[];
+    /** Additive -- see CheckOutcome. Every existing field above is unchanged; this is new
+     *  structured data alongside them, consumed by confidenceFromGate() (queryDispatcher.ts).
+     *  Optional so hand-built GateResult mocks that predate this field (several exist in
+     *  src/test/) keep compiling unmodified; confidenceFromGate() treats a missing array the
+     *  same as an empty one -- zero applicable checks. */
+    checks?: CheckOutcome[];
 }
 
 export interface AnswerGatePolicy {
@@ -176,6 +216,12 @@ function isListMarkerContext(answer: string, index: number, numLength: number): 
  * genuine quote isn't flagged just because the model re-indented it (found in fc-09: a real
  * docstring quoted at 7-space indent vs the file's 8) or respaced it -- while still requiring
  * every real line's token sequence to appear verbatim in the comparison text. */
+/** Collapses each run of one or two backticks to one, leaving runs of three or more (fences) alone.
+ * Used only by check 3's quote comparison (ledger #76). */
+function normalizeBacktickRuns(text: string): string {
+    return text.replace(/`+/g, run => (run.length <= 2 ? '`' : run));
+}
+
 function normalizeCodeForComparison(text: string): string {
     return text
         .split('\n')
@@ -354,6 +400,109 @@ const GENERIC_CODE_LINE_REGEX = /^(try|else|finally|pass|break|continue)\s*:?\s*
  * coincidentally-plausible order does not pass -- disclosed as a residual
  * limit in ROADMAP.md, not silently tolerated.
  */
+/**
+ * Removes a trailing `//` or `#` line comment, leaving the code before it.
+ *
+ * Quote-aware: a marker inside a string literal is not a comment (`const s = "a // b"`), and
+ * `//` immediately preceded by `:` is a URL scheme (`https://...`), not a comment. Returns the
+ * line unchanged when there is no trailing comment, and returns an EMPTY string for a line that
+ * is nothing but a comment -- callers must decide what to do with that rather than silently
+ * treating it as a match.
+ *
+ * Deliberately not language-aware beyond those two markers. It only ever runs as a fallback
+ * after an exact match has already failed (see `fenceLinesMatchInOrder`), so a false positive
+ * here can only widen what is accepted by the substantive-code check that still follows -- it
+ * can never make genuinely absent code appear present.
+ */
+export function stripTrailingLineComment(line: string): string {
+    let quote: string | null = null;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (quote) {
+            if (ch === '\\') { i++; continue; }
+            if (ch === quote) { quote = null; }
+            continue;
+        }
+        if (ch === '"' || ch === '\'' || ch === '`') { quote = ch; continue; }
+        if (ch === '#') { return line.slice(0, i).trim(); }
+        if (ch === '/' && line[i + 1] === '/' && line[i - 1] !== ':') { return line.slice(0, i).trim(); }
+    }
+    return line;
+}
+
+/**
+ * Ordered, line-by-line containment check for a fenced code block (LIMITATIONS.md §3.3's
+ * "real-but-non-contiguous fence reproduction" acceptance). Each normalized fence line must
+ * appear in `content` at or after the previous line's match, and at least one line must be
+ * distinctive (long enough and not boilerplate) -- §3.3's disclosed residual, that a fence made
+ * entirely of short generic lines stays refused, is deliberately preserved.
+ *
+ * COMMENT TOLERANCE (2026-09-12). A line is retried with its trailing `//`/`#` comment stripped
+ * ONLY after the verbatim line fails to match. This exists because a generator that annotates
+ * otherwise-verbatim code (`let x = f(y);   // false for an absolute URL`) was blocked as
+ * "likely fabricated illustrative code" even though every substantive token was real --
+ * measured against a second, stronger model in
+ * docs/engineering-log/MODEL_CEILING_ABLATION_2026-09-12.md, where two CORRECT answers were
+ * withheld for exactly this. The retry cannot loosen what "real code" means: the stripped
+ * remainder still has to appear verbatim in the evidence, so fabricated code stays blocked.
+ *
+ * Two deliberate narrowness choices:
+ * - A line that is ONLY a comment still has to match verbatim. Skipping pure-comment lines
+ *   would let a model inject arbitrary unverified commentary inside a fence.
+ * - Distinctiveness is judged on the STRIPPED line, so a line that is only distinctive because
+ *   of its comment text cannot be the one distinctive line that satisfies the check.
+ */
+/**
+ * Finds `needle` in `haystack` at or after `fromIndex`, ignoring every whitespace difference
+ * between them -- including whether a gap is one space, several, or a real line break. Exact
+ * character-for-character equality of every NON-whitespace character is still required, so this
+ * can only match a run of `haystack` that is genuinely contiguous once whitespace is disregarded:
+ * a real intervening token (another statement, a comment, a closing brace) still breaks the
+ * match, because that token's characters would sit inside the searched range with nothing in
+ * `needle` to correspond to them. It cannot turn a fabricated token into a real one, and it
+ * cannot bridge two unrelated fragments from different parts of the file -- only text that reads,
+ * left to right with whitespace erased, exactly like `needle`.
+ *
+ * DELIBERATELY BOUNDED to bridging AT MOST ONE real line break (`MAX_BRIDGED_NEWLINES`). Without
+ * this, the identical mechanism also matches
+ * `answerGate.contentVerification.test.ts`'s existing `FLATTENED_FENCE` fixture -- a REAL
+ * 6-line `__init__` signature (one parameter per line) the model joined onto one line -- and that
+ * fixture's own tests require it to keep failing this check: it must still hard-block in
+ * exact/grounded mode and still get the softer conceptual-mode revise+annotation, never a silent
+ * pass (2026-07-09 P1 incident). A short line-wrap (one call's arguments wrapped at a column
+ * limit, as in the `renderRate := time.Duration(\n  int(...))` case this was built for) bridges
+ * exactly one real newline; collapsing an entire multi-line parameter/statement block is a much
+ * larger reconstruction and stays exactly as strict as before.
+ */
+const MAX_BRIDGED_NEWLINES = 1;
+
+function findWhitespaceAgnosticMatch(needle: string, haystack: string, fromIndex: number): { start: number; end: number } | null {
+    const needleStripped = needle.replace(/\s+/g, '');
+    if (needleStripped.length === 0) {
+        return null;
+    }
+    let haystackStripped = '';
+    const originalIndex: number[] = [];
+    for (let i = fromIndex; i < haystack.length; i++) {
+        if (!/\s/.test(haystack[i])) {
+            haystackStripped += haystack[i];
+            originalIndex.push(i);
+        }
+    }
+    const at = haystackStripped.indexOf(needleStripped);
+    if (at === -1) {
+        return null;
+    }
+    const lastStrippedIndex = at + needleStripped.length - 1;
+    const start = originalIndex[at];
+    const end = originalIndex[lastStrippedIndex] + 1;
+    const bridgedNewlines = (haystack.slice(start, end).match(/\n/g) ?? []).length;
+    if (bridgedNewlines > MAX_BRIDGED_NEWLINES) {
+        return null;
+    }
+    return { start, end };
+}
+
 function fenceLinesMatchInOrder(rawCode: string, content: string): boolean {
     const unflattened = rawCode.replace(/\\n/g, '\n');
     const lines = normalizeCodeForComparison(unflattened).split('\n').filter(line => line.length > 0);
@@ -363,12 +512,40 @@ function fenceLinesMatchInOrder(rawCode: string, content: string): boolean {
     let cursor = 0;
     let hasDistinctiveLine = false;
     for (const line of lines) {
-        const idx = content.indexOf(line, cursor);
+        let matched = line;
+        let idx = content.indexOf(line, cursor);
+        if (idx === -1) {
+            const stripped = stripTrailingLineComment(line);
+            // `stripped !== line` means a trailing comment was actually removed; a non-empty
+            // remainder means the line still carries real code to verify.
+            if (stripped !== line && stripped.length > 0) {
+                idx = content.indexOf(stripped, cursor);
+                matched = stripped;
+            }
+        }
+        if (idx === -1) {
+            // REFLOW TOLERANCE (ledger #65). A generator can join a real multi-line statement
+            // onto one fence line -- measured live: `renderRate := time.Duration(
+            // int(float64(minRateMs)*refreshRateToRenderRateRatio)) * time.Millisecond` in the
+            // real source (two lines, wrapped at the opening paren) was written by the model as
+            // one line with the newline simply deleted (no replacement space inserted at the
+            // join), so the exact-line and comment-stripped attempts above -- and a naive
+            // "treat every newline as one space" flatten -- both fail to find it, even though
+            // every token is real. Retried only here, after both simpler attempts have failed:
+            // does `content`, read from the cursor with ALL whitespace disregarded, contain this
+            // exact line's tokens contiguously? `findWhitespaceAgnosticMatch`'s own contract is
+            // what keeps this from loosening what "real code" means -- see its comment.
+            const reflowed = findWhitespaceAgnosticMatch(line, content, cursor);
+            if (reflowed) {
+                idx = reflowed.start;
+                matched = content.slice(reflowed.start, reflowed.end);
+            }
+        }
         if (idx === -1) {
             return false;
         }
-        cursor = idx + line.length;
-        if (line.length >= CODE_QUOTE_MIN_LENGTH && !GENERIC_CODE_LINE_REGEX.test(line)) {
+        cursor = idx + matched.length;
+        if (matched.length >= CODE_QUOTE_MIN_LENGTH && !GENERIC_CODE_LINE_REGEX.test(matched)) {
             hasDistinctiveLine = true;
         }
     }
@@ -483,20 +660,215 @@ function symbolProximityTokens(symbol: string): { fullPhrase: string; words: str
  * "present somewhere."
  */
 function findNearbyNumericFacts(answer: string, claimIndex: number, claimLength: number, numericFacts: NumericFact[]): NumericFact[] {
-    const windowStart = Math.max(0, claimIndex - CLAIM_SYMBOL_WINDOW_CHARS);
-    const windowEnd = Math.min(answer.length, claimIndex + claimLength + CLAIM_SYMBOL_WINDOW_CHARS);
-    const window = answer.slice(windowStart, windowEnd).toLowerCase();
+    let windowStart = Math.max(0, claimIndex - CLAIM_SYMBOL_WINDOW_CHARS);
+    let windowEnd = Math.min(answer.length, claimIndex + claimLength + CLAIM_SYMBOL_WINDOW_CHARS);
+
+    // Nearest-binding attribution (ledger #72 type C). Every rule below only NARROWS which
+    // symbols a number may pair with; none of them removes a number from the check, and each one
+    // falls back to the plain window when the pairing is genuinely ambiguous.
+    // (1) A fenced block is its own region: a number inside one pairs only with symbols inside it,
+    //     and prose never pairs across a fence into code (a worked `8 + 3 >= 10` substitution is
+    //     not a claim about a symbol named in the quoted method above it).
+    const [regionStart, regionEnd] = claimRegionBounds(answer, claimIndex);
+    windowStart = Math.max(windowStart, regionStart);
+    windowEnd = Math.min(windowEnd, regionEnd);
+    // (2) A number attached to an identifier (`max_delay=10`, `stop_after_delay(60)`, `max` is 10)
+    //     belongs to THAT identifier. It may still pair with a fact whose symbol is the same name
+    //     or a longer/shorter spelling of it, but never with an unrelated symbol that merely
+    //     appears nearby.
+    const bound = attachedIdentifier(answer, claimIndex, windowStart);
+    // (3) A number with no attached identifier, in a paragraph/list item that names its own code
+    //     identifiers, pairs only within that paragraph. A paragraph with no code identifiers at
+    //     all ("It equals 0.70.") is a plain reference to what came before, so it keeps the full
+    //     window.
+    if (!bound) {
+        const [unitStart, unitEnd] = claimUnitBounds(answer, claimIndex, windowStart, windowEnd);
+        if (unitHasCodeIdentifier(answer.slice(unitStart, unitEnd))) {
+            windowStart = unitStart;
+            windowEnd = unitEnd;
+        }
+    }
+    const windowText = answer.slice(windowStart, windowEnd);
+    const window = windowText.toLowerCase();
+    const windowWords = identifierWords(windowText);
 
     return numericFacts.filter(fact => {
         const { fullPhrase, words, specific } = symbolProximityTokens(fact.symbol);
         if (!specific) {
             return false;
         }
-        if (window.includes(fullPhrase)) {
+        if (bound && !symbolsCompatible(bound, fact.symbol)) {
+            return false;
+        }
+        // Whole matches only (ledger #74 type D). A substring test let the single-word fact
+        // `redirect` match inside `redirects`/`REDIRECT_STATUSES` and the word `res` match inside
+        // "corresponds", pairing unrelated status codes with those facts.
+        if (containsWholeIdentifier(window, fullPhrase)) {
             return true;
         }
-        return words.length > 0 && words.every(word => window.includes(word));
+        if (words.length === 1 && words[0] === fullPhrase) {
+            // A single-word symbol is its own full name: it must appear as a whole identifier
+            // (checked above), not as one segment of a longer one (`REDIRECT_STATUSES`).
+            return false;
+        }
+        // A compound symbol's words may still match the START of a word (`min` in "minimum",
+        // `attempt` in "attempts"): requiring every word keeps that safe, and the pinned
+        // `min_words` true positive depends on it. A word buried inside another word
+        // (`res` in "corresponds") no longer counts.
+        return words.length > 0 && words.every(word => windowWords.some(w => w.startsWith(word)));
     });
+}
+
+/** True when `phrase` occurs in `text` (both lowercased) with no identifier character on either side. */
+function containsWholeIdentifier(text: string, phrase: string): boolean {
+    if (phrase.length === 0) {
+        return false;
+    }
+    const isIdentChar = (ch: string | undefined) => ch !== undefined && /[a-z0-9_]/.test(ch);
+    for (let i = text.indexOf(phrase); i !== -1; i = text.indexOf(phrase, i + 1)) {
+        if (!isIdentChar(text[i - 1]) && !isIdentChar(text[i + phrase.length])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Every distinct word in `text`, splitting identifiers at snake_case/camelCase boundaries the same
+ * way symbolProximityTokens splits a fact's symbol, so a compound fact still matches through the
+ * segments of a differently spelled identifier (`backoff_max` for DEFAULT_BACKOFF_MAX). */
+function identifierWords(text: string): string[] {
+    return Array.from(new Set(
+        text
+            .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+            .split(/[^a-zA-Z0-9]+/)
+            .map(w => w.toLowerCase())
+            .filter(w => w.length > 0)
+    ));
+}
+
+/**
+ * The span of `answer` a claim at `claimIndex` may pair symbols within: the fenced block that
+ * contains it, or the stretch of prose between two fences. A fence delimiter is a line starting
+ * with three backticks; an unterminated fence runs to the end of the answer.
+ */
+function claimRegionBounds(answer: string, claimIndex: number): [number, number] {
+    const fenceLine = /^[ \t]*```.*$/gm;
+    let segmentStart = 0;
+    let match: RegExpExecArray | null;
+    while ((match = fenceLine.exec(answer)) !== null) {
+        if (match.index > claimIndex) {
+            return [segmentStart, match.index];
+        }
+        segmentStart = match.index + match[0].length;
+    }
+    return [segmentStart, answer.length];
+}
+
+/**
+ * The paragraph or list item containing the claim, clipped to [lo, hi): bounded by a blank line
+ * or by a line that starts a bullet / numbered item. Sentence ends are deliberately NOT
+ * boundaries: "The `x` is stored here. It equals 7." is one thought across two sentences.
+ */
+function claimUnitBounds(answer: string, claimIndex: number, lo: number, hi: number): [number, number] {
+    const separator = /\n[ \t]*\n|\n(?=[ \t]*(?:[-*+]|\d+[.)])[ \t])/g;
+    const slice = answer.slice(lo, hi);
+    let start = lo;
+    let end = hi;
+    let match: RegExpExecArray | null;
+    while ((match = separator.exec(slice)) !== null) {
+        const sepStart = lo + match.index;
+        const sepEnd = sepStart + match[0].length;
+        if (sepEnd <= claimIndex) {
+            start = sepEnd;
+        } else if (sepStart >= claimIndex) {
+            end = sepStart;
+            break;
+        }
+    }
+    return [start, end];
+}
+
+/** A file name (optionally with `:line`) is code-shaped text but not a symbol a number can be bound to. */
+const FILE_LIKE_TOKEN = /^[\w./\\-]+\.(?:py|js|jsx|ts|tsx|go|rs|java|rb|cs|cpp|c|h|json|md|ya?ml|toml|txt)(?::\d+)?$/i;
+
+/** True when `text` names at least one code identifier: a backticked span with a letter in it, or a
+ * snake_case / camelCase token, other than a bare file name. */
+function unitHasCodeIdentifier(text: string): boolean {
+    const candidates = text.match(/`[^`\n]+`|\b[A-Za-z]+_[A-Za-z0-9_]+\b|\b[a-z]+[A-Z][A-Za-z0-9]*\b/g) ?? [];
+    return candidates.some(raw => {
+        const token = raw.replace(/^`|`$/g, '');
+        return /[A-Za-z_]/.test(token) && !FILE_LIKE_TOKEN.test(token);
+    });
+}
+
+/**
+ * The identifier a number at `claimIndex` is syntactically attached to, or null when none is. Three
+ * attachment shapes, all read from the text immediately to the number's left:
+ *   - assignment / keyword / comparison:  `max_delay=10`, `exp_base: 2`, `attempt_number == 6`
+ *   - call argument:                      `stop_after_delay(60`
+ *   - prose binding to a CODE-shaped name: "`max` is `10`", "`self.limit` of 4"
+ * A prose binding requires a backticked, snake_case, dotted or camelCase name; plain English before
+ * "is" ("the exponent is 5", "which is 32") attaches to nothing.
+ */
+function attachedIdentifier(answer: string, claimIndex: number, regionStart: number): string | null {
+    const left = answer.slice(Math.max(regionStart, claimIndex - 80), claimIndex);
+    const keyword = /([A-Za-z_][\w.]*)`?\s*(?:===?|!==?|<=|>=|=>|=|:)\s*[`'"(]?$/.exec(left);
+    if (keyword) {
+        return keyword[1];
+    }
+    const callArgument = /([A-Za-z_][\w.]*)\(\s*[`'"]?$/.exec(left);
+    if (callArgument) {
+        return callArgument[1];
+    }
+    // Parenthetical default: "`min` (default is 1000 ms)", "`limit` (defaults to 4)".
+    const parentheticalDefault = /([A-Za-z_][\w.]*)`?\s*\(\s*defaults?(?:\s+(?:is|to|of|value\s+is))?\s*:?\s*[`'"]?$/i.exec(left);
+    if (parentheticalDefault) {
+        return parentheticalDefault[1];
+    }
+    const prose = /(`?)([A-Za-z_][\w.]*)(`?)\s+(?:is|are|was|equals|of|to|at)\s+(?:now\s+)?[`'"(]?$/.exec(left);
+    if (prose) {
+        const codeShaped = prose[1] === '`' || /[_.]|[a-z][A-Z]/.test(prose[2]);
+        if (codeShaped) {
+            return prose[2];
+        }
+    }
+    return null;
+}
+
+/**
+ * Whether a number attached to `bound` could be a claim about `factSymbol`: same name, or one
+ * name's words contained in the other's (`timeout` vs `request_timeout`, `retry_state.upcoming_sleep`
+ * vs `upcoming_sleep`). Neither containing the other (`max_delay` vs `attempt_number`,
+ * `stop_after_attempt` vs `attempt_number`) is a different symbol. When either name reduces to no
+ * distinctive words the answer cannot be told, so it stays compatible: today's behaviour.
+ */
+function symbolsCompatible(bound: string, factSymbol: string): boolean {
+    const boundWords = symbolProximityTokens(bound).words;
+    const factWords = symbolProximityTokens(factSymbol).words;
+    if (boundWords.length === 0 || factWords.length === 0) {
+        return true;
+    }
+    const contains = (outer: string[], inner: string[]) => inner.every(word => outer.includes(word));
+    return contains(factWords, boundWords) || contains(boundWords, factWords);
+}
+
+/**
+ * Turns one check's raw tallies into a `CheckOutcome`. `shapeFound` is how many claims of
+ * this check's shape were detected in the answer at all (0 -> not_applicable, regardless
+ * of the other two counts). Priority among the rest is flagged > supported > skipped: a
+ * single contradicted claim makes the whole check's verdict 'flagged' even if nine other
+ * claims of the same shape were clean, because the confidence badge this feeds must never
+ * average a real problem away.
+ */
+function summarizeCheck(checkId: string, shapeFound: number, flaggedCount: number, skippedCount: number = 0): CheckOutcome {
+    if (shapeFound === 0) {
+        return { checkId, applicable: false, result: 'not_applicable' };
+    }
+    if (flaggedCount > 0) {
+        return { checkId, applicable: true, result: 'flagged' };
+    }
+    const supportedCount = shapeFound - flaggedCount - skippedCount;
+    return { checkId, applicable: true, result: supportedCount > 0 ? 'supported' : 'skipped' };
 }
 
 export class AnswerGate {
@@ -508,7 +880,7 @@ export class AnswerGate {
      * the answer and pass the results here. Optional and defaulted, so every existing call site
      * keeps its current behaviour; the gate itself stays synchronous and store-free.
      */
-    verify(answer: string, packet: EvidencePacket, policy: AnswerGatePolicy = DEFAULT_POLICY, workspaceRoot?: string, graphLookup?: FileUsageGraphLookup, presentTechnologies?: Set<string>, supplementalNumericFacts?: NumericFact[]): GateResult {
+    verify(answer: string, packet: EvidencePacket, policy: AnswerGatePolicy = DEFAULT_POLICY, workspaceRoot?: string, graphLookup?: FileUsageGraphLookup, presentTechnologies?: Set<string>, supplementalNumericFacts?: NumericFact[], callGraph?: FunctionCallGraph | null, conditionFacts?: ConditionFact[]): GateResult {
         const result: GateResult = {
             outcome: 'pass',
             supported_claims: [],
@@ -516,8 +888,13 @@ export class AnswerGate {
             removed_or_rewritten_claims: [],
             required_gaps: [],
             finalAnswer: answer,
-            diagnostics: []
+            diagnostics: [],
+            checks: []
         };
+        // Non-optional local alias: `GateResult.checks` is optional only so pre-existing
+        // hand-built GateResult mocks in src/test/ keep compiling; AnswerGate itself always
+        // populates it, initialized just above.
+        const checks: CheckOutcome[] = result.checks!;
 
         // Combine all evidence content for substring matching
         const allContent = [
@@ -533,6 +910,17 @@ export class AnswerGate {
         const allSymbols = new Set(
             packet.facts.map(f => f.symbol).filter(Boolean) as string[]
         );
+
+        // Ledger #64. `[id: <value>]` is the citation format both evidencePrompt.ts and
+        // evidenceExplainSelectionPrompt.ts instruct the model to cite with -- see
+        // citationIdSpans.ts for why its contents (a compound unit id or a bare fact hash) were
+        // being read as claims by two separate checks (numeric, below, and 6a2's symbol-vs-file
+        // check). A bracket only counts as citation metadata when its id resolves to a REAL item
+        // or fact in THIS packet, so a fabricated `[id: ...]`-shaped string cannot dodge either
+        // check by construction.
+        const isKnownCitationId = (id: string): boolean =>
+            packet.items.some(i => String(i.id) === id) || packet.facts.some(f => String(f.id) === id);
+        const knownCitationIdSpans = findCitationIdSpans(answer).filter(span => isKnownCitationId(span.id));
 
         // Fresh-from-disk reads for citation-content verification below, memoized per
         // verify() call so repeated citations to the same file only read it once.
@@ -649,6 +1037,8 @@ export class AnswerGate {
             list.push(m.index);
             indicesByNumber.set(m[0], list);
         }
+        let numericShapeFound = 0;
+        let numericFlagged = 0;
         for (const num of indicesByNumber.keys()) {
             const numVal = Number(num);
 
@@ -666,8 +1056,18 @@ export class AnswerGate {
             // than asserting it -- the one case the old global flag was actually reasoning
             // about. Scoping it here means the exemption reaches exactly that occurrence,
             // and a real numeric claim elsewhere in the same answer is still verified.
+            //
+            // Ledger #64: an occurrence that is the trailing line-number (or any other numeric
+            // segment) of a VERIFIED `[id: ...]` citation bracket is excluded the same way -- it
+            // is the model correctly citing evidence per evidencePrompt.ts's own instruction, not
+            // a claim about that number. Measured: a real, correct 5-step flow answer citing
+            // `[id: data/sampler.go::sample::function::57]` etc. was blocked with "Unsupported
+            // numeric claim: 57" purely because none of the existing exemptions recognized a
+            // citation bracket's own line number as anything other than a bare digit.
             const claimIndices = indicesByNumber.get(num)!.filter(idx =>
-                !isListMarkerContext(answer, idx, num.length) && !abstention.covers(idx));
+                !isListMarkerContext(answer, idx, num.length) &&
+                !abstention.covers(idx) &&
+                !isWithinCitationIdSpan(idx, num.length, knownCitationIdSpans));
             if (claimIndices.length === 0) {
                 // Every occurrence of this number was a list marker -- there is no
                 // real claim left to verify at all, so this number is skipped
@@ -688,8 +1088,12 @@ export class AnswerGate {
                 (f.type === 'list_count' || f.type === 'numeric_threshold') && f.content === num
             );
 
-            // Note: citation ids (e.g. [id: 123]) will also be captured as numbers.
-            // We should allow them if they correspond to an item ID.
+            // Covers the case evidencePrompt.ts's illustrative example describes ([id: 123]),
+            // where an id genuinely IS a bare number. In practice real item/fact ids are compound
+            // strings or hashes (see citationIdSpans.ts), so this rarely fires -- the
+            // `claimIndices` filter above is what actually exempts a real citation's own numeric
+            // segment (ledger #64), by excluding the occurrence positionally rather than by
+            // requiring the whole id to equal the bare number.
             const supportedById = packet.items.some(i => String(i.id) === num) || packet.facts.some(f => String(f.id) === num);
 
             // A number used as a specific in-function line reference (e.g. "at line 900",
@@ -763,7 +1167,9 @@ export class AnswerGate {
                 }
             }
 
+            numericShapeFound++;
             if (contradiction) {
+                numericFlagged++;
                 result.unsupported_claims.push(`Numeric: ${num} (contradicts ${contradiction.symbol}=${contradiction.value})`);
                 {
                     // No abstention test here: occurrences inside an abstaining sentence were
@@ -778,6 +1184,7 @@ export class AnswerGate {
             } else if (supportedByContent || supportedByListCount || supportedById || supportedByLineSpan || supportedByTemplate) {
                 result.supported_claims.push(`Numeric: ${num}`);
             } else {
+                numericFlagged++;
                 result.unsupported_claims.push(`Numeric: ${num}`);
                 {
                     // Same as the contradiction branch above: abstaining occurrences are
@@ -804,6 +1211,7 @@ export class AnswerGate {
                 }
             }
         }
+        checks.push(summarizeCheck('1', numericShapeFound, numericFlagged));
 
         // 2. Check gaps
         // CROSS-REFERENCE: the prepend sentence below must stay byte-identical to
@@ -823,6 +1231,13 @@ export class AnswerGate {
                 if (result.outcome === 'pass') {
                     result.outcome = 'revise';
                 }
+                checks.push(summarizeCheck('2', 1, 1));
+            } else {
+                // The evidence packet has a real gap, but the answer already acknowledged
+                // it -- nothing to correct, so this is a clean (supported) verdict, not
+                // "not applicable". A gap existed; the check found the answer already
+                // honest about it.
+                checks.push(summarizeCheck('2', 1, 0));
             }
         }
 
@@ -844,19 +1259,26 @@ export class AnswerGate {
         // offsets but change the distances findNearestClaimedFile measures.
         const abstentionOutsideFences = abstentionScope(answerOutsideFences);
         const normalizedAllContent = normalizeCodeForComparison(allContent);
+        // Check 3 only: one or two backticks are the same mark (ledger #76, a markdown `0` quoting an
+        // RST ``0`` docstring). Checks 3b and 4 keep comparing against normalizedAllContent unchanged.
+        const quoteComparableAllContent = normalizeBacktickRuns(normalizedAllContent);
         const quoteRegex = /"([^"]+)"/g;
         let quoteMatch;
+        let quotesFound = 0;
+        let quotesFlagged = 0;
         while (policy.checkQuotedStrings && (quoteMatch = quoteRegex.exec(answerOutsideFences)) !== null) {
+            quotesFound++;
             const innerStr = quoteMatch[1];
             const quoteIndex = quoteMatch.index;
-            const normalizedQuote = normalizeCodeForComparison(innerStr);
+            const normalizedQuote = normalizeBacktickRuns(normalizeCodeForComparison(innerStr));
             const quoteInEvidence =
-                normalizedAllContent.includes(normalizedQuote) ||
-                normalizedAllContent.includes(normalizeCodeForComparison(innerStr.replace(/"/g, "'"))) ||
+                quoteComparableAllContent.includes(normalizedQuote) ||
+                quoteComparableAllContent.includes(normalizeBacktickRuns(normalizeCodeForComparison(innerStr.replace(/"/g, "'")))) ||
                 matchesTemplateInContent(innerStr, allContent);
             // Disallow hallucinated quotes unless it's a short stopword/phrase or it appears in evidence.
             // We check both exact match and a version where the original might have used single quotes.
             if (innerStr.length > 5 && !quoteInEvidence) {
+                quotesFlagged++;
                 result.unsupported_claims.push(`Quote: "${innerStr}"`);
                 // A quote INSIDE an abstaining sentence may be the question's own wording
                 // echoed back ("the evidence does not specify what \"retry_budget\" does").
@@ -881,12 +1303,13 @@ export class AnswerGate {
                     const absolutePath = resolveEvidenceFilePath(claimedFile, allFiles, workspaceRoot);
                     const realContent = absolutePath ? readFileFresh(absolutePath) : null;
                     if (realContent !== null) {
-                        const normalizedReal = normalizeCodeForComparison(realContent);
+                        const normalizedReal = normalizeBacktickRuns(normalizeCodeForComparison(realContent));
                         const matchesClaimedFile =
                             normalizedReal.includes(normalizedQuote) ||
-                            normalizedReal.includes(normalizeCodeForComparison(innerStr.replace(/"/g, "'"))) ||
+                            normalizedReal.includes(normalizeBacktickRuns(normalizeCodeForComparison(innerStr.replace(/"/g, "'")))) ||
                             matchesTemplateInContent(innerStr, realContent);
                         if (!matchesClaimedFile) {
+                            quotesFlagged++;
                             result.unsupported_claims.push(`Misattributed quote: "${innerStr}" (claimed from ${claimedFile})`);
                             if (!abstentionOutsideFences.covers(quoteIndex)) {
                                 const mode = packet.plan.confidence_mode || 'exact';
@@ -903,6 +1326,7 @@ export class AnswerGate {
 
             result.supported_claims.push(`Quote: "${innerStr}"`);
         }
+        checks.push(summarizeCheck('3', quotesFound, quotesFlagged));
 
         // 3b. Check fenced code blocks (```...```) -- the same "this is real code" claim as a
         // "..." quote above, just a syntax the model reaches for when illustrating something
@@ -911,15 +1335,19 @@ export class AnswerGate {
         // above untouched, since that check only matches double-quoted strings.
         let fenceMatch;
         const unverifiedFenceBlocks: string[] = [];
+        let fencesFound = 0;
+        let fencesFlagged = 0;
         while (policy.checkQuotedStrings && (fenceMatch = FENCED_CODE_REGEX.exec(answer)) !== null) {
             const rawCode = fenceMatch[1];
             const normalizedCode = normalizeCodeForComparison(rawCode);
             if (normalizedCode.length < CODE_QUOTE_MIN_LENGTH) {
                 continue;
             }
+            fencesFound++;
             const fenceIndex = fenceMatch.index;
 
             if (!normalizedAllContent.includes(normalizedCode) && !fenceLinesMatchInOrder(rawCode, normalizedAllContent)) {
+                fencesFlagged++;
                 result.unsupported_claims.push(`Fenced code block (not found in evidence): ${rawCode.trim().slice(0, 80)}...`);
                 // Positional, same rule as everything else. In practice a fence is its own
                 // block and effectively never sits inside a hedging sentence, so this is a
@@ -951,6 +1379,7 @@ export class AnswerGate {
                             matchesTemplateInContent(rawCode, realContent, /* anchored */ false) ||
                             fenceLinesMatchInOrder(rawCode, normalizedReal);
                         if (!matchesClaimedFile) {
+                            fencesFlagged++;
                             result.unsupported_claims.push(`Misattributed fenced code block (claimed from ${claimedFile}): ${rawCode.trim().slice(0, 80)}...`);
                             if (!abstention.covers(fenceIndex)) {
                                 const mode = packet.plan.confidence_mode || 'exact';
@@ -969,6 +1398,7 @@ export class AnswerGate {
 
             result.supported_claims.push(`Fenced code block: ${rawCode.trim().slice(0, 80)}...`);
         }
+        checks.push(summarizeCheck('3b', fencesFound, fencesFlagged));
 
         // 3c. Conceptual-mode fence remediation: blocking is off above (by design -- see
         // UNVERIFIED_FENCE_ANNOTATION), but leaving a failed fence silently unenforced let a
@@ -1000,7 +1430,9 @@ export class AnswerGate {
 
         // 4. Check file paths and symbols mentioned as file/paths
         const pathMatches = policy.checkFilePaths ? (answer.match(FILE_PATH_REGEX) || []) : [];
-        for (const p of new Set(pathMatches)) {
+        const uniquePathMatches = new Set(pathMatches);
+        let pathsFlagged = 0;
+        for (const p of uniquePathMatches) {
             // A path is grounded if it's one of the evidence FILES -- or if it appears
             // verbatim inside evidence CONTENT. The second clause matters for data
             // artifacts: "mission_report.json"/"draft.json" are filenames that exist
@@ -1013,6 +1445,7 @@ export class AnswerGate {
             // numeric verifiers -- only the mention itself is legitimized here.
             const supported = Array.from(allFiles).some(f => f.endsWith(p)) || normalizedAllContent.includes(p);
             if (!supported) {
+                pathsFlagged++;
                 result.unsupported_claims.push(`Path: ${p}`);
                 const mode = packet.plan.confidence_mode || 'exact';
                 if (mode === 'exact' || mode === 'grounded') {
@@ -1042,9 +1475,12 @@ export class AnswerGate {
                 result.supported_claims.push(`Path: ${p}`);
             }
         }
+        checks.push(summarizeCheck('4', uniquePathMatches.size, pathsFlagged));
 
         // 5. Fallback chains
         const fallbackFacts = packet.facts.filter(f => f.type === 'fallback_chain');
+        let fallbackShapeFound = 0;
+        let fallbackFlagged = 0;
         if (fallbackFacts.length > 0) {
             // Group by the unit (falling back to file) each fact was extracted from --
             // NOT one global ordering check across every fallback_chain fact in the whole
@@ -1091,10 +1527,13 @@ export class AnswerGate {
                     if (idx !== -1) {
                         // Found at or after the cursor -- in order by construction. Only
                         // advance the cursor on a genuinely new (forward) position.
+                        fallbackShapeFound++;
                         searchCursor = idx;
                     } else if (answer.includes(f.symbol)) {
                         // Not found from the cursor onward, but it does appear earlier in
                         // the text -- a genuine reordering, not just a symbol that's absent.
+                        fallbackShapeFound++;
+                        fallbackFlagged++;
                         valid = false;
                         result.unsupported_claims.push(`Fallback Chain Mismatch: ${f.symbol}`);
                         result.diagnostics.push(`Symbol ${f.symbol} appeared out of order in fallback chain.`);
@@ -1109,12 +1548,15 @@ export class AnswerGate {
                 }
             }
         }
+        checks.push(summarizeCheck('5', fallbackShapeFound, fallbackFlagged));
 
         // 6. Comparative equivalence claims ("identical"/"same code"/"no difference")
         // spanning 2+ cited files -- verified against real file content, not the
         // (possibly stale/trimmed) evidence blob. A different failure shape from a
         // misattributed quote: there's no quoted string to check, just a false
         // claim of equivalence between two real, distinct files.
+        let equivalenceShapeFound = 0;
+        let equivalenceFlagged = 0;
         if (policy.checkFilePaths && EQUIVALENCE_PHRASE_REGEX.test(answer)) {
             const sentences = answer.split(/(?<=[.!?])\s+/);
             let sentenceCursor = 0;
@@ -1149,9 +1591,11 @@ export class AnswerGate {
                     continue;
                 }
 
+                equivalenceShapeFound++;
                 const normalized = contents.map(c => c!.replace(/\r\n/g, '\n').trimEnd());
                 const allEqual = normalized.every(c => c === normalized[0]);
                 if (!allEqual) {
+                    equivalenceFlagged++;
                     result.unsupported_claims.push(`Comparative equivalence claim contradicted by real file content: ${resolvedFiles.join(', ')}`);
                     if (sentenceStart === -1 || !abstention.covers(sentenceStart)) {
                         const mode = packet.plan.confidence_mode || 'exact';
@@ -1163,6 +1607,7 @@ export class AnswerGate {
                 }
             }
         }
+        checks.push(summarizeCheck('6', equivalenceShapeFound, equivalenceFlagged));
 
         // 6a. Fabricated technology/library claims (see technologyClaimVerifier.ts).
         // A bare technology noun in prose previously had NO check of any kind: both
@@ -1173,7 +1618,8 @@ export class AnswerGate {
         // invisible to the graph), a technology that appears nowhere in the indexed
         // repository cannot be in use, so there is no legitimate reading to preserve.
         if (presentTechnologies) {
-            for (const claim of detectFabricatedTechnologyClaims(answer, presentTechnologies)) {
+            const fabricatedTechClaims = detectFabricatedTechnologyClaims(answer, presentTechnologies);
+            for (const claim of fabricatedTechClaims) {
                 const message = `Answer claims the project uses "${claim.technology}", which does not appear anywhere in the repository.`;
                 result.unsupported_claims.push(message);
                 result.diagnostics.push(message);
@@ -1187,6 +1633,12 @@ export class AnswerGate {
                 // relied on is removed rather than narrowed.
                 result.outcome = 'block';
             }
+            // Applicability needs `hasAnyTechnologyClaim`, not just the fabricated list:
+            // detectFabricatedTechnologyClaims is silent about a correct claim naming a
+            // technology that DOES exist (by design -- that's not a fabrication), so its
+            // return value alone can't say whether this check's shape was present at all.
+            const techShapeFound = fabricatedTechClaims.length > 0 || hasAnyTechnologyClaim(answer) ? 1 : 0;
+            checks.push(summarizeCheck('6a', techShapeFound, fabricatedTechClaims.length > 0 ? 1 : 0));
         }
 
         // 6a2. Citation verification (see citationVerifier.ts).
@@ -1201,7 +1653,9 @@ export class AnswerGate {
             ...packet.items.map(i => i.file),
             ...packet.facts.map(f => f.file)
         ].filter((f): f is string => Boolean(f));
-        for (const violation of verifyCitedSymbolClaims(answer, workspaceRoot, readFileFresh, packetFiles)) {
+        const citedSymbolClaims = extractCitedSymbolClaims(answer, isKnownCitationId);
+        const citationViolations = verifyCitedSymbolClaims(answer, workspaceRoot, readFileFresh, packetFiles, isKnownCitationId);
+        for (const violation of citationViolations) {
             const message = `Citation does not support the claim: ${violation.reason}.`;
             result.unsupported_claims.push(message);
             result.diagnostics.push(message);
@@ -1213,6 +1667,7 @@ export class AnswerGate {
                 result.outcome = 'revise';
             }
         }
+        checks.push(summarizeCheck('6a2', citedSymbolClaims.length, citationViolations.length));
 
         // 6b. File-usage claim verification (see FILE_USAGE_PREDICATE_REGEX doc).
         // When the answer asserts a specific FILE is used/imported by other code but
@@ -1221,9 +1676,14 @@ export class AnswerGate {
         // usage is occasionally dynamic/importlib-driven and invisible to the graph,
         // so an un-missable warning is safer than a refusal, while still flagging.
         if (graphLookup) {
+            let fileUsageShapeFound = 0;
+            let fileUsageFlagged = 0;
+            let fileUsageSkipped = 0;
             for (const claim of detectFileUsageClaims(answer)) {
+                fileUsageShapeFound++;
                 const base = claim.subject.split(/[\\/]/).pop() ?? claim.subject;
                 if (isEntryPointOrFrameworkWired(claim.subject, workspaceRoot, readFileFresh)) {
+                    fileUsageSkipped++;
                     continue; // entry points (run, not imported) and framework-wired
                     // routers/middleware (mounted elsewhere via an edge the import graph
                     // misses) legitimately have no direct importers -- not dead code.
@@ -1232,6 +1692,7 @@ export class AnswerGate {
                 try {
                     importers = graphLookup.getDependents(claim.subject).importers ?? [];
                 } catch {
+                    fileUsageSkipped++;
                     continue; // graph unavailable for this subject -- do not fabricate a contradiction
                 }
                 // Keep only importers that are OTHER files. getDependents also pulls
@@ -1245,6 +1706,7 @@ export class AnswerGate {
                     return !(f === claim.subject || f.endsWith('/' + claim.subject) || f.endsWith('\\' + claim.subject) || (f.split(/[\\/]/).pop() === base));
                 });
                 if (externalImporters.length === 0) {
+                    fileUsageFlagged++;
                     const msg = `Answer asserts \`${claim.subject}\` ${claim.predicate}, but the program graph shows no other code imports it (possible dead code).`;
                     result.unsupported_claims.push(msg);
                     result.diagnostics.push(msg);
@@ -1257,6 +1719,7 @@ export class AnswerGate {
                     }
                 }
             }
+            checks.push(summarizeCheck('6b', fileUsageShapeFound, fileUsageFlagged, fileUsageSkipped));
         }
 
         // 6c. Relation-claim verification (see relationClaimVerifier.ts).
@@ -1274,7 +1737,9 @@ export class AnswerGate {
         // variant of 6b to be rejected -- `app.add_middleware(ObservabilityMiddleware)` is
         // a textual use and passes cleanly. Same revise + caveat tier as 6a2, for the same
         // reason: proximity-matched prose deserves correction, not withholding.
-        for (const violation of verifyRelationClaims(answer, p => readFileFresh(path.resolve(workspaceRoot ?? '', p)))) {
+        const relationClaimsFound = detectRelationClaims(answer);
+        const relationViolations = verifyRelationClaims(answer, p => readFileFresh(path.resolve(workspaceRoot ?? '', p)));
+        for (const violation of relationViolations) {
             const detail = violation.reason === 'defines'
                 ? `\`${violation.file}\` defines \`${violation.symbol}\` but does not call it`
                 : `\`${violation.file}\` does not reference \`${violation.symbol}\` at all`;
@@ -1288,6 +1753,49 @@ export class AnswerGate {
             if (result.outcome === 'pass') {
                 result.outcome = 'revise';
             }
+        }
+        checks.push(summarizeCheck('6c', relationClaimsFound.length, relationViolations.length));
+
+        // 6c2. Unnamed relation-claim verification (see callGraphRelationVerifier.ts).
+        // The other half of ledger #12: "`X` calls `Y`" with no file named for either side --
+        // sm_bool_3's exact shape ("`nextValue` calls `transform`", a call that does not exist
+        // in the real code). 6c cannot adjudicate this: there is no file to re-read. This
+        // checks the claimed symbol pair against CallGraphBuilderV2's persisted call graph
+        // instead.
+        //
+        // ONE-SIDED, same as 6c/6b: recall is incomplete and can't be proven complete
+        // (REPOGUIDE_CAPABILITY_REPORT_2026-09-14.md §4), so a found edge supports the claim,
+        // an unambiguous symbol pair with no connecting edge downgrades to revise + caveat
+        // naming the specific unconfirmed call, and an unresolved or ambiguous symbol is
+        // skipped outright -- never a block, and a missing edge is never asserted as false.
+        // This is deliberately the same tier as 6a2/6c/6b, for the same reason: a claim this
+        // check cannot fully confirm deserves correction, not withholding.
+        if (callGraph !== undefined) {
+            const unnamedRelationOutcomes = evaluateUnnamedRelationClaims(answer, callGraph);
+            let unnamedRelationFlagged = 0;
+            let unnamedRelationSkipped = 0;
+            for (const claim of unnamedRelationOutcomes) {
+                if (claim.status === 'skipped') {
+                    unnamedRelationSkipped++;
+                    continue;
+                }
+                if (claim.status !== 'unconfirmed') {
+                    continue;
+                }
+                unnamedRelationFlagged++;
+                const detail = `\`${claim.symbolA}\` calling \`${claim.symbolB}\` is not confirmed by the call graph`;
+                const msg = `Answer asserts a call that the call graph does not confirm: ${detail}.`;
+                result.unsupported_claims.push(msg);
+                result.diagnostics.push(msg);
+                const caveat = `⚠️ RepoGuide could not confirm every call claimed in this answer: ${detail}. `;
+                if (!result.finalAnswer.includes(caveat)) {
+                    result.finalAnswer = caveat + result.finalAnswer;
+                }
+                if (result.outcome === 'pass') {
+                    result.outcome = 'revise';
+                }
+            }
+            checks.push(summarizeCheck('6c2', unnamedRelationOutcomes.length, unnamedRelationFlagged, unnamedRelationSkipped));
         }
 
         // 6d. Evidence-sufficiency check.
@@ -1311,7 +1819,8 @@ export class AnswerGate {
         // low-confidence, not false, and the project has twice reverted checks for
         // over-blocking. A gap-acknowledging answer is already being honest and is skipped.
         const groundingVolume = packet.facts.length + packet.items.length;
-        if (groundingVolume < THIN_GROUNDING_MIN_SOURCES && !abstention.any) {
+        const thinEvidenceFlagged = groundingVolume < THIN_GROUNDING_MIN_SOURCES && !abstention.any;
+        if (thinEvidenceFlagged) {
             const msg = `Answer rests on thin evidence: only ${groundingVolume} source${groundingVolume === 1 ? '' : 's'} were retrieved.`;
             result.diagnostics.push(msg);
             const caveat = `⚠️ RepoGuide retrieved very little evidence for this question (${groundingVolume} source${groundingVolume === 1 ? '' : 's'}), so treat this answer as low-confidence and verify it against the code. `;
@@ -1322,19 +1831,81 @@ export class AnswerGate {
                 result.outcome = 'revise';
             }
         }
+        // Always applicable -- every answer has a real grounding volume for this check to
+        // evaluate, unlike the surface-artifact checks above which need a matching claim
+        // shape to exist first.
+        checks.push(summarizeCheck('6d', 1, thinEvidenceFlagged ? 1 : 0));
+
+        // 6e. Branch-consistency verification (see branchConsistencyVerifier.ts).
+        //
+        // The one failure class every check above is structurally blind to: a conclusion that does
+        // not follow from a condition the answer quoted CORRECTLY. Checks 1/3/3b/4 verify that a
+        // number, quote, fence or path exists in the evidence; 6a2/6c/6c2 verify that a cited or
+        // asserted relationship is real. None of them can see "`attempt_number >= max_attempts`,
+        // so it does not stop" -- every artifact in that sentence is real and the conclusion is
+        // still inverted. LIMITATIONS.md §1.3 measured a same-tier model reproducing exactly these
+        // inversions 3/3 when re-asked, while tracing the SAME conditions correctly 3/3 once the
+        // identifiers were replaced with opaque symbols, so the evaluation is done here
+        // arithmetically rather than asked of any model.
+        //
+        // ABSTAINS BY DEFAULT. Every leaf of the parsed condition must bind to a value the answer
+        // or question actually states (or a code-side constant) before a verdict is rendered;
+        // anything else is `undetermined` and recorded as a SKIPPED check, never a guess in either
+        // direction. That is §1.3's third finding -- its verifier's other failure was picking a
+        // branch when a premise was unspecified -- and `undetermined` is expected to be the common
+        // outcome here, not the exception.
+        //
+        // Caveat + revise tier, never a block: this is the newest and narrowest detector in the
+        // gate, the project has reverted two checks for over-flagging (#14, #32), and the
+        // confidence badge (#49) already consumes a `flagged` outcome by capping at medium.
+        if (conditionFacts && conditionFacts.length > 0) {
+            const branchValueFacts = numericThresholdFacts.map(f => ({ symbol: f.symbol, value: f.value }));
+            const branchOutcomes = verifyBranchClaims(answer, packet.query ?? '', conditionFacts, branchValueFacts);
+            let branchFlagged = 0;
+            let branchUndetermined = 0;
+            for (const outcome of branchOutcomes) {
+                if (outcome.status === 'undetermined') {
+                    branchUndetermined++;
+                    continue;
+                }
+                if (outcome.status !== 'flagged') {
+                    continue;
+                }
+                branchFlagged++;
+                const detail = `the answer says \`${outcome.subject}\` is ${outcome.claimedConditionTrue ? 'true' : 'false'}, but evaluating ${outcome.evaluatedCondition} under the stated values gives ${outcome.actualConditionTrue}`;
+                const msg = `Answer states a branch conclusion the condition contradicts: ${detail}.`;
+                result.unsupported_claims.push(msg);
+                result.diagnostics.push(msg);
+                const caveat = `⚠️ RepoGuide traced this answer's own condition and got the opposite result: ${detail}. `;
+                if (!result.finalAnswer.includes(caveat)) {
+                    result.finalAnswer = caveat + result.finalAnswer;
+                }
+                if (result.outcome === 'pass') {
+                    result.outcome = 'revise';
+                }
+            }
+            checks.push(summarizeCheck('6e', branchOutcomes.length, branchFlagged, branchUndetermined));
+        }
 
         // 7. Conceptual Mode Fallback
         // CROSS-REFERENCE: the prepend sentence below must stay byte-identical to
         // webviews/sidebar/gateStatusRendering.js's GATE_PREPEND_TEXTS[1] -- same
         // drift guard as the gap-check prepend above.
-        if (packet.plan.confidence_mode === 'conceptual' && (packet.coverageScore === undefined || packet.coverageScore < 0.5)) {
-            if (!abstention.any && !result.finalAnswer.includes('partial architectural coverage')) {
+        if (packet.plan.confidence_mode === 'conceptual') {
+            const lowCoverage = packet.coverageScore === undefined || packet.coverageScore < 0.5;
+            let conceptualFlagged = false;
+            if (lowCoverage && !abstention.any && !result.finalAnswer.includes('partial architectural coverage')) {
                 result.finalAnswer = "The retrieved evidence provides only partial architectural coverage. " + result.finalAnswer;
                 result.diagnostics.push("Conceptual mode: Appended uncertainty language due to low coverage.");
                 if (result.outcome === 'pass') {
                     result.outcome = 'revise';
                 }
+                conceptualFlagged = true;
             }
+            // Applicable only in conceptual mode -- this check's shape (coverage-based
+            // architectural-completeness hedging) is meaningless in exact/grounded mode,
+            // where the stricter surface checks above already govern blocking.
+            checks.push(summarizeCheck('7', 1, conceptualFlagged ? 1 : 0));
         }
 
         return result;

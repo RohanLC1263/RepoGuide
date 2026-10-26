@@ -1468,3 +1468,103 @@ test('§3.4: a fact present in BOTH packet and supplement is not double-counted'
         undefined, undefined, undefined, undefined, [dup, dup]);
     assert.equal(r.outcome, 'pass');
 });
+
+// --- Fence comment tolerance (2026-09-12) -------------------------------------------------
+//
+// WHY THESE EXIST. docs/engineering-log/MODEL_CEILING_ABLATION_2026-09-12.md ran the same
+// evidence packets through a second, stronger generator. It answered two documented
+// branch-logic cases CORRECTLY where the local 7B inverted them -- and AnswerGate withheld
+// both, because it annotated otherwise-verbatim code with a trailing `// ...` comment and
+// `fenceLinesMatchInOrder` required byte-identical lines. The gate was penalising an output
+// STYLE, not a fabrication.
+//
+// The tolerance is deliberately narrow, and the blocked-control tests below are the point:
+// stripping a trailing comment must never make genuinely absent code appear present.
+
+const REAL_BUILD_FULL_PATH = [
+    'function buildFullPath(baseURL, requestedURL, allowAbsoluteUrls) {',
+    '  let isRelativeUrl = !isAbsoluteURL(requestedURL);',
+    '  if (baseURL && (isRelativeUrl || allowAbsoluteUrls === false)) {',
+    '    return combineURLs(baseURL, requestedURL);',
+    '  }',
+    '  return requestedURL;',
+    '}'
+].join('\n');
+
+test('fence tolerance: a verbatim line annotated with a trailing // comment is no longer fabrication-blocked (bl_1 reproduction)', () => {
+    const gate = new AnswerGate();
+    const pkt = packet([item({ id: 'bfp', file: 'lib/core/buildFullPath.js', content: REAL_BUILD_FULL_PATH })]);
+    const answer = 'The condition evaluates like this:\n\n```javascript\n'
+        + 'let isRelativeUrl = !isAbsoluteURL(requestedURL);   // false for an absolute URL\n'
+        + 'if (baseURL && (isRelativeUrl || allowAbsoluteUrls === false)) {\n'
+        + '  return combineURLs(baseURL, requestedURL);\n'
+        + '}\n```\n';
+
+    const result = gate.verify(answer, pkt);
+    assert.notEqual(result.outcome, 'block',
+        `annotated-but-real fence should not be blocked, got: ${JSON.stringify(result.diagnostics)}`);
+});
+
+test('fence tolerance: a Python trailing # comment on a real line is likewise tolerated', () => {
+    const gate = new AnswerGate();
+    // The annotated line must clear CODE_QUOTE_MIN_LENGTH (20) on its STRIPPED form, or §3.3's
+    // deliberate "no distinctive line" residual refuses the fence regardless of the comment --
+    // which is the behaviour the last test in this group pins.
+    const real = 'def verify_ownership(mission_id, user):\n'
+        + '    if user.is_admin:\n'
+        + '        return True\n'
+        + '    return mission.owner_id == user.id';
+    const pkt = packet([item({ id: 'vo', file: 'app/routers/studio_write.py', content: real })]);
+    const answer = 'The check is:\n\n```python\n'
+        + '    return mission.owner_id == user.id   # falls through to the real ownership compare\n'
+        + '```\n';
+
+    const result = gate.verify(answer, pkt);
+    assert.notEqual(result.outcome, 'block',
+        `annotated-but-real python fence should not be blocked, got: ${JSON.stringify(result.diagnostics)}`);
+});
+
+test('fence tolerance CONTROL: fabricated code with a trailing comment is still blocked', () => {
+    const gate = new AnswerGate();
+    const pkt = packet([item({ id: 'bfp', file: 'lib/core/buildFullPath.js', content: REAL_BUILD_FULL_PATH })]);
+    const answer = 'Here it is:\n\n```javascript\n'
+        + 'function totallyMadeUp(x) {   // this comment must not rescue the fabrication\n'
+        + '  return databaseConnectionPoolFactory(x).fetchAllRecords();\n'
+        + '}\n```\n';
+
+    const result = gate.verify(answer, pkt);
+    assert.equal(result.outcome, 'block',
+        'a comment must never make fabricated code pass');
+    assert.ok(result.unsupported_claims.some(c => c.startsWith('Fenced code block (not found in evidence)')));
+});
+
+test('fence tolerance CONTROL: a comment marker inside a string literal is not treated as a comment', () => {
+    const gate = new AnswerGate();
+    // The evidence does NOT contain this line; if the `//` inside the string were wrongly
+    // treated as a comment start, the stripped remainder would be short/generic and could
+    // slip past. It must still be blocked.
+    const pkt = packet([item({ id: 'bfp', file: 'lib/core/buildFullPath.js', content: REAL_BUILD_FULL_PATH })]);
+    const answer = 'Here:\n\n```javascript\n'
+        + 'const endpoint = "https://fabricated.example.com/api/v9/records";\n'
+        + 'return fetchEverythingFromFabricatedEndpoint(endpoint);\n```\n';
+
+    const result = gate.verify(answer, pkt);
+    assert.equal(result.outcome, 'block', 'URL-bearing fabricated code must still block');
+});
+
+test('fence tolerance: distinctiveness is judged on the stripped line, so a comment alone cannot satisfy it', () => {
+    const gate = new AnswerGate();
+    // `}` and `{` are generic; the only "distinctive" text is the comment. Stripping it must
+    // leave nothing distinctive, so §3.3's short-generic-lines residual still refuses this.
+    const real = 'if (a) {\n}\n';
+    const pkt = packet([item({ id: 'g', file: 'x.js', content: real })]);
+    const answer = 'Here:\n\n```javascript\n'
+        + 'if (a) {   // a very distinctive sounding explanatory comment about orchestration\n'
+        + '}\n```\n';
+
+    const result = gate.verify(answer, pkt);
+    // Either blocked or recorded unsupported -- what must NOT happen is it being recorded as a
+    // verified/supported fence on the strength of its comment text alone.
+    assert.ok(!result.supported_claims.some(c => c.startsWith('Fenced code block:')),
+        'a fence distinctive only via its comment must not be recorded as verified');
+});

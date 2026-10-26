@@ -1,0 +1,13 @@
+Given `wait_exponential(multiplier=1, max=10, exp_base=2)` and `retry_state.attempt_number == 6` (so the exponent is 5), the `__call__` method will compute `exp_base ** exponent` and then clamp the result between `min` and `max`.
+
+Here's the step-by-step process:
+
+1. **Compute the Exponent**: The exponent is calculated as `retry_state.attempt_number - 1`, which is `6 - 1 = 5`.
+
+2. **Compute the Exponential Value**: The method calculates `exp = self.exp_base ** exponent`, which is `2 ** 5 = 32`.
+
+3. **Compute the Result**: The result is then calculated as `result = self.multiplier * exp`, which is `1 * 32 = 32`.
+
+4. **Clamp the Result**: The result is clamped between `min` and `max`. Since `min` is `0` and `max` is `10`, the clamped result is `min(max(0, 32), 10) = 10`.
+
+Therefore, the `__call__` method returns `10` directly, as it is clamped to the maximum value specified.

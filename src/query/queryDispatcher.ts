@@ -32,6 +32,15 @@ import { buildEntry, exportQueryEvidence } from './queryEvidenceExporter';
 import { stripCitationMarkersToDisplayText } from './answerStreamTokens';
 import { packedEvidenceIds } from '../prompts/evidencePrompt';
 import { RetrievedContextText } from '../evaluation/types';
+import { CallGraphBuilderV2 } from '../comprehension/callGraph/callGraphBuilderV2';
+import { FunctionCallGraph } from '../comprehension/types';
+import { ConditionFact, definitionLookupSymbols, extractCandidateSymbols } from './branchConsistencyVerifier';
+import { ParsedConditionValue } from '../indexing/conditionAstTypes';
+import { FactRecord } from '../indexing/factTypes';
+
+/** Upper bound on the by-type condition scan (see `lookupConditionFactsByFile`). Keeps the
+ *  per-answer cost flat on a large repository; the symbol-keyed pass remains the precise path. */
+const CONDITION_FACT_SCAN_LIMIT = 500;
 
 /**
  * Decomposition trigger gates. Decomposed generation costs ~2.5-3x single-shot
@@ -197,8 +206,27 @@ function policyFromVerificationPlan(plan: ExecutionPlan['verificationPlan']): An
  * (see EvidencePacketBuilder) -- a DIFFERENT metric from the "fact-type match ratio"
  * logged elsewhere in this file, which is diagnostic-only and does not feed this. */
 /**
+ * How many of the gate's independent checks must actually have APPLIED to this answer --
+ * found something of their shape and come back clean -- before the badge can say "high".
+ *
+ * Measured (`docs/ISSUE_LEDGER.md` #49, `REPOGUIDE_CAPABILITY_REPORT_2026-09-14.md` §8):
+ * `evidenceCount >= 3` produced Spearman 0.076 against composite correctness on axios and did
+ * not order cleanly on sampler at all (the `high` bucket held both wrong answers). The gate
+ * outcome (pass/revise/block) and evidence VOLUME both measure something other than what was
+ * actually verified -- `pass` fires whenever nothing happened to trip a check, which is also
+ * what happens when an answer contains nothing checkable at all (no numbers, no quotes, no
+ * fences, no file paths, no relation claims). 3 was chosen and confirmed against the axios/
+ * sampler re-measurement below, not assumed: fewer than 3 let answers with only one or two
+ * thin, easily-clean checks (e.g. a lone unremarkable file path) reach `high`; requiring more
+ * than 3 pushed `high` down to a handful of answers and did not further separate the composite
+ * means. See docs/ISSUE_LEDGER.md #49 for the exact numbers this was picked against.
+ */
+const MIN_APPLICABLE_CHECKS_FOR_HIGH = 3;
+
+/**
  * Confidence badge derived from what the gate actually VERIFIED about the finished
- * answer, not merely from how much evidence was retrieved.
+ * answer, not merely from how much evidence was retrieved or whether the gate's outcome
+ * happened to be `pass`.
  *
  * `computeEvidenceConfidence` below scores retrieval volume/relevance
  * (`coverageScore`, avg item score, item count). That is a fine progress signal
@@ -206,34 +234,68 @@ function policyFromVerificationPlan(plan: ExecutionPlan['verificationPlan']): An
  * already shown to be non-diagnostic of answer quality (9/12 real CraftConnect
  * answers scored 0 regardless of whether they were right), and in practice the same
  * "Low" badge covered both a fully-correct answer and one containing fabricated
- * dependents. A badge a developer reads as trust must track verification:
+ * dependents.
  *
- *   - gate blocked            -> low   (nothing was delivered as verified)
- *   - any unsupported claim   -> medium at best (something failed verification)
- *   - clean pass              -> retrieval volume decides high vs medium
+ * The FIRST redesign attempt (`evidenceCount >= 3` on a clean pass) is the one ledger #49
+ * measured at Spearman 0.076: it conflated "the gate found nothing to object to" with
+ * "the gate found several things and confirmed every one of them", which are not the same
+ * claim -- an answer with zero numbers, zero quotes, zero fences, zero file paths and zero
+ * relation claims trivially passes every check by having nothing for any of them to bite on,
+ * and looked identical to an answer that actually cleared several real checks. That is
+ * exactly the trap the ADR's rejected Option D names: relabeling the same blind gate outcome
+ * under a different formula doesn't change what the gate can see.
+ *
+ * This version reads `GateResult.checks` (populated by AnswerGate.verify(), one entry per
+ * numbered check) instead:
+ *
+ *   - gate blocked                                -> low, unconditionally. Nothing was
+ *     delivered as verified, however many checks applied cleanly elsewhere in the answer.
+ *   - zero applicable checks                      -> medium, NEVER high, regardless of
+ *     evidence volume. No check found anything to confirm, so there is no verification
+ *     signal to promote on -- capping here is what keeps this from reproducing Option D.
+ *   - >=1 applicable check flagged                 -> medium. Something concrete failed
+ *     verification or could not be confirmed (a 6c2 unconfirmed call, a 6a2 citation
+ *     mismatch, ...); the caveat this produces is real, so this is not a `pass`-vs-`revise`
+ *     relabel, it is checks-that-actually-ran-vs-didn't.
+ *   - >=1 applicable check SKIPPED (found something of its shape but consciously declined a
+ *     verdict -- an ambiguous 6c2 symbol, a graph-unavailable 6b subject) -> medium. A skip
+ *     is not a confirmation; the badge must not read "we chose not to check" as "we checked
+ *     and it was fine".
+ *   - >= MIN_APPLICABLE_CHECKS_FOR_HIGH applicable checks, ALL supported (zero flagged, zero
+ *     skipped) -> high.
+ *   - otherwise (1 or 2 applicable checks, all supported)                -> medium. A real,
+ *     clean verification happened, but not enough of it yet to promote past medium.
  *
  * Emitted after the gate runs, superseding the in-flight estimate.
  */
 export function confidenceFromGate(
     packet: EvidencePacket,
-    gateResult: Pick<GateResult, 'outcome' | 'unsupported_claims'>,
+    gateResult: Pick<GateResult, 'outcome' | 'unsupported_claims' | 'checks'>,
     explanation: string
 ): ConfidenceResult {
     const base = computeEvidenceConfidence(packet, explanation);
-    const evidenceCount = packet.items.length + packet.facts.length;
+
+    const applicableChecks = (gateResult.checks ?? []).filter(c => c.applicable);
+    const flaggedCount = applicableChecks.filter(c => c.result === 'flagged').length;
+    const skippedCount = applicableChecks.filter(c => c.result === 'skipped').length;
 
     let level: ConfidenceResult['level'];
     if (gateResult.outcome === 'block') {
         level = 'low';
-    } else if (gateResult.outcome === 'revise' || gateResult.unsupported_claims.length > 0) {
-        // Delivered, but something failed verification or needed a caveat.
+    } else if (applicableChecks.length === 0) {
+        // No check found anything of its shape to verify -- capped at medium regardless of
+        // outcome or evidence volume. This is the ADR's Option D trap, avoided: an answer
+        // with nothing checkable is not thereby a HIGH-confidence one.
         level = 'medium';
+    } else if (flaggedCount > 0 || skippedCount > 0) {
+        // Something concrete failed verification, or something was found but consciously
+        // left unconfirmed -- either way, not a clean pass through what actually applied.
+        level = 'medium';
+    } else if (applicableChecks.length >= MIN_APPLICABLE_CHECKS_FOR_HIGH) {
+        level = 'high';
     } else {
-        // Clean pass. NOTE: this means "no fabricated numbers/quotes/code/paths were
-        // caught", not "certified correct" -- the gate does not verify prose
-        // relationship claims. High therefore reflects verification status plus real
-        // grounding volume, and thin-evidence passes stay at medium.
-        level = evidenceCount >= 3 ? 'high' : 'medium';
+        // 1 or 2 applicable checks, all clean -- real verification, not yet enough of it.
+        level = 'medium';
     }
 
     return { ...base, level };
@@ -286,6 +348,12 @@ export class QueryDispatcher implements ChatPipeline {
      *  A property of the repo rather than of any query, so it is cached for the
      *  dispatcher's lifetime and keeps AnswerGate.verify() synchronous. */
     private presentTechnologies?: Set<string>;
+    /** Cached `CallGraphBuilderV2` output for ledger #12's unnamed relation-claim check (gate
+     *  check 6c2). `undefined` means "not yet loaded"; `null` means "loaded, none available"
+     *  (e.g. a Ruby repo -- REPOGUIDE_CAPABILITY_REPORT_2026-09-14.md §4.3 measured zero
+     *  call-graph functions there). Cached for the dispatcher's lifetime, same reasoning as
+     *  `presentTechnologies`: a property of the repo, not of any one query. */
+    private cachedCallGraph?: FunctionCallGraph | null;
 
     /**
      * Fetches `numeric_threshold` facts for the symbols this answer names near a number.
@@ -325,11 +393,154 @@ export class QueryDispatcher implements ChatPipeline {
         }
     }
 
+    /**
+     * Fetches `parsed_condition` facts for gate check 6e (branch consistency).
+     *
+     * Same shape and rationale as `fetchSupplementalNumericFacts` above: the structured AST a
+     * `parsed_condition` fact carries does NOT survive into the evidence packet (facts become
+     * `EvidenceItem`s whose `content` is `fact.sourceText || String(fact.value)` --
+     * `factStoreProvider.ts:284` -- so an object value would arrive as "[object Object]"), and the
+     * gate itself stays synchronous and store-free. The lookup therefore lives here.
+     *
+     * THREE passes. (1) Conditions attached to a symbol the answer or question mentions. (2)
+     * Conditions in a FILE the answer or question mentions -- load-bearing, not redundant: a file
+     * whose functions the unit extractor cannot name (node-retry's `lib/retry_operation.js` is
+     * `RetryOperation.prototype.retry = function ...`, which yields ONE `whole_file_fallback` unit
+     * with no symbol at all) produces facts with an empty symbol that pass 1 can never find, and
+     * that repo is half the Phase 3 held-out set. (3) Definitions of the identifiers those
+     * conditions' own leaves reference -- the variable assigned a negation, the predicate whose
+     * body returns one -- which is the data negation-through-assignment inlining substitutes in.
+     * Pass 3 only runs when 1 or 2 found something, so an answer with no conditions in it does not
+     * pay for it.
+     *
+     * Fails soft to []: a verification aid must never be able to break answer delivery.
+     */
+    private async fetchConditionFacts(answer: string, question: string, packet: EvidencePacket): Promise<ConditionFact[]> {
+        if (!this.factStore) {
+            return [];
+        }
+        try {
+            const haystack = `${question}\n${answer}`;
+            const bySymbol = await this.lookupConditionFacts(extractCandidateSymbols(haystack));
+            const byFile = await this.lookupConditionFactsByFile(haystack, packet);
+            const firstPass = [...bySymbol, ...byFile];
+            if (firstPass.length === 0) {
+                return [];
+            }
+            const definitionSymbols = definitionLookupSymbols(firstPass);
+            if (definitionSymbols.length === 0) {
+                return firstPass;
+            }
+            const secondPass = await this.lookupConditionFacts(definitionSymbols);
+            const byKey = new Map<string, ConditionFact>();
+            for (const fact of [...firstPass, ...secondPass]) {
+                byKey.set(`${fact.file}:${fact.line}:${fact.kind}:${fact.symbol}`, fact);
+            }
+            return Array.from(byKey.values());
+        } catch (e) {
+            this.context.logger.appendLine(`[Warn] Condition-fact lookup failed: ${e}`);
+            return [];
+        }
+    }
+
+    /**
+     * Conditions from the files this answer is ABOUT: every file the evidence packet was built
+     * from, plus any file the question or answer names.
+     *
+     * The packet half is what makes this work on real code. A symbol-keyed lookup misses every
+     * condition in a file the unit extractor could not decompose into named functions -- node-retry's
+     * `lib/retry_operation.js` (`RetryOperation.prototype.retry = function ...`) is one
+     * `whole_file_fallback` unit with no symbol, so ALL of its `if` conditions carry an empty
+     * symbol -- and a live run confirmed exactly that: 6e saw only the assignment-keyed conditions
+     * and reported `not_applicable` on a question whose answer was in fact inverted. The packet's
+     * own file list is the right scope: it is, by construction, the code the answer was written
+     * from.
+     *
+     * Fetched by TYPE and filtered on basename rather than queried by path, because a cited path
+     * ("lib/retry_operation.js") and the stored `filePath` need not agree on absolute-vs-relative
+     * form, and guessing wrong would silently return nothing. Bounded so this stays a fixed cost
+     * on a large repository.
+     */
+    private async lookupConditionFactsByFile(text: string, packet: EvidencePacket): Promise<ConditionFact[]> {
+        if (!this.factStore) {
+            return [];
+        }
+        const mentionedFiles = new Set(
+            (text.match(/[\w.-]+\.(?:py|ts|tsx|js|jsx|java|go|rs|cs|rb)\b/g) ?? []).map(f => f.toLowerCase())
+        );
+        for (const item of [...packet.items, ...packet.facts]) {
+            const base = (item.file ?? '').split(/[\\/]/).pop();
+            if (base) {
+                mentionedFiles.add(base.toLowerCase());
+            }
+        }
+        if (mentionedFiles.size === 0) {
+            return [];
+        }
+        const records = await this.factStore.findByType('parsed_condition', { limit: CONDITION_FACT_SCAN_LIMIT });
+        return this.toConditionFacts(
+            records.filter(r => mentionedFiles.has((r.filePath.split(/[\\/]/).pop() ?? '').toLowerCase()))
+        );
+    }
+
+    private async lookupConditionFacts(symbols: string[]): Promise<ConditionFact[]> {
+        if (!this.factStore || symbols.length === 0) {
+            return [];
+        }
+        return this.toConditionFacts(await this.factStore.findBySymbols(symbols));
+    }
+
+    private toConditionFacts(records: FactRecord[]): ConditionFact[] {
+        const out: ConditionFact[] = [];
+        for (const record of records) {
+            if (record.factType !== 'parsed_condition') {
+                continue;
+            }
+            const value = record.value as ParsedConditionValue | undefined;
+            if (!value || !value.ast || !value.kind) {
+                continue;
+            }
+            out.push({
+                // May legitimately be empty: a file the unit extractor could not decompose into
+                // named functions still produces real conditions worth checking.
+                symbol: record.symbol ?? '',
+                file: record.filePath,
+                line: record.startLine,
+                kind: value.kind,
+                ast: value.ast,
+                raw: value.raw,
+                ...(value.consequence === undefined ? {} : { consequence: value.consequence })
+            });
+        }
+        return out;
+    }
+
     private async getPresentTechnologies(): Promise<Set<string>> {
         if (!this.presentTechnologies) {
             this.presentTechnologies = await resolvePresentTechnologies(this.textIndex);
         }
         return this.presentTechnologies;
+    }
+
+    /**
+     * Loads `CallGraphBuilderV2`'s persisted graph for gate check 6c2 (ledger #12's unnamed
+     * relation-claim check). Fails soft to `null` -- same discipline as
+     * `fetchSupplementalNumericFacts` -- so a missing or unreadable graph (never built yet, or
+     * a language the pipeline builds zero call-graph functions for) degrades to "check 6c2 has
+     * nothing to verify against and skips every claim," never to a broken answer.
+     */
+    private async getCallGraph(): Promise<FunctionCallGraph | null> {
+        if (this.cachedCallGraph === undefined) {
+            try {
+                const repoguideDir = this.context.repoguideDataDir ?? this.context.workspaceRoot;
+                const builder = new CallGraphBuilderV2(undefined, repoguideDir);
+                this.cachedCallGraph = await builder.load(this.context.workspaceRoot);
+            } catch (e) {
+                this.context.logger.appendLine(`[Warn] Call graph load failed: ${e}`);
+                this.cachedCallGraph = null;
+            }
+        }
+        return this.cachedCallGraph;
     }
 
     /**
@@ -878,7 +1089,7 @@ export class QueryDispatcher implements ChatPipeline {
         }
 
         const gateStartedAt = performance.now();
-        const gateResult = this.answerGate.verify(answer, packet, policyFromVerificationPlan(executionPlan.verificationPlan), this.context.workspaceRoot, this.graphStore, await this.getPresentTechnologies(), await this.fetchSupplementalNumericFacts(answer));
+        const gateResult = this.answerGate.verify(answer, packet, policyFromVerificationPlan(executionPlan.verificationPlan), this.context.workspaceRoot, this.graphStore, await this.getPresentTechnologies(), await this.fetchSupplementalNumericFacts(answer), await this.getCallGraph(), await this.fetchConditionFacts(answer, packet.query, packet));
         await this.flagRetrievalGapAbstention(question, packet, gateResult);
         this.flagOmittedTraceFiles(question, packet, gateResult);
         if (telemetry) {
@@ -1042,7 +1253,17 @@ export class QueryDispatcher implements ChatPipeline {
             });
             await onConfidence(confidenceFromGate(
                 outcome.unionPacket,
-                { outcome: correctedForBadge.outcome, unsupported_claims: (outcome.finalGate ?? passed[0].gate).unsupported_claims },
+                {
+                    outcome: correctedForBadge.outcome,
+                    unsupported_claims: (outcome.finalGate ?? passed[0].gate).unsupported_claims,
+                    // Same raw gate object unsupported_claims already comes from -- NOT
+                    // decomposition-corrected, matching that field's own existing behavior.
+                    // Omitting this (as the object literal did before the confidence-badge
+                    // redesign) would silently zero out every applicable check on every
+                    // decomposed answer, capping the badge at medium regardless of how much
+                    // actually verified cleanly.
+                    checks: (outcome.finalGate ?? passed[0].gate).checks
+                },
                 `Decomposed into ${total} parts (${passed.length} verified).`
             ));
         }
@@ -1059,8 +1280,10 @@ export class QueryDispatcher implements ChatPipeline {
         startLine: number,
         endLine: number,
         language: string,
-        question?: string
+        question: string | undefined,
+        telemetry: EvidenceQueryTelemetrySnapshot
     ): Promise<{ packet: EvidencePacket; executionPlan: ExecutionPlan }> {
+        const planningStartedAt = performance.now();
         const executionPlan = await this.executionPlanner.plan({
             requestId: buildQueryRequestId(),
             query: question ?? '',
@@ -1072,21 +1295,29 @@ export class QueryDispatcher implements ChatPipeline {
             conversationContext: this.conversationContextForPlanning(),
             constraints: { allowLLMPlanning: false }
         }, getProfile().inferenceModel);
+        telemetry.timings.planningMs = performance.now() - planningStartedAt;
+        telemetry.executionPlan = executionPlan;
 
         let retrievalResult: RetrievalOrchestrationResult | undefined;
         if (this.retrievalOrchestrator) {
+            const retrievalStartedAt = performance.now();
             try {
                 retrievalResult = await this.retrievalOrchestrator.execute(executionPlan);
+                telemetry.retrievalResult = retrievalResult;
             } catch (error) {
                 this.context.logger.appendLine(`[RetrievalOrchestrator] explain_selection error: ${error instanceof Error ? error.message : String(error)}`);
             }
+            telemetry.timings.retrievalMs = performance.now() - retrievalStartedAt;
         }
 
+        const packetStartedAt = performance.now();
         const packet = await this.packetBuilder.buildExplainSelectionPacket(
             { file: filePath, startLine, endLine, text: selectedText, language },
             executionPlan.evidencePlan,
             retrievalResult
         );
+        telemetry.timings.packetMs = performance.now() - packetStartedAt;
+        telemetry.packet = packet;
         return { packet, executionPlan };
     }
 
@@ -1099,12 +1330,31 @@ export class QueryDispatcher implements ChatPipeline {
         abortSignal?: AbortSignal,
         question?: string
     ): AsyncGenerator<string> {
-        const { packet, executionPlan } = await this.planAndRetrieveExplainSelection(filePath, selectedText, startLine, endLine, language, question);
-        const inferenceModel = getProfile().inferenceModel;
         const effectiveQuestion = question ?? `Explain selected code in ${filePath}`;
+        // TELEMETRY (ledger #26). query() reports its evidence pipeline through telemetrySink at
+        // all three of its exits; this path never did, so every selection-path question was
+        // flagged "Evidence telemetry was not produced" by validateEvidenceContracts -- a recording
+        // gap, not a retrieval failure. Same snapshot shape, filled stage by stage, emitted once
+        // after gating (the point query() emits at) so it exists on both block and pass.
+        const telemetryStartedAt = performance.now();
+        const telemetry: EvidenceQueryTelemetrySnapshot = {
+            mode: 'evidence',
+            question: effectiveQuestion,
+            timings: {}
+        };
+        const { packet, executionPlan } = await this.planAndRetrieveExplainSelection(filePath, selectedText, startLine, endLine, language, question, telemetry);
+        const inferenceModel = getProfile().inferenceModel;
 
+        const synthesisStartedAt = performance.now();
         const draft = await this.synthesizer.synthesizeExplainSelection(packet, inferenceModel, this.history.getMessages(), abortSignal);
-        const gateResult = this.answerGate.verify(draft, packet, policyFromVerificationPlan(executionPlan.verificationPlan), this.context.workspaceRoot, this.graphStore, await this.getPresentTechnologies(), await this.fetchSupplementalNumericFacts(draft));
+        telemetry.timings.synthesisMs = performance.now() - synthesisStartedAt;
+        telemetry.synthesizedAnswer = draft;
+        const gateStartedAt = performance.now();
+        const gateResult = this.answerGate.verify(draft, packet, policyFromVerificationPlan(executionPlan.verificationPlan), this.context.workspaceRoot, this.graphStore, await this.getPresentTechnologies(), await this.fetchSupplementalNumericFacts(draft), await this.getCallGraph(), await this.fetchConditionFacts(draft, packet.query, packet));
+        telemetry.timings.answerGateMs = performance.now() - gateStartedAt;
+        telemetry.answerGate = gateResult;
+        telemetry.timings.totalMs = performance.now() - telemetryStartedAt;
+        this.telemetrySink?.(telemetry);
 
         // Same trust-visibility contract as the chat path (emitFinalAnswer): the
         // gateStatus token is emitted on BOTH outcomes, before any answer text, so
@@ -1209,7 +1459,7 @@ export class QueryDispatcher implements ChatPipeline {
             answer += chunk;
         }
 
-        const gateResult = this.answerGate.verify(answer, packet, policyFromVerificationPlan(executionPlan.verificationPlan), this.context.workspaceRoot, this.graphStore, await this.getPresentTechnologies(), await this.fetchSupplementalNumericFacts(answer));
+        const gateResult = this.answerGate.verify(answer, packet, policyFromVerificationPlan(executionPlan.verificationPlan), this.context.workspaceRoot, this.graphStore, await this.getPresentTechnologies(), await this.fetchSupplementalNumericFacts(answer), await this.getCallGraph(), await this.fetchConditionFacts(answer, packet.query, packet));
 
         // Same trust-visibility contract as every other gate-bearing surface (chat, decomposed
         // merge, explainSelection): a gateStatus token so the UI can render real verification
