@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "1.0",
+  "name": "benchmark ws (dev)",
+  "notes": "websockets/ws @ b54ca101d1c6927b318f8748523e54c998cdd63e. Generated mechanically from ground_truth_ws.json; expectedAnswer is the required-fact list.",
+  "questions": [
+    {
+      "id": "ws_num_1",
+      "type": "explanation",
+      "question": "What is the default maximum message size that a ws WebSocket client or server accepts?",
+      "expectedAnswer": "maxPayload defaults to 100 * 1024 * 1024 = 104857600 bytes (100 MiB) for the client (lib/websocket.js:688); and for WebSocketServer (lib/websocket-server.js:74)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_num_2",
+      "type": "explanation",
+      "question": "After calling close(), how long does ws wait for the closing handshake before it destroys the underlying socket by default?",
+      "expectedAnswer": "CLOSE_TIMEOUT is 30000 ms (30 seconds) (lib/constants.js:10); it is the default closeTimeout, used by setCloseTimer to destroy the socket (lib/websocket.js:684,1328-1333)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_num_3",
+      "type": "explanation",
+      "question": "How often does ws send heartbeat pings by default to detect dead connections?",
+      "expectedAnswer": "it does not: the library has no automatic ping interval (no timer in lib/ sends pings); applications must call ping() themselves (lib/websocket.js:380); what it does by default is answer received pings automatically (autoPong) (lib/websocket.js:683,1270)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_num_4",
+      "type": "explanation",
+      "question": "How many zlib compression operations can permessage-deflate run concurrently by default, and what enforces that limit?",
+      "expectedAnswer": "concurrencyLimit defaults to 10 (lib/permessage-deflate.js:66-69); it is enforced by a shared Limiter job queue that stops starting jobs when pending equals concurrency (lib/permessage-deflate.js:70; lib/limiter.js:44)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_br_1",
+      "type": "explanation",
+      "question": "What happens if a client sends the WebSocket upgrade request with POST instead of GET?",
+      "expectedAnswer": "handleUpgrade rejects it with HTTP 405 and the message 'Invalid HTTP method' (lib/websocket-server.js:251-255)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_br_2",
+      "type": "explanation",
+      "question": "What happens when an incoming message is larger than maxPayload?",
+      "expectedAnswer": "the Receiver raises a RangeError 'Max payload size exceeded' with close code 1009 (lib/receiver.js:441-447); the check only applies when maxPayload > 0 (lib/receiver.js:441)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_br_3",
+      "type": "explanation",
+      "question": "What happens if I call ws.send() after the connection has already closed?",
+      "expectedAnswer": "it does not throw: when readyState is not OPEN it calls sendAfterClose (lib/websocket.js:480-482); sendAfterClose adds the data length to the buffered amount and, if a callback was given, calls it with an Error 'WebSocket is not open: readyState N (STATE)' (lib/websocket.js:1157-1178); it only throws when the socket is still CONNECTING (lib/websocket.js:469-471)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_br_4",
+      "type": "explanation",
+      "question": "If autoPong is set to false, what happens when the WebSocket receives a ping?",
+      "expectedAnswer": "no pong is sent automatically (pong is only sent when _autoPong is true) (lib/websocket.js:1270); the 'ping' event is still emitted (lib/websocket.js:1271)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_cg_1",
+      "type": "flow",
+      "question": "What calls setCloseTimer in ws?",
+      "expectedAnswer": "WebSocket.close() (lib/websocket.js:352); senderOnError, when the socket was OPEN (lib/websocket.js:1306)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_cg_2",
+      "type": "flow",
+      "question": "After WebSocketServer.handleUpgrade has validated the request headers, what does it call to finish the upgrade?",
+      "expectedAnswer": "it calls shouldHandle(req) and aborts with 400 if that fails (lib/websocket-server.js:277-278); if a verifyClient option is set it calls verifyClient (sync or async form) (lib/websocket-server.js:326-353); then completeUpgrade(extensions, key, protocols, req, socket, head, cb) (lib/websocket-server.js:356)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_cg_3",
+      "type": "flow",
+      "question": "What does WebSocket.send call to actually transmit the data?",
+      "expectedAnswer": "this._sender.send(data || EMPTY_BUFFER, opts, cb) when the socket is OPEN (lib/websocket.js:497); sendAfterClose when it is not OPEN (lib/websocket.js:481)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_loc_1",
+      "type": "location",
+      "question": "Where does ws define which close status codes are valid?",
+      "expectedAnswer": "isValidStatusCode in lib/validation.js (1000-1014 except 1004, 1005, 1006, and 3000-4999) (lib/validation.js:37-46)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_loc_2",
+      "type": "location",
+      "question": "Where is the GUID used to compute Sec-WebSocket-Accept defined, and where is it used?",
+      "expectedAnswer": "GUID is defined in lib/constants.js (lib/constants.js:12); the server uses it in completeUpgrade to compute the accept hash (lib/websocket-server.js:388); the client uses it to check the server's accept header (lib/websocket.js:976)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_loc_3",
+      "type": "location",
+      "question": "Where does ws implement automatic reconnection when a client connection drops?",
+      "expectedAnswer": "it does not: there is no reconnection logic in lib/; a closed WebSocket stays CLOSED and a new WebSocket must be created (lib/websocket.js:279)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_flow_1",
+      "type": "flow",
+      "question": "Trace what happens when close() is called on an open WebSocket, up to the point where the socket is torn down.",
+      "expectedAnswer": "close() calls this._sender.close(code, data, mask, cb) to send the close frame (lib/websocket.js:334); it sets readyState to CLOSING and calls setCloseTimer (lib/websocket.js:351-352); once the close frame is sent and one has been received (or the receiver errored) it calls socket.end() (lib/websocket.js:340-348); setCloseTimer destroys the socket after closeTimeout if it is still open (lib/websocket.js:1328-1333)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_flow_2",
+      "type": "flow",
+      "question": "How does ws decide whether to compress an outgoing message?",
+      "expectedAnswer": "WebSocket.send sets compress: true by default, but forces it false when permessage-deflate was not negotiated (lib/websocket.js:488,493-495); Sender.send uses options.compress; only when the no_context_takeover parameter applies does it require byteLength >= threshold (lib/sender.js:357,374-387); the threshold defaults to 1024 bytes (lib/permessage-deflate.js:56-57)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_hyp_1",
+      "type": "explanation",
+      "question": "What happens if I call ws.close(1005, 'bye')?",
+      "expectedAnswer": "1005 is not a valid status code (isValidStatusCode excludes 1004, 1005, 1006) (lib/validation.js:37-46); Sender.close throws TypeError 'First argument must be a valid error code number' (lib/sender.js:192-193)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ws_hyp_2",
+      "type": "explanation",
+      "question": "If I set followRedirects: true and maxRedirects: 2, and the server redirects three times, what happens?",
+      "expectedAnswer": "each redirect increments websocket._redirects; when it exceeds maxRedirects the handshake is aborted with 'Maximum redirects exceeded' (lib/websocket.js:930-931); so the third redirect aborts the connection attempt (lib/websocket.js:930)",
+      "requiresLocations": false
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "1.0",
+  "name": "benchmark agenda (sealed)",
+  "notes": "agenda/agenda @ c5e89738b243326ceb8a27f8901b5dcc81390bda. Generated mechanically from ground_truth_agenda.json; expectedAnswer is the required-fact list.",
+  "questions": [
+    {
+      "id": "ag_num_1",
+      "type": "explanation",
+      "question": "How often does Agenda poll for new jobs by default?",
+      "expectedAnswer": "processEvery defaults to 5000 ms (5 seconds) (packages/agenda/src/index.ts:29); the job processor runs process() on a setInterval of processEvery (packages/agenda/src/JobProcessor.ts:116)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_num_2",
+      "type": "explanation",
+      "question": "What is the default lock lifetime for a job?",
+      "expectedAnswer": "defaultLockLifetime is 10 * 60 * 1000 ms (10 minutes) (packages/agenda/src/index.ts:34); define() uses it when the job definition gives no lockLifetime (packages/agenda/src/index.ts:778)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_num_3",
+      "type": "explanation",
+      "question": "What are the default per-job concurrency and the default global max concurrency in Agenda?",
+      "expectedAnswer": "defaultConcurrency is 5 (packages/agenda/src/index.ts:30); maxConcurrency is 20 (packages/agenda/src/index.ts:31)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_num_4",
+      "type": "explanation",
+      "question": "By default, how many times does Agenda automatically retry a job that fails?",
+      "expectedAnswer": "zero: with no backoff configured, handleRetry returns without retrying (packages/agenda/src/Job.ts:532-535); backoff is only set when the job definition provides one (no default strategy) (packages/agenda/src/index.ts:779)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_br_1",
+      "type": "explanation",
+      "question": "What happens if processEvery is given a string that is not a readable interval, like 'often'?",
+      "expectedAnswer": "calculateProcessEvery falls back to 5000 when humanInterval returns a falsy value (packages/agenda/src/utils/processEvery.ts:5)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_br_2",
+      "type": "explanation",
+      "question": "What priority does a job get if its definition uses an unknown priority name such as 'urgent'?",
+      "expectedAnswer": "parsePriority returns priorityMap.normal, which is 0 (packages/agenda/src/utils/priority.ts:19-23)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_br_3",
+      "type": "explanation",
+      "question": "What happens when a job's backoff strategy returns null after a failure?",
+      "expectedAnswer": "retries are treated as exhausted: no new run is scheduled (packages/agenda/src/Job.ts:546-566); Agenda emits 'retry exhausted' and 'retry exhausted:<name>' (packages/agenda/src/Job.ts:563-564)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_br_4",
+      "type": "explanation",
+      "question": "When does the job processor refuse to lock another job?",
+      "expectedAnswer": "when a global lock limit is set (> 0) and lockedJobs.length >= that limit (packages/agenda/src/JobProcessor.ts:344-345); when the job definition has a lockLimit (> 0) and that job name's locked count >= lockLimit (packages/agenda/src/JobProcessor.ts:350-351)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_cg_1",
+      "type": "flow",
+      "question": "What calls Job.handleRetry?",
+      "expectedAnswer": "Job.run, in its catch block after fail() and the fail events (packages/agenda/src/Job.ts:750)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_cg_2",
+      "type": "flow",
+      "question": "What does Agenda.now() call to create and run a job immediately?",
+      "expectedAnswer": "this.create(name, data) (packages/agenda/src/index.ts:1023); job.schedule(new Date()) (packages/agenda/src/index.ts:1025); await job.save() (packages/agenda/src/index.ts:1026)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_cg_3",
+      "type": "flow",
+      "question": "Which JobProcessor method calls shouldLock?",
+      "expectedAnswer": "jobQueueFilling (before locking, and again inside its loop) (packages/agenda/src/JobProcessor.ts:411,436)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_loc_1",
+      "type": "location",
+      "question": "Where are the named job priorities like 'high' and 'lowest' mapped to numbers?",
+      "expectedAnswer": "priorityMap in packages/agenda/src/utils/priority.ts (lowest -20, low -10, normal 0, high 10, highest 20) (packages/agenda/src/utils/priority.ts:3-9)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_loc_2",
+      "type": "location",
+      "question": "Where are the preset backoff strategies such as 'standard' defined, and what does 'standard' use?",
+      "expectedAnswer": "backoffStrategies in packages/agenda/src/utils/backoff.ts (packages/agenda/src/utils/backoff.ts:208-240); standard = exponential({ delay: 1000, factor: 2, maxRetries: 5, jitter: 0.1 }) (packages/agenda/src/utils/backoff.ts:238-239)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_loc_3",
+      "type": "location",
+      "question": "Where does Agenda move jobs that have exhausted their retries into a dead-letter queue?",
+      "expectedAnswer": "it does not: there is no dead-letter queue; on exhaustion it only emits 'retry exhausted' events and logs (packages/agenda/src/Job.ts:546-566)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_flow_1",
+      "type": "flow",
+      "question": "Trace what happens when a job's processor function throws, from Job.run until a retry is scheduled.",
+      "expectedAnswer": "Job.run catches the error and calls fail(), which increments failCount and records failReason and failedAt (packages/agenda/src/Job.ts:334-338); it emits 'fail' and 'fail:<name>' then calls handleRetry (packages/agenda/src/Job.ts:750); handleRetry, if a backoff is defined, calls it with attempt = failCount; a number sets nextRunAt = now + delay (packages/agenda/src/Job.ts:538,544,569-570); finally the job is unlocked (lockedAt cleared) and its state saved (packages/agenda/src/Job.ts:753-755)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_flow_2",
+      "type": "flow",
+      "question": "How does the job processor pick the next job to run while respecting concurrency limits?",
+      "expectedAnswer": "jobProcessing asks the queue for returnNextConcurrencyFreeJob (packages/agenda/src/JobProcessor.ts:490); the queue skips jobs whose definition concurrency is reached (status.running < def.concurrency) (packages/agenda/src/JobProcessingQueue.ts:96-117); expired jobs are not run (packages/agenda/src/JobProcessor.ts:499); runOrRetry runs it only if the job's concurrency and the global maxConcurrency allow (packages/agenda/src/JobProcessor.ts:607-609)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_hyp_1",
+      "type": "explanation",
+      "question": "What if I create Agenda with maxConcurrency: 0?",
+      "expectedAnswer": "0 is falsy and the constructor uses config.maxConcurrency || default, so it falls back to 20 (packages/agenda/src/index.ts:288)",
+      "requiresLocations": false
+    },
+    {
+      "id": "ag_hyp_2",
+      "type": "explanation",
+      "question": "With backoff: exponential({ delay: 1000, factor: 2, maxRetries: 3 }), what delay is used before the third retry, and what happens after the fourth failure?",
+      "expectedAnswer": "delay = 1000 * 2^(attempt - 1); attempt 3 gives 4000 ms (packages/agenda/src/utils/backoff.ts:144); attempt 4 > maxRetries 3 returns null, so no further retry (retries exhausted) (packages/agenda/src/utils/backoff.ts:141-142)",
+      "requiresLocations": false
+    }
+  ]
+}

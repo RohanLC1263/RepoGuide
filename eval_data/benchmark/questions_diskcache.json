@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "1.0",
+  "name": "benchmark diskcache (dev)",
+  "notes": "grantjenks/python-diskcache @ ebfa37cd99d7ef716ec452ad8af4b4276a8e2233. Generated mechanically from ground_truth_diskcache.json; expectedAnswer is the required-fact list.",
+  "questions": [
+    {
+      "id": "dc_num_1",
+      "type": "explanation",
+      "question": "What is the default size limit of a diskcache Cache?",
+      "expectedAnswer": "size_limit defaults to 2**30 bytes (1 GB) in DEFAULT_SETTINGS (diskcache/core.py:52)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_num_2",
+      "type": "explanation",
+      "question": "When the cache is over its size limit, how many items will a single write evict at most by default?",
+      "expectedAnswer": "cull_limit defaults to 10 (diskcache/core.py:53); _cull evicts at most cull_limit items per call (expired first, then by eviction policy) (diskcache/core.py:877-926)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_num_3",
+      "type": "explanation",
+      "question": "What shard count and SQLite database timeout does the Django cache backend use if they are not configured?",
+      "expectedAnswer": "SHARDS defaults to 8 (diskcache/djangocache.py:28); DATABASE_TIMEOUT defaults to 0.010 seconds (diskcache/djangocache.py:29)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_num_4",
+      "type": "explanation",
+      "question": "How large does a bytes value have to be before diskcache stores it in a separate file instead of inside SQLite?",
+      "expectedAnswer": "disk_min_file_size defaults to 2**15 bytes (32 KB) (diskcache/core.py:59); Disk.store keeps bytes in SQLite when len(value) < min_file_size, otherwise writes a file (diskcache/core.py:202-207)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_br_1",
+      "type": "explanation",
+      "question": "What does Cache.add do if the key is already in the cache but its entry has expired?",
+      "expectedAnswer": "add returns False only if the existing entry has no expiry or has not yet expired (diskcache/core.py:1005-1007); for an expired entry it overwrites it (cleans up the old file, updates the row) and returns True (diskcache/core.py:1009-1015)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_br_2",
+      "type": "explanation",
+      "question": "If Django is not installed, is DjangoCache still available when I import diskcache?",
+      "expectedAnswer": "no: the package wraps the DjangoCache import in try/except Exception and silently skips it, so DjangoCache is not exported (diskcache/__init__.py:55-61); DjangoCache is only appended to __all__ when the import succeeds (diskcache/__init__.py:58)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_br_3",
+      "type": "explanation",
+      "question": "If FanoutCache.set hits a SQLite database timeout and retry is left False, what happens?",
+      "expectedAnswer": "FanoutCache.set catches Timeout and returns False (fails silently) (diskcache/fanout.py:123-126)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_br_4",
+      "type": "explanation",
+      "question": "When Cache.get finds an entry whose expiry time has passed, does it delete that entry from the cache?",
+      "expectedAnswer": "no: get only filters out expired rows in its SELECT and returns the default; it does not delete them (diskcache/core.py:1154); the code says Cache.get does not evict expired keys to avoid writes during lookups (eviction happens via culling/expire) (diskcache/core.py:784)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_cg_1",
+      "type": "flow",
+      "question": "Which Cache methods call _cull?",
+      "expectedAnswer": "set (diskcache/core.py:810); add (diskcache/core.py:1014); incr (both the missing-key and expired-key paths) (diskcache/core.py:1062); push (diskcache/core.py:1483)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_cg_2",
+      "type": "flow",
+      "question": "What does Cache.decr call to do its work?",
+      "expectedAnswer": "it returns self.incr(key, -delta, default, retry) (diskcache/core.py:1121)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_cg_3",
+      "type": "flow",
+      "question": "What does the wrapper created by Cache.memoize call to look up and store results?",
+      "expectedAnswer": "it builds the key with __cache_key__, which calls args_to_key (diskcache/core.py:1883); it calls self.get(key, default=ENOVAL, retry=True) (diskcache/core.py:1872); on a miss it calls the function and then self.set(key, result, expire, tag=tag, retry=True) (only when expire is None or > 0) (diskcache/core.py:1876-1877)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_loc_1",
+      "type": "location",
+      "question": "Where are the eviction policies such as least-recently-used defined?",
+      "expectedAnswer": "the EVICTION_POLICY dict in diskcache/core.py (none, least-recently-stored, least-recently-used, least-frequently-used) (diskcache/core.py:70-100)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_loc_2",
+      "type": "location",
+      "question": "Where is the throttle decorator implemented?",
+      "expectedAnswer": "diskcache/recipes.py, function throttle (diskcache/recipes.py:254)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_loc_3",
+      "type": "location",
+      "question": "Where does diskcache enforce a maximum number of entries for a Cache?",
+      "expectedAnswer": "it does not: Cache has no entry-count limit; the limit is size in bytes (size_limit) checked against volume() (diskcache/core.py:52,912,2330-2338)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_flow_1",
+      "type": "flow",
+      "question": "Walk me through what Cache.set does when the key already exists, from the call down to the database update and any eviction.",
+      "expectedAnswer": "Disk.put builds the database key and Disk.store serializes the value (diskcache/core.py:770-772); inside a transaction it SELECTs the existing row by key/raw (diskcache/core.py:797-801); for an existing row it cleans up the old filename and calls _row_update (diskcache/core.py:803-806); then calls _cull before returning True (diskcache/core.py:810-811)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_flow_2",
+      "type": "flow",
+      "question": "How does Cache.cull() decide what and how much to remove?",
+      "expectedAnswer": "it first removes expired items via expire(now) (diskcache/core.py:2123); if the eviction policy has no cull query (policy 'none') it returns 0 (diskcache/core.py:2129-2130); otherwise it loops while volume() > size_limit, deleting batches of 10 rows chosen by the policy (diskcache/core.py:2135-2147)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_hyp_1",
+      "type": "explanation",
+      "question": "If I create FanoutCache(shards=4) and leave size_limit at its default, what size limit does each shard get?",
+      "expectedAnswer": "size_limit (default 2**30) is divided by the shard count: 2**30 / 4 = 268435456 bytes (256 MB) per shard (diskcache/fanout.py:37-38,48)",
+      "requiresLocations": false
+    },
+    {
+      "id": "dc_hyp_2",
+      "type": "explanation",
+      "question": "If a persistent Deque has maxlen=3 and already holds 3 items, what happens when I append a fourth?",
+      "expectedAnswer": "append pushes the new item, then because len > maxlen it pops from the left (the oldest item is dropped) (diskcache/persistent.py:341-344)",
+      "requiresLocations": false
+    }
+  ]
+}

@@ -1,0 +1,331 @@
+{
+  "schemaVersion": "1.0",
+  "name": "RepoGuide frozen benchmark 2026-10-25",
+  "created": "2026-10-25",
+  "model": "qwen2.5-coder:7b",
+  "rubric": {
+    "CORRECT": "all required facts present and no contradicting claim",
+    "PARTLY": "some but not all required facts, or the right conclusion with a wrong mechanism",
+    "WRONG": "misses the key fact or states a contradicting one",
+    "ABSTAINED": "the product declined (withheld, or the draft says the evidence does not determine the answer)"
+  },
+  "claimTypeQuota": {
+    "numeric_default": 4,
+    "branch_condition": 4,
+    "call_graph": 3,
+    "definition_location": 3,
+    "control_flow": 2,
+    "hypothetical": 2
+  },
+  "repos": [
+    {
+      "key": "diskcache",
+      "label": "A",
+      "role": "dev",
+      "repo": "https://github.com/grantjenks/python-diskcache",
+      "sha": "ebfa37cd99d7ef716ec452ad8af4b4276a8e2233",
+      "cloneDir": "python-diskcache",
+      "language": "python",
+      "questionsFile": "eval_data/benchmark/questions_diskcache.json",
+      "groundTruthFile": "eval_data/benchmark/ground_truth_diskcache.json",
+      "questions": [
+        {
+          "id": "dc_num_1",
+          "claimType": "numeric_default",
+          "negative": false
+        },
+        {
+          "id": "dc_num_2",
+          "claimType": "numeric_default",
+          "negative": false
+        },
+        {
+          "id": "dc_num_3",
+          "claimType": "numeric_default",
+          "negative": false
+        },
+        {
+          "id": "dc_num_4",
+          "claimType": "numeric_default",
+          "negative": false
+        },
+        {
+          "id": "dc_br_1",
+          "claimType": "branch_condition",
+          "negative": false
+        },
+        {
+          "id": "dc_br_2",
+          "claimType": "branch_condition",
+          "negative": false
+        },
+        {
+          "id": "dc_br_3",
+          "claimType": "branch_condition",
+          "negative": false
+        },
+        {
+          "id": "dc_br_4",
+          "claimType": "branch_condition",
+          "negative": true
+        },
+        {
+          "id": "dc_cg_1",
+          "claimType": "call_graph",
+          "negative": false
+        },
+        {
+          "id": "dc_cg_2",
+          "claimType": "call_graph",
+          "negative": false
+        },
+        {
+          "id": "dc_cg_3",
+          "claimType": "call_graph",
+          "negative": false
+        },
+        {
+          "id": "dc_loc_1",
+          "claimType": "definition_location",
+          "negative": false
+        },
+        {
+          "id": "dc_loc_2",
+          "claimType": "definition_location",
+          "negative": false
+        },
+        {
+          "id": "dc_loc_3",
+          "claimType": "definition_location",
+          "negative": true
+        },
+        {
+          "id": "dc_flow_1",
+          "claimType": "control_flow",
+          "negative": false
+        },
+        {
+          "id": "dc_flow_2",
+          "claimType": "control_flow",
+          "negative": false
+        },
+        {
+          "id": "dc_hyp_1",
+          "claimType": "hypothetical",
+          "negative": false
+        },
+        {
+          "id": "dc_hyp_2",
+          "claimType": "hypothetical",
+          "negative": false
+        }
+      ]
+    },
+    {
+      "key": "ws",
+      "label": "B",
+      "role": "dev",
+      "repo": "https://github.com/websockets/ws",
+      "sha": "b54ca101d1c6927b318f8748523e54c998cdd63e",
+      "cloneDir": "ws",
+      "language": "javascript",
+      "questionsFile": "eval_data/benchmark/questions_ws.json",
+      "groundTruthFile": "eval_data/benchmark/ground_truth_ws.json",
+      "questions": [
+        {
+          "id": "ws_num_1",
+          "claimType": "numeric_default",
+          "negative": false
+        },
+        {
+          "id": "ws_num_2",
+          "claimType": "numeric_default",
+          "negative": false
+        },
+        {
+          "id": "ws_num_3",
+          "claimType": "numeric_default",
+          "negative": true
+        },
+        {
+          "id": "ws_num_4",
+          "claimType": "numeric_default",
+          "negative": false
+        },
+        {
+          "id": "ws_br_1",
+          "claimType": "branch_condition",
+          "negative": false
+        },
+        {
+          "id": "ws_br_2",
+          "claimType": "branch_condition",
+          "negative": false
+        },
+        {
+          "id": "ws_br_3",
+          "claimType": "branch_condition",
+          "negative": false
+        },
+        {
+          "id": "ws_br_4",
+          "claimType": "branch_condition",
+          "negative": false
+        },
+        {
+          "id": "ws_cg_1",
+          "claimType": "call_graph",
+          "negative": false
+        },
+        {
+          "id": "ws_cg_2",
+          "claimType": "call_graph",
+          "negative": false
+        },
+        {
+          "id": "ws_cg_3",
+          "claimType": "call_graph",
+          "negative": false
+        },
+        {
+          "id": "ws_loc_1",
+          "claimType": "definition_location",
+          "negative": false
+        },
+        {
+          "id": "ws_loc_2",
+          "claimType": "definition_location",
+          "negative": false
+        },
+        {
+          "id": "ws_loc_3",
+          "claimType": "definition_location",
+          "negative": true
+        },
+        {
+          "id": "ws_flow_1",
+          "claimType": "control_flow",
+          "negative": false
+        },
+        {
+          "id": "ws_flow_2",
+          "claimType": "control_flow",
+          "negative": false
+        },
+        {
+          "id": "ws_hyp_1",
+          "claimType": "hypothetical",
+          "negative": false
+        },
+        {
+          "id": "ws_hyp_2",
+          "claimType": "hypothetical",
+          "negative": false
+        }
+      ]
+    },
+    {
+      "key": "agenda",
+      "label": "C",
+      "role": "sealed",
+      "repo": "https://github.com/agenda/agenda",
+      "sha": "c5e89738b243326ceb8a27f8901b5dcc81390bda",
+      "cloneDir": "agenda",
+      "language": "typescript",
+      "questionsFile": "eval_data/benchmark/questions_agenda.json",
+      "groundTruthFile": "eval_data/benchmark/ground_truth_agenda.json",
+      "questions": [
+        {
+          "id": "ag_num_1",
+          "claimType": "numeric_default",
+          "negative": false
+        },
+        {
+          "id": "ag_num_2",
+          "claimType": "numeric_default",
+          "negative": false
+        },
+        {
+          "id": "ag_num_3",
+          "claimType": "numeric_default",
+          "negative": false
+        },
+        {
+          "id": "ag_num_4",
+          "claimType": "numeric_default",
+          "negative": true
+        },
+        {
+          "id": "ag_br_1",
+          "claimType": "branch_condition",
+          "negative": false
+        },
+        {
+          "id": "ag_br_2",
+          "claimType": "branch_condition",
+          "negative": false
+        },
+        {
+          "id": "ag_br_3",
+          "claimType": "branch_condition",
+          "negative": false
+        },
+        {
+          "id": "ag_br_4",
+          "claimType": "branch_condition",
+          "negative": false
+        },
+        {
+          "id": "ag_cg_1",
+          "claimType": "call_graph",
+          "negative": false
+        },
+        {
+          "id": "ag_cg_2",
+          "claimType": "call_graph",
+          "negative": false
+        },
+        {
+          "id": "ag_cg_3",
+          "claimType": "call_graph",
+          "negative": false
+        },
+        {
+          "id": "ag_loc_1",
+          "claimType": "definition_location",
+          "negative": false
+        },
+        {
+          "id": "ag_loc_2",
+          "claimType": "definition_location",
+          "negative": false
+        },
+        {
+          "id": "ag_loc_3",
+          "claimType": "definition_location",
+          "negative": true
+        },
+        {
+          "id": "ag_flow_1",
+          "claimType": "control_flow",
+          "negative": false
+        },
+        {
+          "id": "ag_flow_2",
+          "claimType": "control_flow",
+          "negative": false
+        },
+        {
+          "id": "ag_hyp_1",
+          "claimType": "hypothetical",
+          "negative": false
+        },
+        {
+          "id": "ag_hyp_2",
+          "claimType": "hypothetical",
+          "negative": false
+        }
+      ]
+    }
+  ]
+}
