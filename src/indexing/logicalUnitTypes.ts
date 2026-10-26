@@ -54,6 +54,11 @@ export interface LogicalUnitMetadata {
     branchKind?: string;
     /** For TS/JS: whether the symbol is exported. */
     isExported?: boolean;
+    /**
+     * For TS/JS: true when this is an anonymous `export default function/class` with no name
+     * node; its symbol is the placeholder `'default'`, not a name read from source.
+     */
+    anonymousDefaultExport?: boolean;
     /** Parameter names for functions/methods. */
     parameters?: string[];
     /** Return type annotation if present. */

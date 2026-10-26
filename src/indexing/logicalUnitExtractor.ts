@@ -18,6 +18,24 @@ const PROMPT_NAME_PATTERN = /(prompt|system|template|instruction|full_prompt|sys
 const CONFIG_PATTERN = /\b(?:os\.getenv|os\.environ\.get|dotenv)\s*\(/;
 const JS_CONFIG_PATTERN = /\b(?:process\.env|dotenv(?:\.config)?\s*\()/;
 const PYTHON_IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+/** Value node types that define a function when assigned, paired, or default-exported. */
+const TS_JS_FUNCTION_VALUE_TYPES = new Set(['function_expression', 'arrow_function', 'generator_function']);
+/** Placeholder symbol for an anonymous `export default function/class` (no name node exists). */
+const ANONYMOUS_DEFAULT_EXPORT_SYMBOL = 'default';
+
+interface TsJsFunctionUnitOptions {
+    symbol?: string;
+    className?: string;
+    forceMethod?: boolean;
+    isExported?: boolean;
+    anonymousDefaultExport?: boolean;
+    /**
+     * Take the unit's source text from wrapperNode even for a non-arrow function, so an
+     * assignment-defined unit's content carries its own name (`X.prototype.y = function`,
+     * `key: function`) and a verbatim quote of that line can be found in evidence.
+     */
+    spanWrapper?: boolean;
+}
 const SOURCE_LANGUAGES_WITH_GENERIC_REGEX = new Set([
     'ruby',
     'go',
@@ -590,6 +608,45 @@ function extractTsJsTreeUnits(
             const declarationExported = exported || isExportedNode(node, content);
             units.push(...extractTsJsArrowFunctionUnits(filePath, content, language, role, declaration, parseStatus, declarationExported));
             units.push(...extractTsJsObjectMethodUnits(filePath, content, language, role, declaration, parseStatus, declarationExported));
+            continue;
+        }
+
+        // Ledger #67: CommonJS/prototype-style definitions (`exports.x = function(){}`,
+        // `X.prototype.y = function(){}`, `module.exports = {...}`) are an
+        // expression_statement wrapping an assignment_expression -- none of the
+        // declaration shapes above -- and used to produce no unit at all.
+        if (declaration.type === 'expression_statement') {
+            units.push(...extractTsJsAssignmentUnits(filePath, content, language, role, node, declaration, parseStatus));
+            continue;
+        }
+
+        // `export default {...}` parses as export_statement > object directly, with no
+        // assignment involved, so the expression_statement branch above never sees it.
+        if (exported && declaration.type === 'object') {
+            units.push(...buildObjectMethodUnits(filePath, content, language, role, declaration, undefined, parseStatus, true));
+            continue;
+        }
+
+        // Anonymous `export default function() {}` / `export default () => {}` /
+        // `export default class {}` parse as function_expression / arrow_function / class,
+        // not the named *_declaration forms. There is no name node to read, so the unit gets
+        // the ANONYMOUS_DEFAULT_EXPORT_SYMBOL placeholder and is flagged in its metadata.
+        if (exported && TS_JS_FUNCTION_VALUE_TYPES.has(declaration.type)) {
+            const name = defaultExportName(declaration, content);
+            units.push(...buildTsJsFunctionAndBranchUnits(filePath, content, language, role, node, declaration, parseStatus, {
+                symbol: name ?? ANONYMOUS_DEFAULT_EXPORT_SYMBOL,
+                isExported: true,
+                anonymousDefaultExport: name === undefined,
+                spanWrapper: true
+            }));
+            continue;
+        }
+
+        if (exported && declaration.type === 'class') {
+            const name = defaultExportName(declaration, content);
+            const symbol = name ?? ANONYMOUS_DEFAULT_EXPORT_SYMBOL;
+            units.push(buildTsJsClassUnit(filePath, content, language, role, node, declaration, parseStatus, true, { symbol, anonymousDefaultExport: name === undefined }));
+            units.push(...extractTsJsClassMethodUnits(filePath, content, language, role, declaration, parseStatus, symbol));
         }
     }
 
@@ -770,9 +827,10 @@ function extractTsJsClassMethodUnits(
     language: string,
     role: LogicalUnitRole,
     classNode: SyntaxNode,
-    parseStatus: LogicalUnitParseStatus
+    parseStatus: LogicalUnitParseStatus,
+    classNameOverride?: string
 ): LogicalUnit[] {
-    const className = extractNodeName(classNode, content);
+    const className = classNameOverride ?? extractNodeName(classNode, content);
     return tsJsClassBodyChildren(classNode)
         .filter(child => child.type === 'method_definition')
         .flatMap(methodNode => buildTsJsFunctionAndBranchUnits(
@@ -826,19 +884,132 @@ function extractTsJsObjectMethodUnits(
             return [];
         }
         const objectName = extractTsJsAssignedNames(declarator, content)[0];
-        return namedChildren(objectNode)
-            .filter(child => child.type === 'method_definition')
-            .flatMap(methodNode => buildTsJsFunctionAndBranchUnits(
-                filePath,
-                content,
-                language,
-                role,
-                methodNode,
-                methodNode,
-                parseStatus,
-                { className: objectName, forceMethod: true, isExported }
-            ));
+        return buildObjectMethodUnits(filePath, content, language, role, objectNode, objectName, parseStatus, isExported);
     });
+}
+
+/**
+ * Method units for an object literal's function-valued members. Shared by every path that
+ * reaches an object literal: `const foo = {...}`, `module.exports = {...}` /
+ * `X.prototype = {...}`, and `export default {...}`. Matches both `foo() {}`
+ * (method_definition) and `foo: function() {}` / `foo: () => {}` (a pair with a
+ * function-valued value) -- the latter was invisible even in the const case before ledger #67.
+ */
+function buildObjectMethodUnits(
+    filePath: string,
+    content: string,
+    language: string,
+    role: LogicalUnitRole,
+    objectNode: SyntaxNode,
+    objectName: string | undefined,
+    parseStatus: LogicalUnitParseStatus,
+    isExported: boolean
+): LogicalUnit[] {
+    return namedChildren(objectNode).flatMap(child => {
+        if (child.type === 'method_definition') {
+            return buildTsJsFunctionAndBranchUnits(filePath, content, language, role, child, child, parseStatus, {
+                className: objectName,
+                forceMethod: true,
+                isExported
+            });
+        }
+        if (child.type !== 'pair') {
+            return [];
+        }
+        const key = child.childForFieldName('key');
+        const value = child.childForFieldName('value');
+        if (!key || !value || !TS_JS_FUNCTION_VALUE_TYPES.has(value.type)) {
+            return [];
+        }
+        return buildTsJsFunctionAndBranchUnits(filePath, content, language, role, child, value, parseStatus, {
+            symbol: tsJsPropertyKeyName(key, content),
+            className: objectName,
+            forceMethod: true,
+            isExported,
+            spanWrapper: true
+        });
+    });
+}
+
+function extractTsJsAssignmentUnits(
+    filePath: string,
+    content: string,
+    language: string,
+    role: LogicalUnitRole,
+    wrapperNode: SyntaxNode,
+    statementNode: SyntaxNode,
+    parseStatus: LogicalUnitParseStatus
+): LogicalUnit[] {
+    const assignment = firstNamedChild(statementNode);
+    if (assignment?.type !== 'assignment_expression') {
+        return [];
+    }
+    const left = assignment.childForFieldName('left');
+    const right = assignment.childForFieldName('right');
+    if (!left || !right || (left.type !== 'member_expression' && left.type !== 'identifier')) {
+        return [];
+    }
+    const target = nameFromAssignmentTarget(left, content);
+    if (TS_JS_FUNCTION_VALUE_TYPES.has(right.type)) {
+        return buildTsJsFunctionAndBranchUnits(filePath, content, language, role, wrapperNode, right, parseStatus, {
+            symbol: target.symbol,
+            className: target.className,
+            // An owned assignment (`X.prototype.y`, `axios.all`) is a method like a real class
+            // method; `exports.x = fn` has no owner and stays a plain function.
+            forceMethod: target.className !== undefined,
+            isExported: target.isModuleExport,
+            spanWrapper: true
+        });
+    }
+    if (right.type === 'object') {
+        const objectName = assignmentOwnerName(content.slice(left.startIndex, left.endIndex));
+        return buildObjectMethodUnits(filePath, content, language, role, right, objectName, parseStatus, target.isModuleExport);
+    }
+    return [];
+}
+
+/**
+ * `RetryOperation.prototype.retry` -> { className: 'RetryOperation', symbol: 'retry' };
+ * `exports.operation` / `module.exports.operation` -> { symbol: 'operation' };
+ * `axios.all` -> { className: 'axios', symbol: 'all' }; `module.exports` itself ->
+ * { symbol: 'module.exports' }; a bare identifier -> { symbol: name }.
+ */
+function nameFromAssignmentTarget(
+    left: SyntaxNode,
+    content: string
+): { symbol: string; className?: string; isModuleExport: boolean } {
+    const targetText = content.slice(left.startIndex, left.endIndex);
+    const isModuleExport = /^(?:module\.)?exports(?:\.|$)/.test(targetText);
+    const objectNode = left.type === 'member_expression' ? left.childForFieldName('object') : null;
+    const propertyNode = left.type === 'member_expression' ? left.childForFieldName('property') : null;
+    if (!objectNode || !propertyNode || targetText === 'module.exports') {
+        return { symbol: targetText, isModuleExport };
+    }
+    return {
+        symbol: content.slice(propertyNode.startIndex, propertyNode.endIndex),
+        className: assignmentOwnerName(content.slice(objectNode.startIndex, objectNode.endIndex)),
+        isModuleExport
+    };
+}
+
+/**
+ * The `name` field only: extractNodeName's identifier-child fallback would read an arrow's
+ * parameter (`export default x => x`) as its name.
+ */
+function defaultExportName(node: SyntaxNode, content: string): string | undefined {
+    const nameNode = node.childForFieldName('name');
+    return nameNode ? content.slice(nameNode.startIndex, nameNode.endIndex) : undefined;
+}
+
+/** Drops a trailing `.prototype` and a leading `exports.`/`module.exports.`; empty means module-level. */
+function assignmentOwnerName(text: string): string | undefined {
+    const owner = text.replace(/\.prototype$/, '').replace(/^(?:module\.)?exports(?:\.|$)/, '');
+    return owner || undefined;
+}
+
+function tsJsPropertyKeyName(key: SyntaxNode, content: string): string {
+    const text = content.slice(key.startIndex, key.endIndex);
+    return key.type === 'string' ? text.replace(/^['"`]|['"`]$/g, '') : text;
 }
 
 function buildTsJsFunctionAndBranchUnits(
@@ -849,7 +1020,7 @@ function buildTsJsFunctionAndBranchUnits(
     wrapperNode: SyntaxNode,
     functionNode: SyntaxNode,
     parseStatus: LogicalUnitParseStatus,
-    options: { symbol?: string; className?: string; forceMethod?: boolean; isExported?: boolean } = {}
+    options: TsJsFunctionUnitOptions = {}
 ): LogicalUnit[] {
     const functionUnit = buildTsJsFunctionUnit(filePath, content, language, role, wrapperNode, functionNode, parseStatus, options);
     return [
@@ -866,10 +1037,10 @@ function buildTsJsFunctionUnit(
     wrapperNode: SyntaxNode,
     functionNode: SyntaxNode,
     parseStatus: LogicalUnitParseStatus,
-    options: { symbol?: string; className?: string; forceMethod?: boolean; isExported?: boolean }
+    options: TsJsFunctionUnitOptions
 ): LogicalUnit {
     const symbol = options.symbol ?? extractNodeName(functionNode, content) ?? 'anonymous';
-    const sourceNode = functionNode.type === 'arrow_function' ? wrapperNode : functionNode;
+    const sourceNode = functionNode.type === 'arrow_function' || options.spanWrapper ? wrapperNode : functionNode;
     return buildUnit({
         type: options.forceMethod || functionNode.type === 'method_definition' ? 'method' : 'function',
         symbol,
@@ -888,7 +1059,8 @@ function buildTsJsFunctionUnit(
             isExported: options.isExported ?? isExportedNode(wrapperNode, content),
             className: options.className,
             parameters: extractTsJsParameters(functionNode, content),
-            returnType: extractTsJsReturnType(functionNode, content)
+            returnType: extractTsJsReturnType(functionNode, content),
+            ...(options.anonymousDefaultExport ? { anonymousDefaultExport: true } : {})
         }
     });
 }
@@ -901,9 +1073,10 @@ function buildTsJsClassUnit(
     wrapperNode: SyntaxNode,
     classNode: SyntaxNode,
     parseStatus: LogicalUnitParseStatus,
-    isExported: boolean
+    isExported: boolean,
+    options: { symbol?: string; anonymousDefaultExport?: boolean } = {}
 ): LogicalUnit {
-    const symbol = extractNodeName(classNode, content) ?? 'AnonymousClass';
+    const symbol = options.symbol ?? extractNodeName(classNode, content) ?? 'AnonymousClass';
     const sourceNode = wrapperNode.type === 'export_statement' ? wrapperNode : classNode;
     return buildUnit({
         type: 'class',
@@ -918,7 +1091,8 @@ function buildTsJsClassUnit(
         extractionMethod: 'tree_sitter',
         metadata: {
             confidence: 'high',
-            isExported
+            isExported,
+            ...(options.anonymousDefaultExport ? { anonymousDefaultExport: true } : {})
         }
     });
 }

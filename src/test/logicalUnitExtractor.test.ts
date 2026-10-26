@@ -311,3 +311,247 @@ test('docs and config roles are unaffected by the script carve-out', () => {
     assert.equal(classifyFileRole('docs/guide.md'), 'docs');
     assert.ok(Array.isArray(docUnits) && Array.isArray(cfgUnits));
 });
+
+// --- assignment-style and anonymous-export definitions (ledger #67) -----------
+//
+// `exports.x = fn`, `X.prototype.y = fn`, `module.exports = {...}`, `export default {...}`
+// and anonymous `export default function/class` matched none of the four declaration shapes
+// extractTsJsTreeUnits dispatched on, and produced no unit. Measured: node-retry's lib/ (13
+// functions, all assignment-style) indexed as 2 units; 0% of these shapes were covered in
+// axios, yarn and medusa. Snippets below are trimmed from those repos at the pinned commits
+// in docs/engineering-log/LEDGER67_SCOPING_2026-09-16.md.
+
+const unitKey = (unit: { type: string; symbol?: string; parentSymbol?: string; startLine: number }) =>
+    `${unit.type}:${unit.parentSymbol ? `${unit.parentSymbol}.` : ''}${unit.symbol}:${unit.startLine}`;
+
+// tim-kos/node-retry lib/retry_operation.js + lib/retry.js
+const RETRY_OPERATION_SOURCE = [
+    'function RetryOperation(timeouts, options) {',
+    '  this._timeouts = timeouts;',
+    '  this._options = options || {};',
+    '  if (this._options.forever) {',
+    '    this._cachedTimeouts = this._timeouts.slice(0);',
+    '  }',
+    '}',
+    'module.exports = RetryOperation;',
+    '',
+    'RetryOperation.prototype.retry = function(err) {',
+    '  var timeout = this._timeouts.shift();',
+    '  if (timeout === undefined) {',
+    '    if (this._cachedTimeouts) {',
+    '      timeout = this._cachedTimeouts.slice(-1);',
+    '    } else {',
+    '      return false;',
+    '    }',
+    '  }',
+    '  return true;',
+    '};',
+    '',
+    'exports.operation = function(options) {',
+    '  return new RetryOperation(exports.timeouts(options), {',
+    '      forever: options && (options.forever || options.retries === Infinity)',
+    '  });',
+    '};',
+    '',
+    'exports.createTimeout = async (attempt, opts) => attempt * opts.factor;'
+].join('\n');
+
+test('assignment-to-function: prototype and exports assignments become function/method units', () => {
+    const units = extractLogicalUnits('lib/retry_operation.js', RETRY_OPERATION_SOURCE, 'javascript');
+
+    const retry = units.find(unit => unit.symbol === 'retry');
+    assert.ok(retry, 'RetryOperation.prototype.retry must be extracted');
+    assert.equal(retry.type, 'method');
+    assert.equal(retry.parentSymbol, 'RetryOperation');
+    assert.equal(retry.metadata.className, 'RetryOperation');
+    assert.equal(retry.metadata.isExported, false);
+    assert.deepEqual(retry.metadata.parameters, ['err']);
+    assert.equal(retry.startLine, 10);
+    assert.equal(retry.endLine, 20);
+    // Content spans the whole assignment so a verbatim quote of the defining line is in evidence.
+    assert.match(retry.content, /^RetryOperation\.prototype\.retry = function\(err\) \{/);
+    assert.match(retry.content, /return false;/);
+
+    const operation = units.find(unit => unit.symbol === 'operation');
+    assert.ok(operation, 'exports.operation must be extracted');
+    assert.equal(operation.type, 'function', 'an unowned exports.x assignment is a function, not a method');
+    assert.equal(operation.parentSymbol, undefined);
+    assert.equal(operation.metadata.isExported, true);
+    assert.match(operation.content, /^exports\.operation = function\(options\)/);
+
+    const createTimeout = units.find(unit => unit.symbol === 'createTimeout');
+    assert.ok(createTimeout, 'an arrow-valued exports assignment must be extracted');
+    assert.equal(createTimeout.metadata.isAsync, true);
+
+    // The ordinarily-declared constructor is unchanged, and `module.exports = RetryOperation`
+    // (an identifier, not a function) produces nothing.
+    assert.ok(units.some(unit => unit.type === 'function' && unit.symbol === 'RetryOperation' && unit.startLine === 1 && unit.endLine === 7));
+    assert.ok(!units.some(unit => unit.symbol === 'module.exports'));
+    assert.ok(!units.some(unit => unit.type === 'whole_file_fallback'));
+});
+
+test('assignment-to-function: owner names strip .prototype and module.exports prefixes', () => {
+    const content = [
+        'axios.all = function all(promises) { return Promise.all(promises); };',
+        'module.exports.helper = function() { return 1; };',
+        'module.exports = function resolveSync(x) { return x; };',
+        'handler = function() { return 2; };',
+        'a.b.prototype.c = function() { return 3; };'
+    ].join('\n');
+    const keys = extractLogicalUnits('lib/owners.js', content, 'javascript').map(unitKey);
+    assert.deepEqual(keys, [
+        'method:axios.all:1',
+        'function:helper:2',
+        'function:module.exports:3',
+        'function:handler:4',
+        'method:a.b.c:5'
+    ]);
+});
+
+// medusajs/medusa integration-tests/environment-helpers/use-api.js
+const USE_API_SOURCE = [
+    'const ServerTestUtil = {',
+    '  port_: null,',
+    '  setPort: function (port) {',
+    '    this.client_ = axios.create({ baseURL: `http://localhost:${port}` })',
+    '  },',
+    '  reset() {',
+    '    this.client_ = null',
+    '  },',
+    '}',
+    '',
+    'module.exports = {',
+    '  setPort: function (port) {',
+    '    instance.setPort(port)',
+    '  },',
+    '  useApi() {',
+    '    return instance.client_',
+    '  },',
+    '  useExpressServer: () => instance.expressServer_,',
+    '  "quoted-key": async function () {},',
+    '  name: "not a function",',
+    '}'
+].join('\n');
+
+test('assignment-to-object: module.exports = {...} extracts method_definition and function-valued pairs', () => {
+    const units = extractLogicalUnits('integration-tests/environment-helpers/use-api.js', USE_API_SOURCE, 'javascript');
+    const exported = units.filter(unit => unit.type === 'method' && unit.startLine >= 11);
+    assert.deepEqual(exported.map(unitKey), [
+        'method:setPort:12',
+        'method:useApi:15',
+        'method:useExpressServer:18',
+        'method:quoted-key:19'
+    ]);
+    assert.ok(exported.every(unit => unit.metadata.isExported === true && unit.parentSymbol === undefined));
+    assert.match(exported[0].content, /^setPort: function \(port\)/);
+    assert.ok(!units.some(unit => unit.symbol === 'name' || unit.symbol === 'port_'), 'non-function pairs are not units');
+});
+
+test('const-declared object: function-valued pairs are now extracted alongside method_definition', () => {
+    const units = extractLogicalUnits('integration-tests/environment-helpers/use-api.js', USE_API_SOURCE, 'javascript');
+    const owned = units.filter(unit => unit.type === 'method' && unit.parentSymbol === 'ServerTestUtil');
+    assert.deepEqual(owned.map(unitKey), ['method:ServerTestUtil.setPort:3', 'method:ServerTestUtil.reset:6']);
+    // The method_definition unit keeps its pre-#67 shape (content starts at the method itself).
+    assert.match(owned[1].content, /^reset\(\) \{/);
+});
+
+test('X.prototype = {...} assigns the owner class name to each member', () => {
+    const content = 'Parser.prototype = {\n  parse: function (input) { return input; },\n  reset() {}\n};';
+    const keys = extractLogicalUnits('lib/parser.js', content, 'javascript').map(unitKey);
+    assert.deepEqual(keys, ['method:Parser.parse:2', 'method:Parser.reset:3']);
+});
+
+test('ESM export default {...} extracts its function-valued members', () => {
+    const content = [
+        "import { defineConfig } from 'vite';",
+        'export default {',
+        '  name: "plugin",',
+        '  transform(code) { return code; },',
+        '  load: (id) => null,',
+        '};'
+    ].join('\n');
+    const units = extractLogicalUnits('src/plugin.ts', content, 'typescript');
+    const methods = units.filter(unit => unit.type === 'method');
+    assert.deepEqual(methods.map(unitKey), ['method:transform:4', 'method:load:5']);
+    assert.ok(methods.every(unit => unit.metadata.isExported === true));
+});
+
+test('anonymous default-export functions get the "default" placeholder symbol, flagged in metadata', () => {
+    // axios examples/*/server.js, medusa packages/medusa/src/commands/*.ts
+    const cases: Array<[string, boolean]> = [
+        ['export default function (req, res) {\n  res.end();\n}', false],
+        ['export default async function ({ directory }) {\n  return directory;\n}', true],
+        ['export default (x) => x;', false]
+    ];
+    for (const [source, isAsync] of cases) {
+        const units = extractLogicalUnits('src/commands/develop.ts', source, 'typescript');
+        assert.equal(units.length, 1, source);
+        assert.equal(units[0].type, 'function');
+        assert.equal(units[0].symbol, 'default');
+        assert.equal(units[0].metadata.anonymousDefaultExport, true);
+        assert.equal(units[0].metadata.isExported, true);
+        assert.equal(units[0].metadata.isAsync, isAsync);
+        assert.match(units[0].content, /^export default /);
+    }
+    // An arrow's sole parameter is not mistaken for its name.
+    assert.equal(extractLogicalUnits('src/id.ts', 'export default x => x;', 'typescript')[0].symbol, 'default');
+
+    // A NAMED default export is the pre-existing function_declaration path: real name, no flag.
+    const named = extractLogicalUnits('src/named.ts', 'export default function develop() {\n  return 1;\n}', 'typescript');
+    assert.equal(named.length, 1);
+    assert.equal(named[0].symbol, 'develop');
+    assert.equal(named[0].metadata.anonymousDefaultExport, undefined);
+});
+
+test('anonymous default-export class gets the "default" placeholder and owns its methods', () => {
+    const content = 'export default class {\n  start() { return 1; }\n  async stop() { return 2; }\n}';
+    const units = extractLogicalUnits('src/service.ts', content, 'typescript');
+    assert.deepEqual(units.map(unitKey), ['class:default:1', 'method:default.start:2', 'method:default.stop:3']);
+    assert.equal(units[0].metadata.anonymousDefaultExport, true);
+    assert.equal(units[0].metadata.isExported, true);
+    assert.equal(units[2].metadata.className, 'default');
+    assert.equal(units[2].metadata.isAsync, true);
+});
+
+test('combined forms: every shape in one file yields exactly its own units with no collisions', () => {
+    const content = [
+        "const fs = require('fs');",                                     // 1
+        'function load(file) { return fs.readFileSync(file); }',         // 2
+        'const helper = (x) => x + 1;',                                  // 3
+        'class Store {',                                                 // 4
+        '  get(key) { return key; }',                                    // 5
+        '}',                                                             // 6
+        'Store.prototype.put = function(key, value) { return value; };', // 7
+        'exports.load = load;',                                          // 8
+        'exports.run = function run() { return helper(1); };',          // 9
+        'module.exports.table = {',                                      // 10
+        '  get(key) { return key; },',                                   // 11
+        '  put: function(key) { return key; },',                         // 12
+        '};',                                                            // 13
+        'const handlers = { get: () => 1 };'                             // 14
+    ].join('\n');
+    const units = extractLogicalUnits('lib/combined.js', content, 'javascript');
+    const keys = units.filter(unit => unit.type === 'function' || unit.type === 'method' || unit.type === 'class').map(unitKey);
+    assert.deepEqual(keys, [
+        'function:load:2',
+        'function:helper:3',
+        'class:Store:4',
+        'method:Store.get:5',
+        'method:Store.put:7',
+        'function:run:9',
+        'method:table.get:11',
+        'method:table.put:12',
+        'method:handlers.get:14'
+    ]);
+    assert.equal(new Set(units.map(unit => unit.id)).size, units.length);
+
+    // The ordinarily-shaped declarations produce byte-identical units to a file containing only
+    // them at the same lines -- the new branches neither duplicate nor perturb existing ones.
+    const ordinaryOnly = content.split('\n').map((line, index) => index < 6 ? line : '').join('\n');
+    const baseline = extractLogicalUnits('lib/combined.js', ordinaryOnly, 'javascript')
+        .filter(unit => unit.type !== 'constant_block');
+    assert.ok(baseline.length >= 4);
+    for (const unit of baseline) {
+        assert.deepEqual(units.find(candidate => candidate.id === unit.id), unit, unit.id);
+    }
+});
