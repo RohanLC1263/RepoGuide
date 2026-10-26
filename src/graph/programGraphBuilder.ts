@@ -1,8 +1,11 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import { resolveImportToFiles } from './importResolver';
 import { LogicalUnitStore } from '../store/logicalUnitStore';
 import { FactStore } from '../store/factStore';
 import { LogicalUnit, LogicalUnitType } from '../indexing/logicalUnitTypes';
 import { FactRecord } from '../indexing/factTypes';
+import { EntryPoint, EntryPointsIndex } from '../comprehension/entryPointDetector';
 import {
     ProgramGraph,
     ProgramGraphNode,
@@ -10,6 +13,18 @@ import {
     ProgramGraphNodeType,
     ProgramGraphEdgeType
 } from './programGraphTypes';
+
+/** Single synthetic node representing "the web framework's own request dispatcher" --
+ * conceptually one dispatcher, not one per file, so every framework-route edge in the graph
+ * shares this one source node rather than inventing a node per file. */
+const FRAMEWORK_ROUTE_DISPATCH_NODE_ID = 'framework::route_dispatch';
+
+/** Single synthetic node representing "the ASGI lifespan protocol" -- the thing that actually
+ * calls whatever is registered via `lifespan=` at process startup/shutdown. Kept distinct from
+ * `FRAMEWORK_ROUTE_DISPATCH_NODE_ID`: a different real mechanism (startup/shutdown lifecycle,
+ * not per-request routing), even though both currently surface through the same
+ * `frameworkInvokers` getDependents() bucket. */
+const FRAMEWORK_LIFESPAN_DISPATCH_NODE_ID = 'framework::lifespan_dispatch';
 
 /**
  * Builds a ProgramGraph from existing LogicalUnitStore and FactStore data.
@@ -137,6 +152,18 @@ export class ProgramGraphBuilder {
             this.addFactEdge(fact, edges, nodes, symbolCache);
         }
 
+        // Step 5: Framework-route edges from entry_points.json (issue #3 sub-capability 1).
+        // Best-effort and silent on absence: entry_points.json only exists once a repo has been
+        // reindexed after this feature shipped, and every other artifact this builder reads
+        // (unit/fact stores) already tolerates being asked to build without every optional
+        // upstream artifact present.
+        const entryPointsIndex = this.loadEntryPointsIndex(repoRoot);
+        this.addFrameworkRouteEdges(entryPointsIndex, edges, nodes);
+
+        // Step 6: Framework-lifespan edges from entry_points.json (issue #3 sub-capability 2,
+        // bare-identifier case). Same tolerant-of-absence contract as Step 5.
+        this.addFrameworkLifespanEdges(entryPointsIndex, edges, nodes);
+
         return {
             version: '1.0.0',
             builtAt: new Date().toISOString(),
@@ -146,6 +173,179 @@ export class ProgramGraphBuilder {
             nodes,
             edges
         };
+    }
+
+    /**
+     * Adds `invoked_by_framework_route` edges from entry_points.json, scoped to entries
+     * classified `type: 'http_route'` with `detectionSource: 'decorator'` specifically -- the
+     * anchored-regex classification (`/^(router|app)\.(get|post|put|delete|patch|options|head)$/`
+     * in typeDecoratorInheritanceBuilders.ts's inferDecoratorRole) that
+     * ISSUES_3_5_BUILD_DECISION_2026-09-07.md's risk assessment found has low false-positive
+     * risk. Deliberately excludes `detectionSource: 'pattern'` (a different, separately-scoped
+     * detection strategy) and every non-route entry point type ('task'/'event_handler'/etc.,
+     * whose looser substring-matched classification that same report flagged as unhardened).
+     */
+    /** Loads and lightly validates entry_points.json, shared by every entry-point-driven edge
+     * step. Returns null on absence or any parse/shape problem -- every caller must already
+     * tolerate this (entry_points.json only exists once a repo has been reindexed after issue
+     * #3's features shipped). */
+    private loadEntryPointsIndex(repoRoot: string): EntryPointsIndex | null {
+        const entryPointsPath = path.join(repoRoot, '.repoguide', 'understanding', 'entry_points.json');
+        if (!fs.existsSync(entryPointsPath)) {
+            return null;
+        }
+        try {
+            const raw = JSON.parse(fs.readFileSync(entryPointsPath, 'utf-8'));
+            // Tolerates both a bare EntryPointsIndex and the wrapArtifact() envelope
+            // (`{ ..., data: EntryPointsIndex }`) other understanding artifacts are wrapped in,
+            // since this pass doesn't force writeUnderstandingArtifact's envelope convention
+            // onto this reader if it's ever written a different way in the future.
+            const index = (raw && typeof raw === 'object' && 'entryPoints' in raw) ? raw : raw.data;
+            if (!index || !Array.isArray(index.entryPoints)) {
+                return null;
+            }
+            return index;
+        } catch {
+            return null;
+        }
+    }
+
+    private addFrameworkRouteEdges(
+        index: EntryPointsIndex | null,
+        edges: ProgramGraphEdge[],
+        nodes: Record<string, ProgramGraphNode>
+    ): void {
+        if (!index) {
+            return;
+        }
+
+        const routeEntryPoints = index.entryPoints.filter(
+            (ep: EntryPoint) => ep.type === 'http_route' && ep.detectionSource === 'decorator'
+        );
+        if (routeEntryPoints.length === 0) {
+            return;
+        }
+
+        let dispatchNodeAdded = false;
+        for (const ep of routeEntryPoints) {
+            const targetId = this.resolveEntryPointUnitId(ep, nodes);
+            if (!targetId) {
+                continue;
+            }
+            if (!dispatchNodeAdded) {
+                nodes[FRAMEWORK_ROUTE_DISPATCH_NODE_ID] = {
+                    id: FRAMEWORK_ROUTE_DISPATCH_NODE_ID,
+                    type: 'logical_unit',
+                    symbol: 'route_dispatch',
+                    filePath: '<framework>',
+                    role: 'implementation'
+                };
+                dispatchNodeAdded = true;
+            }
+            edges.push({
+                from: FRAMEWORK_ROUTE_DISPATCH_NODE_ID,
+                to: targetId,
+                type: 'invoked_by_framework_route',
+                // Lower than a literal 'calls' edge's typical weight (0.8) -- this rests on
+                // trusting a decorator-pattern classification, not on parsing an actual call
+                // expression, and callers of getDependents() should be able to tell the two
+                // apart by edge type rather than by weight alone, but the weight itself should
+                // still reflect the lower-certainty basis.
+                weight: 0.75,
+                metadata: {
+                    httpMethod: ep.httpMethod,
+                    routePath: ep.routePath,
+                    entryPointId: ep.id,
+                    detectionSource: ep.detectionSource
+                }
+            });
+        }
+    }
+
+    /** Adds `invoked_by_framework_lifespan` edges (issue #3 sub-capability 2, bare-identifier
+     * case) from entry_points.json, scoped to entries classified
+     * `type: 'framework_lifespan'` with `detectionSource: 'keyword_argument'` -- the only shape
+     * `EntryPointDetector.detectLifespanRegistrations()` produces (the other real shapes found
+     * by ISSUES_3_FASTAPI_REGISTRATION_PATTERNS_RESEARCH_2026-09-07.md --
+     * `partial(...)`-wrapped, instance-variable, list-of-callables -- are none of them detected
+     * upstream, so this filter is defensive/future-proofing rather than load-bearing today). */
+    private addFrameworkLifespanEdges(
+        index: EntryPointsIndex | null,
+        edges: ProgramGraphEdge[],
+        nodes: Record<string, ProgramGraphNode>
+    ): void {
+        if (!index) {
+            return;
+        }
+
+        const lifespanEntryPoints = index.entryPoints.filter(
+            (ep: EntryPoint) => ep.type === 'framework_lifespan' && ep.detectionSource === 'keyword_argument'
+        );
+        if (lifespanEntryPoints.length === 0) {
+            return;
+        }
+
+        let dispatchNodeAdded = false;
+        for (const ep of lifespanEntryPoints) {
+            const targetId = this.resolveEntryPointUnitId(ep, nodes);
+            if (!targetId) {
+                continue;
+            }
+            if (!dispatchNodeAdded) {
+                nodes[FRAMEWORK_LIFESPAN_DISPATCH_NODE_ID] = {
+                    id: FRAMEWORK_LIFESPAN_DISPATCH_NODE_ID,
+                    type: 'logical_unit',
+                    symbol: 'lifespan_dispatch',
+                    filePath: '<framework>',
+                    role: 'implementation'
+                };
+                dispatchNodeAdded = true;
+            }
+            edges.push({
+                from: FRAMEWORK_LIFESPAN_DISPATCH_NODE_ID,
+                to: targetId,
+                type: 'invoked_by_framework_lifespan',
+                // Same reasoning as invoked_by_framework_route's weight: below a literal
+                // 'calls' edge, reflecting that this rests on a keyword-argument
+                // identifier-resolution classification, not a parsed call site.
+                weight: 0.75,
+                metadata: {
+                    entryPointId: ep.id,
+                    detectionSource: ep.detectionSource
+                }
+            });
+        }
+    }
+
+    /** Resolves an entry point's (relativePath, symbol) to a real unit node id, preferring an
+     * exact same-file symbol match and falling back to matching only the last dot-segment (for
+     * a method entry point resolved against a unit whose own `symbol` field is the bare method
+     * name rather than `ClassName.methodName`). Returns null rather than guessing across files
+     * if nothing in the entry point's own file matches -- a wrong edge asserting framework
+     * invocation is worse than no edge at all. */
+    private resolveEntryPointUnitId(
+        ep: EntryPoint,
+        nodes: Record<string, ProgramGraphNode>
+    ): string | null {
+        const normalizedEpPath = ep.relativePath.replace(/\\/g, '/');
+        const symbolLower = ep.symbol.toLowerCase();
+        const lastSegmentLower = symbolLower.split('.').pop() || symbolLower;
+
+        let fallback: string | null = null;
+        for (const [id, node] of Object.entries(nodes)) {
+            if (!node.symbol) continue;
+            const normalizedNodePath = node.filePath.replace(/\\/g, '/');
+            if (normalizedNodePath !== normalizedEpPath) continue;
+
+            const nodeSymbolLower = node.symbol.toLowerCase();
+            if (nodeSymbolLower === symbolLower) {
+                return id;
+            }
+            if (nodeSymbolLower === lastSegmentLower && !fallback) {
+                fallback = id;
+            }
+        }
+        return fallback;
     }
 
     private async loadEdgeFacts(factStore: FactStore): Promise<FactRecord[]> {

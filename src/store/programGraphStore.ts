@@ -176,6 +176,14 @@ export class ProgramGraphStore {
         importers: ProgramGraphNode[],
         instantiators: ProgramGraphNode[],
         fallbackConsumers: ProgramGraphNode[],
+        /** Framework-dispatched invocation (issue #3 sub-capability 1) -- e.g. a FastAPI route
+         * handler the framework calls when a matching request arrives, with no literal call
+         * expression anywhere in this repo's source for a `calls` edge to have found. Kept in
+         * its own bucket rather than folded into `callers`: this rests on trusting a
+         * decorator-pattern classification, not on parsing an actual call site, and merging the
+         * two would silently overstate the certainty of every existing `callers` result this
+         * method already returns to real callers (MCP's get_dependents tool included). */
+        frameworkInvokers: ProgramGraphNode[],
         confidence: 'HIGH' | 'MEDIUM' | 'LOW'
     } {
         const callers: ProgramGraphNode[] = [];
@@ -183,9 +191,10 @@ export class ProgramGraphStore {
         const importers: ProgramGraphNode[] = [];
         const instantiators: ProgramGraphNode[] = [];
         const fallbackConsumers: ProgramGraphNode[] = [];
+        const frameworkInvokers: ProgramGraphNode[] = [];
 
         if (!this.graph) {
-            return { callers, readers, importers, instantiators, fallbackConsumers, confidence: 'LOW' };
+            return { callers, readers, importers, instantiators, fallbackConsumers, frameworkInvokers, confidence: 'LOW' };
         }
 
         const nodeIds: string[] = [];
@@ -214,6 +223,7 @@ export class ProgramGraphStore {
         const seenImporters = new Set<string>();
         const seenInstantiators = new Set<string>();
         const seenFallbackConsumers = new Set<string>();
+        const seenFrameworkInvokers = new Set<string>();
 
         for (const targetNodeId of nodeIds) {
             const inbound = this.inEdges.get(targetNodeId) || [];
@@ -252,6 +262,19 @@ export class ProgramGraphStore {
                             fallbackConsumers.push(sourceNode);
                         }
                         break;
+                    case 'invoked_by_framework_route':
+                    case 'invoked_by_framework_lifespan':
+                        // Same bucket, same MEDIUM confidence tier for both -- issue #3 sub-
+                        // capabilities 1 and 2 are different registration mechanisms (decorator
+                        // vs. keyword argument) but the same certainty class: framework-driven
+                        // invocation inferred from a static pattern, not a parsed call site.
+                        // The edge's own `type` still distinguishes which mechanism, for any
+                        // caller that reads edges directly rather than through this bucket.
+                        if (!seenFrameworkInvokers.has(edge.from)) {
+                            seenFrameworkInvokers.add(edge.from);
+                            frameworkInvokers.push(sourceNode);
+                        }
+                        break;
                 }
             }
         }
@@ -259,11 +282,14 @@ export class ProgramGraphStore {
         let confidence: 'HIGH' | 'MEDIUM' | 'LOW' = 'LOW';
         if (callers.length > 0 || readers.length > 0 || instantiators.length > 0) {
             confidence = 'HIGH';
-        } else if (importers.length > 0) {
+        } else if (importers.length > 0 || frameworkInvokers.length > 0) {
+            // Framework-dispatched invocation is real signal, but rests on a decorator-pattern
+            // classification rather than a parsed call site -- MEDIUM, not HIGH, the same tier
+            // as an import-only result, not blended with the confidence a literal call earns.
             confidence = 'MEDIUM';
         }
 
-        return { callers, readers, importers, instantiators, fallbackConsumers, confidence };
+        return { callers, readers, importers, instantiators, fallbackConsumers, frameworkInvokers, confidence };
     }
 
     /**

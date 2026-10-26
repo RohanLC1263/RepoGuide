@@ -16,14 +16,25 @@ import { identifierCorresponds, buildGraphSuggestions, GraphMatchSuggestion } fr
  * item's retrieval_signal, but the old handler discarded.
  */
 
-export type DependentRelationship = 'caller' | 'reader' | 'importer' | 'instantiator' | 'fallback_consumer';
+export type DependentRelationship = 'caller' | 'reader' | 'importer' | 'instantiator' | 'fallback_consumer' | 'framework_route_invoker' | 'framework_lifespan_invoker';
 
 const RELATIONSHIP_BY_SIGNAL: Record<string, DependentRelationship> = {
     graph_caller_dependency: 'caller',
     graph_reader_dependency: 'reader',
     graph_import_dependency: 'importer',
     graph_instantiation_dependency: 'instantiator',
-    graph_fallback_dependency: 'fallback_consumer'
+    graph_fallback_dependency: 'fallback_consumer',
+    // Issue #3 sub-capability 1 -- kept as its own relationship label, not merged into
+    // 'caller': this rests on a decorator-pattern classification (the framework calls the
+    // handler; no literal call expression exists in this repo's source for a 'caller' result
+    // to be based on), a distinction the MCP response should preserve for the caller, not
+    // silently blend into a stronger-sounding claim.
+    graph_framework_route_dependency: 'framework_route_invoker',
+    // Issue #3 sub-capability 2 (bare-identifier `lifespan=` case) -- same reasoning as the
+    // route entry above, kept as its own label rather than merged into either 'caller' or
+    // 'framework_route_invoker': a different registration mechanism (keyword argument, not a
+    // decorator or a call site).
+    graph_framework_lifespan_dependency: 'framework_lifespan_invoker'
 };
 
 /**
