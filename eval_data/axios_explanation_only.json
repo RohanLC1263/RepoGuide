@@ -1,0 +1,221 @@
+{
+  "schemaVersion": "1.0",
+  "name": "axios explanation-only (routing correction re-score)",
+  "notes": "Explanation questions only, extracted verbatim from the parent golden set after the 2026-09-12 routing split, to re-score the explanation dimension without re-running all 65 questions. Per-question scores are independent of which other questions are in the set, so the composite here equals what a full run would report for this dimension.",
+  "questions": [
+    {
+      "id": "ax_expl_1",
+      "type": "explanation",
+      "question": "In settle.js, why does the code check `!response.status` as one of the conditions for resolving (rather than rejecting) the promise?",
+      "expectedAnswer": "The resolve condition is `!response.status || !validateStatus || validateStatus(response.status)`. `!response.status` treats a missing/falsy status code (e.g. 0, undefined -- which can happen for non-HTTP-protocol responses such as `file://` requests in some adapters) as a case that should resolve rather than be validated against validateStatus, since there is no real status code to check against a validator function in that situation.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/settle.js",
+          "symbolName": "settle"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_2",
+      "type": "explanation",
+      "question": "In settle.js, what determines whether a rejected AxiosError gets the code ERR_BAD_REQUEST versus ERR_BAD_RESPONSE?",
+      "expectedAnswer": "The ternary `response.status >= 400 && response.status < 500 ? AxiosError.ERR_BAD_REQUEST : AxiosError.ERR_BAD_RESPONSE` -- any status in the 400-499 range (client errors) is classified ERR_BAD_REQUEST; any other status that fails validateStatus (most commonly 500+ server errors, but technically any non-2xx-ish status the validator rejects that isn't 4xx) is classified ERR_BAD_RESPONSE.",
+      "snippet": {
+        "filePath": "lib/core/settle.js",
+        "startLine": 19,
+        "endLine": 25
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/settle.js",
+          "symbolName": "settle"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_3",
+      "type": "explanation",
+      "question": "Why does mergeConfig() build its result with `Object.create(null)` and then manually re-add a non-enumerable `hasOwnProperty`, instead of just returning a plain `{}`?",
+      "expectedAnswer": "It's a prototype-pollution defense. A null-prototype object cannot inherit polluted values from a tampered Object.prototype (e.g. if something upstream set Object.prototype.baseURL), so downstream reads like config.auth or config.baseURL can't silently pick up attacker-controlled inherited values. Because a null-prototype object also has no inherited hasOwnProperty method, the code restores it manually as a non-enumerable, non-inherited own data descriptor (explicitly `__proto__: null` on the descriptor itself) so user code that calls config.hasOwnProperty(...) keeps working, while still being resistant to prototype pollution turning that data descriptor into a malicious accessor.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/mergeConfig.js",
+          "symbolName": "mergeConfig"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_4",
+      "type": "explanation",
+      "question": "In mergeConfig()'s main merge loop, why does it explicitly skip the keys '__proto__', 'constructor', and 'prototype'?",
+      "expectedAnswer": "Another prototype-pollution guard: Object.keys({...config1, ...config2}) could contain these names if a caller passed a maliciously-shaped config object, and assigning through them (config[prop] = configValue) could otherwise mutate the object's prototype chain rather than just setting a data property, even though `config` itself is a null-prototype object here. Explicitly skipping them prevents that regardless of how the assignment would behave.",
+      "snippet": {
+        "filePath": "lib/core/mergeConfig.js",
+        "startLine": 114,
+        "endLine": 121
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/mergeConfig.js",
+          "symbolName": "mergeConfig"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_5",
+      "type": "explanation",
+      "question": "Why does Axios.request() wrap its call to _request() in a try/catch that manipulates err.stack, instead of just letting the error propagate directly?",
+      "expectedAnswer": "Because _request() itself is not an async-declared function returning directly from the call site, errors thrown deep inside the request pipeline (interceptors, adapters, etc.) can end up with a stack trace that doesn't clearly show the original call site in user code -- the intermediate Promise machinery obscures it. The wrapping request() method is declared async specifically so it can catch such errors and splice in a captured stack (via Error.captureStackTrace or a `new Error()` fallback for environments without it) from the point where request() itself was called, appending it to the original error's stack (skipping the wrapper's own top two stack lines) so the thrown error's stack trace still points back to the user's actual call site.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/Axios.js",
+          "symbolName": "request"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_6",
+      "type": "explanation",
+      "question": "In AxiosError's toJSON(), why does it check `config.redact` before deciding how to serialize the config?",
+      "expectedAnswer": "toJSON() supports opt-in redaction: if the request config carries a `redact` array, toJSON() calls the file's internal redactConfig(config, redactKeys) helper instead of the plain utils.toJSONObject(config) it would otherwise use. redactConfig() walks the whole config (including nested objects/arrays and AxiosHeaders instances, via their own toJSON()) and replaces the VALUE of any key whose name case-insensitively matches an entry in redactKeys with the literal string '[REDACTED ****]' -- so a serialized/logged AxiosError doesn't leak values like an Authorization header or an API key that happened to be part of the request config, but only when the caller explicitly opted in by setting config.redact.",
+      "snippet": {
+        "filePath": "lib/core/AxiosError.js",
+        "startLine": 128,
+        "endLine": 139
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/AxiosError.js",
+          "symbolName": "toJSON"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_7",
+      "type": "explanation",
+      "question": "In formDataToJSON's internal buildPath helper, why does it special-case the literal key `__proto__` by returning early?",
+      "expectedAnswer": "A FormData field name like `__proto__[polluted]` would otherwise be parsed by parsePropPath() into a path array starting with `__proto__`, and buildPath() would then try to write into `target['__proto__']` while walking that path -- a classic prototype-pollution vector, since assigning through `__proto__` can mutate Object.prototype itself rather than setting a plain data property on the target object. Returning `true` immediately when `name === '__proto__'` stops the recursion before any such assignment happens, for any FormData input, not just ones from a trusted source.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/formDataToJSON.js",
+          "symbolName": "formDataToJSON"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_8",
+      "type": "explanation",
+      "question": "In cookies.js's read(), why does it split document.cookie on ';' and manually search for the name, rather than building a RegExp out of the cookie name to match against?",
+      "expectedAnswer": "The file's own comment explains it directly: building a RegExp by interpolating an unescaped string (the cookie `name` argument) would let regex metacharacters in that name (attacker-influenced in some scenarios) either cause catastrophic backtracking (ReDoS) or accidentally match the wrong cookie if the name happens to contain characters regex treats specially. Splitting on the literal ';' separator and comparing the substring before '=' directly avoids constructing a RegExp from untrusted input entirely. It also explicitly strips only LEADING whitespace per cookie (`replace(/^\\s+/, '')`) since browsers may serialize cookie pairs with or without a space after the semicolon.",
+      "snippet": {
+        "filePath": "lib/helpers/cookies.js",
+        "startLine": 31,
+        "endLine": 47
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/cookies.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_9",
+      "type": "explanation",
+      "question": "In buildURL, why does it strip anything after a `#` in the url before appending the serialized query params, rather than just appending params to whatever url string it was given?",
+      "expectedAnswer": "A URL fragment (everything from `#` onward) is never sent to the server at all -- it's purely client-side. If buildURL simply concatenated `?params` onto the end of a url that already had a `#fragment`, the resulting string would put the query string AFTER the fragment (e.g. `http://x/#frag?a=1`), which browsers/HTTP clients would parse as part of the fragment, not as real query parameters -- silently dropping the params from what the server actually receives. buildURL avoids this by finding the `#` first, slicing the url down to just the part before it, THEN appending `?`/`&` plus the serialized params, so the fragment (which contributed nothing to the actual request anyway) is simply dropped rather than corrupting the query string's position.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/buildURL.js",
+          "symbolName": "buildURL"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_10",
+      "type": "explanation",
+      "question": "In defaults/index.js's transformRequest, why is a plain object payload only JSON.stringify'd as a last resort, after checking FormData/URLSearchParams/binary-type cases first?",
+      "expectedAnswer": "Several data shapes need to either pass through completely untouched (ArrayBuffer, Buffer, Stream, File, Blob, ReadableStream) or be serialized in a totally different, non-JSON format with its own Content-Type (FormData -> multipart or JSON-stringified-if-the-caller-forced-json-content-type; URLSearchParams -> its own toString() plus an explicit x-www-form-urlencoded Content-Type; an HTML form element -> first wrapped into a real FormData). Checking these cases first and returning early for each means only what's LEFT -- a genuine plain object, or an already-JSON-content-typed value -- ever reaches the final `stringifySafely(data)` call. If the JSON.stringify step ran first, it would corrupt binary payloads (turning a Buffer into `{\"0\":..,\"1\":..}`-style garbage) and would send the wrong Content-Type for form-shaped data.",
+      "snippet": {
+        "filePath": "lib/defaults/index.js",
+        "startLine": 44,
+        "endLine": 76
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/defaults/index.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_11",
+      "type": "explanation",
+      "question": "In validator.js's assertOptions, why does it look up the validator via `Object.prototype.hasOwnProperty.call(schema, opt)` instead of the simpler `schema[opt]`?",
+      "expectedAnswer": "Plain `schema[opt]` would also return an inherited property if `opt` happened to collide with something on Object.prototype (or a tampered/polluted prototype) -- e.g. if `opt` were literally `\"toString\"` or a name an attacker had polluted onto Object.prototype, `schema[opt]` could resolve to a function that isn't a real, intended validator for that schema at all, potentially letting a malicious 'validator' silently approve a bad option value, or crash with a confusing error instead of the clean 'Unknown option' rejection. Calling `Object.prototype.hasOwnProperty.call(schema, opt)` explicitly checks that `opt` is schema's OWN property (not inherited) before trusting `schema[opt]` as the real validator, and — by calling the un-tampered original `hasOwnProperty` via `.call()` rather than `schema.hasOwnProperty(opt)` — it also can't be fooled by a schema object that itself defines/overrides a fake `hasOwnProperty`.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/validator.js",
+          "symbolName": "assertOptions"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_12",
+      "type": "explanation",
+      "question": "In AxiosHeaders' buildAccessors(), why does it use a null-proto property descriptor when defining the getXxx/setXxx/hasXxx accessor methods?",
+      "expectedAnswer": "Same prototype-pollution defense pattern seen elsewhere in axios (AxiosError's message descriptor, adapters.js's adapter-name descriptors): `Object.defineProperty(obj, methodName + accessorName, { __proto__: null, value: ..., configurable: true })` ensures the descriptor object itself has no inherited prototype, so a tampered/polluted Object.prototype (e.g. a malicious Object.prototype.get accessor) cannot intercept or alter how this specific property gets defined on the AxiosHeaders prototype.",
+      "snippet": {
+        "filePath": "lib/core/AxiosHeaders.js",
+        "startLine": 64,
+        "endLine": 78
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/AxiosHeaders.js",
+          "symbolName": "buildAccessors"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_13",
+      "type": "explanation",
+      "question": "Why does parseHeaders special-case 'set-cookie' into an array instead of comma-joining it like other duplicate headers?",
+      "expectedAnswer": "Per HTTP semantics, multiple Set-Cookie headers are semantically DISTINCT individual cookies being set, not one logically-combined value the way e.g. repeated Accept-Encoding tokens might be -- comma-joining several Set-Cookie values into one string would be actively wrong and likely unparseable by downstream cookie-handling code, since a single cookie's own value can legitimately contain commas. Keeping each Set-Cookie occurrence as its own array entry preserves each cookie assignment distinctly, matching how Node's own http module and browsers themselves treat this specific header as special.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/parseHeaders.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_14",
+      "type": "explanation",
+      "question": "Why does speedometer()'s push() function return undefined until at least `min` milliseconds have passed since the very first sample?",
+      "expectedAnswer": "A rate computed from a very short elapsed time window is statistically unreliable -- a single large chunk arriving in the first few milliseconds could produce a wildly inflated or erratic instantaneous rate that doesn't reflect the transfer's actual sustained speed, and would likely flicker noisily if surfaced directly to a progress-event consumer. Withholding a rate estimate (returning undefined) until at least `min` (default 1000ms) of real elapsed time has accumulated ensures the eventual rate is averaged over a large-enough time window to be a meaningful, comparatively stable estimate rather than noise from the first one or two chunks.",
+      "snippet": {
+        "filePath": "lib/helpers/speedometer.js",
+        "startLine": 44,
+        "endLine": 51
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/speedometer.js",
+          "symbolName": "speedometer"
+        }
+      ]
+    }
+  ]
+}

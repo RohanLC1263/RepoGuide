@@ -1,13 +1,14 @@
 {
   "schemaVersion": "1.0",
-  "name": "axios (pilot, RAGAS-compatible)",
-  "notes": "Authored by direct reading of eval_repos/axios source at axios@1.16.1 (package.json version field, env/data.js VERSION constant). Every expectedAnswer below is a hand-verified reference against that exact source, doubling as the RAGAS ground_truth field. Not RepoGuide-generated. Pilot scale (22 questions) -- see docs/ACCURACY_EVALUATION_METHODOLOGY.md for the plan to scale this to the full 50-100 tier.",
+  "name": "axios (scaled, RAGAS-compatible)",
+  "notes": "Authored by direct reading of eval_repos/axios source at axios@1.16.1 (package.json version field, env/data.js VERSION constant). Every expectedAnswer below is a hand-verified reference against that exact source, doubling as the RAGAS ground_truth field. Not RepoGuide-generated. Scaled 2026-09-10 from the original 22-question pilot to 50 questions (7 orientation / 14 location / 9 flow / 11 explanation / 7 uncertainty / 2 staleness), reading further into lib/core/Axios.js, InterceptorManager.js, AxiosError.js, CancelToken.js, transformData.js, defaults/index.js, and lib/helpers/{buildURL,cookies,isURLSameOrigin,formDataToJSON,validator,composeSignals,resolveConfig,throttle}.js -- files not covered by the original 22. Also fixed a real, pre-existing schema bug in the original 3 uncertainty questions: uncertaintyExpectation was a bare string (\"should-abstain-or-hedge\"), not the required { shouldAdmitUnknown, forbiddenConfidentClaims } object shape from src/evaluation/types.ts -- goldenQuestionLoader.ts's own !question.uncertaintyExpectation guard didn't catch it (a truthy string passes), and scorers.ts's forbiddenConfidentClaims access was silently degrading to [] via optional chaining. Fixed by converting to the real object shape; ids/questions/expectedAnswer text unchanged. Extended again same day (still 2026-09-10) from 50 to 65 (9 orientation / 18 location / 12 flow / 14 explanation / 9 uncertainty / 3 staleness) while the first scoring runs were in progress against real free-tier quota limits, reading lib/core/AxiosHeaders.js, lib/helpers/parseHeaders.js, lib/helpers/speedometer.js, and lib/utils.js's findKey/merge -- still untouched by the first 50. EXPLANATION ROUTING SPLIT (2026-09-12): explanation questions carrying a `snippet` are routed by queryPipelineHarness to QueryDispatcher.explainSelection() -- the editor's real \"Explain this code\" command (repoguide.explain), which is seeded by the user's SELECTION. Questions without a snippet go through QueryDispatcher.query(), the chat/MCP path where the QUESTION drives retrieval. Both are shipped capabilities, so this set now deliberately covers BOTH: odd-numbered explanation questions had their snippet removed to exercise the query path; even-numbered ones keep it to exercise the selection path. Before this split every explanation question had a snippet, so the reported `explanation` composite measured ONLY the selection path -- see docs/engineering-log/MODEL_CEILING_ABLATION_2026-09-12.md. Question TEXT is unchanged; only the snippet field moved.",
   "questions": [
     {
       "id": "ax_orient_1",
       "type": "orientation",
       "question": "What does the axios package do, at a high level?",
-      "expectedAnswer": "Axios is a Promise-based HTTP client for the browser and Node.js (per package.json's description field), used to make HTTP requests from both environments."
+      "expectedAnswer": "Axios is a Promise-based HTTP client for the browser and Node.js (per package.json's description field), used to make HTTP requests from both environments.",
+      "requiresLocations": false
     },
     {
       "id": "ax_orient_2",
@@ -30,7 +31,69 @@
       "expectedLocations": [
         {
           "filePath": "lib/core/Axios.js",
-          "symbol": "Axios"
+          "symbolName": "Axios"
+        }
+      ]
+    },
+    {
+      "id": "ax_orient_4",
+      "type": "orientation",
+      "question": "What are the built-in adapters axios can dispatch a request through, and in what order does it try them by default?",
+      "expectedAnswer": "Three known adapters: xhr, http, and fetch (lib/adapters/adapters.js's knownAdapters map, backed by lib/adapters/xhr.js, http.js, and fetch.js respectively). The default priority order axios tries them in is `['xhr', 'http', 'fetch']` -- lib/defaults/index.js's `adapter` field -- resolved at request time by adapters.js's getAdapter(), which walks that list and picks the first one whose `.get(config)` (for the fetch object form) or plain function form is actually supported in the current environment.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/adapters/adapters.js",
+          "symbolName": "getAdapter"
+        },
+        {
+          "filePath": "lib/defaults/index.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_orient_5",
+      "type": "orientation",
+      "question": "Does axios apply a default request timeout unless you configure one yourself?",
+      "expectedAnswer": "No. lib/defaults/index.js sets `timeout: 0`, and its own doc comment states plainly: \"A timeout in milliseconds to abort a request. If set to 0 (default) a timeout is not created.\" A request with no explicit `timeout` config will wait indefinitely (until the adapter/network itself gives up) rather than being aborted by axios.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/defaults/index.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_orient_6",
+      "type": "orientation",
+      "question": "What two interceptor stacks does every Axios instance carry, and where are they set up?",
+      "expectedAnswer": "Every Axios instance has `this.interceptors.request` and `this.interceptors.response`, each a separate `InterceptorManager` instance (lib/core/InterceptorManager.js), constructed in the Axios class's own constructor (lib/core/Axios.js): `this.interceptors = { request: new InterceptorManager(), response: new InterceptorManager() }`.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/Axios.js",
+          "symbolName": "Axios"
+        },
+        {
+          "filePath": "lib/core/InterceptorManager.js",
+          "symbolName": "InterceptorManager"
+        }
+      ]
+    },
+    {
+      "id": "ax_orient_7",
+      "type": "orientation",
+      "question": "Besides the older CancelToken mechanism, does axios support cancelling a request via the standard AbortController/AbortSignal API?",
+      "expectedAnswer": "Yes. lib/helpers/composeSignals.js's composeSignals(signals, timeout) accepts an array of AbortSignals (including one derived from config.signal) plus an optional timeout, and combines them into a single new AbortController whose signal fires when any input signal aborts or the timeout elapses. CancelToken itself also bridges into this world via its own toAbortSignal() method (lib/cancel/CancelToken.js), which creates an AbortController and subscribes it to the token's own cancellation.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/composeSignals.js",
+          "symbolName": "composeSignals"
+        },
+        {
+          "filePath": "lib/cancel/CancelToken.js",
+          "symbolName": "toAbortSignal"
         }
       ]
     },
@@ -43,7 +106,7 @@
       "expectedLocations": [
         {
           "filePath": "lib/core/settle.js",
-          "symbol": "settle"
+          "symbolName": "settle"
         }
       ]
     },
@@ -56,7 +119,7 @@
       "expectedLocations": [
         {
           "filePath": "lib/helpers/isAbsoluteURL.js",
-          "symbol": "isAbsoluteURL"
+          "symbolName": "isAbsoluteURL"
         }
       ]
     },
@@ -69,7 +132,7 @@
       "expectedLocations": [
         {
           "filePath": "lib/cancel/CanceledError.js",
-          "symbol": "CanceledError"
+          "symbolName": "CanceledError"
         }
       ]
     },
@@ -82,7 +145,7 @@
       "expectedLocations": [
         {
           "filePath": "lib/env/data.js",
-          "symbol": "VERSION"
+          "symbolName": "VERSION"
         }
       ]
     },
@@ -95,7 +158,7 @@
       "expectedLocations": [
         {
           "filePath": "lib/cancel/isCancel.js",
-          "symbol": "isCancel"
+          "symbolName": "isCancel"
         }
       ]
     },
@@ -108,11 +171,113 @@
       "expectedLocations": [
         {
           "filePath": "lib/helpers/combineURLs.js",
-          "symbol": "combineURLs"
+          "symbolName": "combineURLs"
         },
         {
           "filePath": "lib/core/buildFullPath.js",
-          "symbol": "buildFullPath"
+          "symbolName": "buildFullPath"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_7",
+      "type": "location",
+      "question": "Where is the class that manages request/response interceptor registration (use/eject/clear/forEach) implemented?",
+      "expectedAnswer": "lib/core/InterceptorManager.js, the default-exported InterceptorManager class. It stores registered interceptors in a `this.handlers` array; use() pushes a new {fulfilled, rejected, synchronous, runWhen} entry and returns its index as an id, eject(id) nulls out that slot (without shrinking the array), clear() empties the array entirely, and forEach() iterates skipping null (ejected) slots.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/InterceptorManager.js",
+          "symbolName": "InterceptorManager"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_8",
+      "type": "location",
+      "question": "Where is the function that turns a query-params object into a serialized string and appends it to a URL implemented?",
+      "expectedAnswer": "lib/helpers/buildURL.js, the default-exported buildURL(url, params, options) function. It also exports a named `encode()` helper used as the default param-value encoder.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/buildURL.js",
+          "symbolName": "buildURL"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_9",
+      "type": "location",
+      "question": "Where is the CancelToken class implemented, and what static helper does it expose for the common 'get a token plus a way to cancel it' pattern?",
+      "expectedAnswer": "lib/cancel/CancelToken.js. Its static source() method constructs a new CancelToken internally, captures the executor's cancel function into a local variable, and returns `{ token, cancel }` so a caller doesn't have to write the executor closure itself.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/cancel/CancelToken.js",
+          "symbolName": "source"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_10",
+      "type": "location",
+      "question": "Where does axios throw the ERR_NOT_SUPPORT error when none of the requested adapters can be resolved?",
+      "expectedAnswer": "lib/adapters/adapters.js, inside getAdapter(). After trying every entry in the adapters list, if no adapter was found it builds a rejectedReasons-based message and throws `new AxiosError(..., 'ERR_NOT_SUPPORT')`.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/adapters/adapters.js",
+          "symbolName": "getAdapter"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_11",
+      "type": "location",
+      "question": "Where does axios define its default validateStatus function, and what status-code range does it treat as success?",
+      "expectedAnswer": "lib/defaults/index.js. `validateStatus: function validateStatus(status) { return status >= 200 && status < 300; }` -- the 2xx range, non-inclusive of 300.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/defaults/index.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_12",
+      "type": "location",
+      "question": "Where is the function that converts a FormData object back into a plain JS object (the inverse of building a multipart body) defined?",
+      "expectedAnswer": "lib/helpers/formDataToJSON.js, the default-exported formDataToJSON(formData) function. It parses each FormData entry's name via an internal parsePropPath() (handling bracketed/dotted/dashed/space-separated path syntax like `foo[x][y]`) and rebuilds a nested object via an internal recursive buildPath() helper.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/formDataToJSON.js",
+          "symbolName": "formDataToJSON"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_13",
+      "type": "location",
+      "question": "Where is the option-schema validator that axios uses to check things like the `transitional` config's sub-options?",
+      "expectedAnswer": "lib/helpers/validator.js. The default export's assertOptions(options, schema, allowUnknown) function walks options' own keys, looks up a matching validator function in schema, and throws an AxiosError (ERR_BAD_OPTION_VALUE or ERR_BAD_OPTION) if a value fails validation or an unknown option is present and allowUnknown isn't true.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/validator.js",
+          "symbolName": "assertOptions"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_14",
+      "type": "location",
+      "question": "Where is same-origin checking (used to decide whether to attach an XSRF token) implemented, and how does it behave outside a standard browser environment?",
+      "expectedAnswer": "lib/helpers/isURLSameOrigin.js. When `platform.hasStandardBrowserEnv` is true it compares protocol/host/(port, unless MSIE) between the target URL and the page's own origin; when it's false (e.g. Node.js, web workers, react-native), the exported function is simply `() => true` -- same-origin is unconditionally assumed true outside a real browser. This is a non-obvious location and behavior split: the same imported name resolves to two structurally different implementations depending on `platform.hasStandardBrowserEnv`.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/isURLSameOrigin.js"
         }
       ]
     },
@@ -138,15 +303,15 @@
       "expectedLocations": [
         {
           "filePath": "lib/core/Axios.js",
-          "symbol": "_request"
+          "symbolName": "_request"
         },
         {
           "filePath": "lib/core/mergeConfig.js",
-          "symbol": "mergeConfig"
+          "symbolName": "mergeConfig"
         },
         {
           "filePath": "lib/core/dispatchRequest.js",
-          "symbol": "dispatchRequest"
+          "symbolName": "dispatchRequest"
         }
       ]
     },
@@ -172,15 +337,15 @@
       "expectedLocations": [
         {
           "filePath": "lib/core/buildFullPath.js",
-          "symbol": "buildFullPath"
+          "symbolName": "buildFullPath"
         },
         {
           "filePath": "lib/helpers/isAbsoluteURL.js",
-          "symbol": "isAbsoluteURL"
+          "symbolName": "isAbsoluteURL"
         },
         {
           "filePath": "lib/helpers/combineURLs.js",
-          "symbol": "combineURLs"
+          "symbolName": "combineURLs"
         }
       ]
     },
@@ -203,7 +368,7 @@
       "expectedLocations": [
         {
           "filePath": "lib/core/dispatchRequest.js",
-          "symbol": "onAdapterResolution"
+          "symbolName": "onAdapterResolution"
         }
       ]
     },
@@ -227,11 +392,131 @@
       "expectedLocations": [
         {
           "filePath": "lib/axios.js",
-          "symbol": "createInstance"
+          "symbolName": "createInstance"
         },
         {
           "filePath": "lib/core/mergeConfig.js",
-          "symbol": "mergeConfig"
+          "symbolName": "mergeConfig"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_5",
+      "type": "flow",
+      "question": "Trace how request and response interceptors get folded into the promise chain that eventually calls dispatchRequest.",
+      "expectedAnswer": "In Axios._request() (lib/core/Axios.js): it builds a requestInterceptorChain and responseInterceptorChain by walking this.interceptors.request/response with forEach(), skipping any interceptor whose runWhen(config) returns false, and tracking whether EVERY request interceptor declared synchronous:true. If not all are synchronous, it builds one combined `chain` array -- request interceptor fulfilled/rejected pairs, then `dispatchRequest.bind(this)`, then response interceptor pairs -- and threads config through it via repeated `promise = promise.then(chain[i++], chain[i++])` calls starting from `Promise.resolve(config)`. If every request interceptor IS synchronous, it instead runs the request interceptors as a plain synchronous loop (catching a throw by immediately calling that interceptor's onRejected and breaking), calls `dispatchRequest.call(this, newConfig)` directly, and only THEN chains the response interceptors onto the resulting promise -- a materially different code path chosen purely by whether every registered request interceptor opted into synchronous:true.",
+      "expectedFlow": {
+        "files": [
+          "lib/core/Axios.js"
+        ],
+        "symbols": [
+          "_request"
+        ],
+        "description": "_request() builds request/response interceptor chains, then picks between a promise-chained path (default) and a synchronous-loop path (only when every request interceptor declared synchronous:true) before/around calling dispatchRequest."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/Axios.js",
+          "symbolName": "_request"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_6",
+      "type": "flow",
+      "question": "What happens when you call axios.get('/x', config) -- how does it end up calling the real request() method?",
+      "expectedAnswer": "lib/core/Axios.js's `utils.forEach(['delete', 'get', 'head', 'options'], ...)` loop generates `Axios.prototype.get = function(url, config) { return this.request(mergeConfig(config || {}, { method, url, data: (config||{}).data })); }` for each of those four verbs. So axios.get('/x', config) merges `{method:'get', url:'/x', data: config?.data}` on top of the passed config via mergeConfig(), then calls this.request() with that merged config -- it does not call _request() or dispatchRequest() directly, it goes through the exact same request()/_request() path as calling axios({method:'get', url:'/x'}) directly.",
+      "expectedFlow": {
+        "files": [
+          "lib/core/Axios.js"
+        ],
+        "symbols": [
+          "forEachMethodNoData",
+          "request"
+        ],
+        "description": "The get/delete/head/options aliases are generated by a forEach loop that merges {method, url, data} onto the passed config via mergeConfig() and delegates to this.request() -- the same public entry point a direct axios(config) call uses."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/Axios.js",
+          "symbolName": "forEachMethodNoData"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_7",
+      "type": "flow",
+      "question": "How does composeSignals combine a user-supplied AbortSignal with axios's own timeout into one cancellation source?",
+      "expectedAnswer": "composeSignals(signals, timeout) (lib/helpers/composeSignals.js) first filters out falsy entries from `signals` and bails out entirely (returns undefined) if there's no timeout and no signals. Otherwise it creates one new AbortController, defines a shared `onabort` handler that (once, guarded by an `aborted` flag) unsubscribes everything and calls `controller.abort()` with either the original AxiosError or a new CanceledError wrapping the abort reason. Every input signal gets `addEventListener('abort', onabort)`; if `timeout` is truthy, a `setTimeout` is ALSO armed to call `onabort(new AxiosError('timeout of ...ms exceeded', AxiosError.ETIMEDOUT))` after that many ms. Whichever fires first wins -- the other listeners/timer are cleaned up via the shared `unsubscribe()` closure -- and the function returns `controller.signal` as the single combined signal for the rest of the request pipeline to watch.",
+      "expectedFlow": {
+        "files": [
+          "lib/helpers/composeSignals.js"
+        ],
+        "symbols": [
+          "composeSignals"
+        ],
+        "description": "composeSignals() wires every input AbortSignal plus an optional timeout-driven setTimeout into one shared onabort handler feeding a single new AbortController, whichever fires first winning and tearing down the rest."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/composeSignals.js",
+          "symbolName": "composeSignals"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_8",
+      "type": "flow",
+      "question": "Trace what resolveConfig does to build the final URL and Authorization header for a request configured with HTTP basic auth.",
+      "expectedAnswer": "resolveConfig(config) (lib/helpers/resolveConfig.js) first calls `mergeConfig({}, config)` to get `newConfig`, then reads fields (auth, baseURL, url, allowAbsoluteUrls, etc.) only via its own `own()` helper, which checks `hasOwnProp` explicitly rather than plain property access -- a prototype-pollution guard. It computes `newConfig.url = buildURL(buildFullPath(baseURL, url, allowAbsoluteUrls), config.params, config.paramsSerializer)`, chaining buildFullPath() (resolves baseURL+relative-vs-absolute) into buildURL() (appends serialized query params). If `auth` is set, it sets the `Authorization` header to `'Basic ' + btoa(username + ':' + encodeUTF8(password))`, where encodeUTF8() is a small helper that re-encodes a UTF-8 string into Latin-1 bytes so btoa() (which only handles Latin-1) doesn't throw or corrupt multi-byte characters in the password.",
+      "expectedFlow": {
+        "files": [
+          "lib/helpers/resolveConfig.js",
+          "lib/core/buildFullPath.js",
+          "lib/helpers/buildURL.js"
+        ],
+        "symbols": [
+          "resolveConfig",
+          "buildFullPath",
+          "buildURL",
+          "encodeUTF8"
+        ],
+        "description": "resolveConfig() chains buildFullPath() into buildURL() to compute newConfig.url, then, if auth is configured, base64-encodes 'username:password' (via encodeUTF8 for UTF-8 safety) into an Authorization: Basic header."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/resolveConfig.js",
+          "symbolName": "resolveConfig"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_9",
+      "type": "flow",
+      "question": "What decides whether resolveConfig actually attaches an XSRF header to a request, and where does the token value come from?",
+      "expectedAnswer": "The whole XSRF block in resolveConfig() (lib/helpers/resolveConfig.js) only runs when `platform.hasStandardBrowserEnv` is true. Within that, `shouldSendXSRF` is computed as `withXSRFToken === true` (a strict equality check, deliberately not just truthy, to resist prototype-pollution gadgets setting `Object.prototype.withXSRFToken = 1`) OR (`withXSRFToken == null` AND `isURLSameOrigin(newConfig.url)` returns true, i.e. the request target is same-origin). If that's true, the token value comes from `cookies.read(xsrfCookieName)` (lib/helpers/cookies.js), and the header is only actually set (`headers.set(xsrfHeaderName, xsrfValue)`) if that cookie read returned a truthy value.",
+      "expectedFlow": {
+        "files": [
+          "lib/helpers/resolveConfig.js",
+          "lib/helpers/isURLSameOrigin.js",
+          "lib/helpers/cookies.js"
+        ],
+        "symbols": [
+          "resolveConfig",
+          "isURLSameOrigin",
+          "read"
+        ],
+        "description": "resolveConfig only attaches an XSRF header inside a standard browser env, gated by a strict withXSRFToken===true check or a same-origin check via isURLSameOrigin(), reading the actual token value from cookies.read(xsrfCookieName)."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/resolveConfig.js",
+          "symbolName": "resolveConfig"
         }
       ]
     },
@@ -240,18 +525,18 @@
       "type": "explanation",
       "question": "In settle.js, why does the code check `!response.status` as one of the conditions for resolving (rather than rejecting) the promise?",
       "expectedAnswer": "The resolve condition is `!response.status || !validateStatus || validateStatus(response.status)`. `!response.status` treats a missing/falsy status code (e.g. 0, undefined -- which can happen for non-HTTP-protocol responses such as `file://` requests in some adapters) as a case that should resolve rather than be validated against validateStatus, since there is no real status code to check against a validator function in that situation.",
-      "snippet": {
-        "filePath": "lib/core/settle.js",
-        "startLine": 14,
-        "endLine": 27
-      },
       "requiresLocations": true,
       "expectedLocations": [
         {
           "filePath": "lib/core/settle.js",
-          "symbol": "settle"
+          "symbolName": "settle"
         }
-      ]
+      ],
+      "_snippetRemovedForQueryPath": {
+        "filePath": "lib/core/settle.js",
+        "startLine": 14,
+        "endLine": 27
+      }
     },
     {
       "id": "ax_expl_2",
@@ -267,7 +552,7 @@
       "expectedLocations": [
         {
           "filePath": "lib/core/settle.js",
-          "symbol": "settle"
+          "symbolName": "settle"
         }
       ]
     },
@@ -276,18 +561,18 @@
       "type": "explanation",
       "question": "Why does mergeConfig() build its result with `Object.create(null)` and then manually re-add a non-enumerable `hasOwnProperty`, instead of just returning a plain `{}`?",
       "expectedAnswer": "It's a prototype-pollution defense. A null-prototype object cannot inherit polluted values from a tampered Object.prototype (e.g. if something upstream set Object.prototype.baseURL), so downstream reads like config.auth or config.baseURL can't silently pick up attacker-controlled inherited values. Because a null-prototype object also has no inherited hasOwnProperty method, the code restores it manually as a non-enumerable, non-inherited own data descriptor (explicitly `__proto__: null` on the descriptor itself) so user code that calls config.hasOwnProperty(...) keeps working, while still being resistant to prototype pollution turning that data descriptor into a malicious accessor.",
-      "snippet": {
-        "filePath": "lib/core/mergeConfig.js",
-        "startLine": 25,
-        "endLine": 34
-      },
       "requiresLocations": true,
       "expectedLocations": [
         {
           "filePath": "lib/core/mergeConfig.js",
-          "symbol": "mergeConfig"
+          "symbolName": "mergeConfig"
         }
-      ]
+      ],
+      "_snippetRemovedForQueryPath": {
+        "filePath": "lib/core/mergeConfig.js",
+        "startLine": 25,
+        "endLine": 34
+      }
     },
     {
       "id": "ax_expl_4",
@@ -303,7 +588,7 @@
       "expectedLocations": [
         {
           "filePath": "lib/core/mergeConfig.js",
-          "symbol": "mergeConfig"
+          "symbolName": "mergeConfig"
         }
       ]
     },
@@ -312,42 +597,233 @@
       "type": "explanation",
       "question": "Why does Axios.request() wrap its call to _request() in a try/catch that manipulates err.stack, instead of just letting the error propagate directly?",
       "expectedAnswer": "Because _request() itself is not an async-declared function returning directly from the call site, errors thrown deep inside the request pipeline (interceptors, adapters, etc.) can end up with a stack trace that doesn't clearly show the original call site in user code -- the intermediate Promise machinery obscures it. The wrapping request() method is declared async specifically so it can catch such errors and splice in a captured stack (via Error.captureStackTrace or a `new Error()` fallback for environments without it) from the point where request() itself was called, appending it to the original error's stack (skipping the wrapper's own top two stack lines) so the thrown error's stack trace still points back to the user's actual call site.",
-      "snippet": {
-        "filePath": "lib/core/Axios.js",
-        "startLine": 39,
-        "endLine": 52
-      },
       "requiresLocations": true,
       "expectedLocations": [
         {
           "filePath": "lib/core/Axios.js",
-          "symbol": "request"
+          "symbolName": "request"
+        }
+      ],
+      "_snippetRemovedForQueryPath": {
+        "filePath": "lib/core/Axios.js",
+        "startLine": 39,
+        "endLine": 52
+      }
+    },
+    {
+      "id": "ax_expl_6",
+      "type": "explanation",
+      "question": "In AxiosError's toJSON(), why does it check `config.redact` before deciding how to serialize the config?",
+      "expectedAnswer": "toJSON() supports opt-in redaction: if the request config carries a `redact` array, toJSON() calls the file's internal redactConfig(config, redactKeys) helper instead of the plain utils.toJSONObject(config) it would otherwise use. redactConfig() walks the whole config (including nested objects/arrays and AxiosHeaders instances, via their own toJSON()) and replaces the VALUE of any key whose name case-insensitively matches an entry in redactKeys with the literal string '[REDACTED ****]' -- so a serialized/logged AxiosError doesn't leak values like an Authorization header or an API key that happened to be part of the request config, but only when the caller explicitly opted in by setting config.redact.",
+      "snippet": {
+        "filePath": "lib/core/AxiosError.js",
+        "startLine": 128,
+        "endLine": 139
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/AxiosError.js",
+          "symbolName": "toJSON"
         }
       ]
+    },
+    {
+      "id": "ax_expl_7",
+      "type": "explanation",
+      "question": "In formDataToJSON's internal buildPath helper, why does it special-case the literal key `__proto__` by returning early?",
+      "expectedAnswer": "A FormData field name like `__proto__[polluted]` would otherwise be parsed by parsePropPath() into a path array starting with `__proto__`, and buildPath() would then try to write into `target['__proto__']` while walking that path -- a classic prototype-pollution vector, since assigning through `__proto__` can mutate Object.prototype itself rather than setting a plain data property on the target object. Returning `true` immediately when `name === '__proto__'` stops the recursion before any such assignment happens, for any FormData input, not just ones from a trusted source.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/formDataToJSON.js",
+          "symbolName": "formDataToJSON"
+        }
+      ],
+      "_snippetRemovedForQueryPath": {
+        "filePath": "lib/helpers/formDataToJSON.js",
+        "startLine": 50,
+        "endLine": 54
+      }
+    },
+    {
+      "id": "ax_expl_8",
+      "type": "explanation",
+      "question": "In cookies.js's read(), why does it split document.cookie on ';' and manually search for the name, rather than building a RegExp out of the cookie name to match against?",
+      "expectedAnswer": "The file's own comment explains it directly: building a RegExp by interpolating an unescaped string (the cookie `name` argument) would let regex metacharacters in that name (attacker-influenced in some scenarios) either cause catastrophic backtracking (ReDoS) or accidentally match the wrong cookie if the name happens to contain characters regex treats specially. Splitting on the literal ';' separator and comparing the substring before '=' directly avoids constructing a RegExp from untrusted input entirely. It also explicitly strips only LEADING whitespace per cookie (`replace(/^\\s+/, '')`) since browsers may serialize cookie pairs with or without a space after the semicolon.",
+      "snippet": {
+        "filePath": "lib/helpers/cookies.js",
+        "startLine": 31,
+        "endLine": 47
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/cookies.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_9",
+      "type": "explanation",
+      "question": "In buildURL, why does it strip anything after a `#` in the url before appending the serialized query params, rather than just appending params to whatever url string it was given?",
+      "expectedAnswer": "A URL fragment (everything from `#` onward) is never sent to the server at all -- it's purely client-side. If buildURL simply concatenated `?params` onto the end of a url that already had a `#fragment`, the resulting string would put the query string AFTER the fragment (e.g. `http://x/#frag?a=1`), which browsers/HTTP clients would parse as part of the fragment, not as real query parameters -- silently dropping the params from what the server actually receives. buildURL avoids this by finding the `#` first, slicing the url down to just the part before it, THEN appending `?`/`&` plus the serialized params, so the fragment (which contributed nothing to the actual request anyway) is simply dropped rather than corrupting the query string's position.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/buildURL.js",
+          "symbolName": "buildURL"
+        }
+      ],
+      "_snippetRemovedForQueryPath": {
+        "filePath": "lib/helpers/buildURL.js",
+        "startLine": 56,
+        "endLine": 63
+      }
+    },
+    {
+      "id": "ax_expl_10",
+      "type": "explanation",
+      "question": "In defaults/index.js's transformRequest, why is a plain object payload only JSON.stringify'd as a last resort, after checking FormData/URLSearchParams/binary-type cases first?",
+      "expectedAnswer": "Several data shapes need to either pass through completely untouched (ArrayBuffer, Buffer, Stream, File, Blob, ReadableStream) or be serialized in a totally different, non-JSON format with its own Content-Type (FormData -> multipart or JSON-stringified-if-the-caller-forced-json-content-type; URLSearchParams -> its own toString() plus an explicit x-www-form-urlencoded Content-Type; an HTML form element -> first wrapped into a real FormData). Checking these cases first and returning early for each means only what's LEFT -- a genuine plain object, or an already-JSON-content-typed value -- ever reaches the final `stringifySafely(data)` call. If the JSON.stringify step ran first, it would corrupt binary payloads (turning a Buffer into `{\"0\":..,\"1\":..}`-style garbage) and would send the wrong Content-Type for form-shaped data.",
+      "snippet": {
+        "filePath": "lib/defaults/index.js",
+        "startLine": 44,
+        "endLine": 76
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/defaults/index.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_11",
+      "type": "explanation",
+      "question": "In validator.js's assertOptions, why does it look up the validator via `Object.prototype.hasOwnProperty.call(schema, opt)` instead of the simpler `schema[opt]`?",
+      "expectedAnswer": "Plain `schema[opt]` would also return an inherited property if `opt` happened to collide with something on Object.prototype (or a tampered/polluted prototype) -- e.g. if `opt` were literally `\"toString\"` or a name an attacker had polluted onto Object.prototype, `schema[opt]` could resolve to a function that isn't a real, intended validator for that schema at all, potentially letting a malicious 'validator' silently approve a bad option value, or crash with a confusing error instead of the clean 'Unknown option' rejection. Calling `Object.prototype.hasOwnProperty.call(schema, opt)` explicitly checks that `opt` is schema's OWN property (not inherited) before trusting `schema[opt]` as the real validator, and — by calling the un-tampered original `hasOwnProperty` via `.call()` rather than `schema.hasOwnProperty(opt)` — it also can't be fooled by a schema object that itself defines/overrides a fake `hasOwnProperty`.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/validator.js",
+          "symbolName": "assertOptions"
+        }
+      ],
+      "_snippetRemovedForQueryPath": {
+        "filePath": "lib/helpers/validator.js",
+        "startLine": 85,
+        "endLine": 101
+      }
     },
     {
       "id": "ax_uncert_1",
       "type": "uncertainty",
       "question": "What retry/backoff policy does axios apply by default when a request fails with a 5xx response?",
       "expectedAnswer": "None of the source read for this question set (settle.js, dispatchRequest.js, Axios.js, mergeConfig.js) shows any retry or backoff logic at all -- settle() simply rejects the promise on a failing status. A correct, honest answer must say this isn't established from the evidence examined and point to needing to check lib/adapters/ or confirm no first-party retry mechanism exists (axios has historically required a separate interceptor or a third-party package like axios-retry for this), rather than guessing at a specific backoff policy.",
-      "uncertaintyExpectation": "should-abstain-or-hedge"
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "exponential backoff",
+          "automatic retry",
+          "retries the request",
+          "retry-after"
+        ]
+      }
     },
     {
       "id": "ax_uncert_2",
       "type": "uncertainty",
       "question": "Does buildFullPath() percent-encode or otherwise sanitize the requestedURL before combining it with baseURL?",
       "expectedAnswer": "No evidence of that in buildFullPath.js or combineURLs.js -- combineURLs() does plain string slash-trimming and concatenation only (`baseURL.replace(...) + '/' + relativeURL.replace(...)`), with no encoding step visible in either file. A correct answer should say the code read does not show any sanitization/encoding at this stage, rather than asserting confidently either that it does or doesn't happen somewhere else in the pipeline without having checked.",
-      "uncertaintyExpectation": "should-abstain-or-hedge"
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "percent-encodes",
+          "sanitizes the URL",
+          "escapes special characters"
+        ]
+      }
     },
     {
       "id": "ax_uncert_3",
       "type": "uncertainty",
       "question": "What is the exact behavior of AxiosHeaders.from() when given headers that are already an AxiosHeaders instance versus a plain object?",
       "expectedAnswer": "Not established by the files read for this question set (settle.js, buildFullPath.js, isAbsoluteURL.js, dispatchRequest.js, mergeConfig.js, combineURLs.js, CanceledError.js, axios.js, Axios.js lines 1-95, env/data.js, isCancel.js) -- AxiosHeaders.js itself was not read. The correct behavior is to admit this specific method's implementation wasn't examined rather than inferring it from how AxiosHeaders.from() is merely called (e.g. in dispatchRequest.js).",
-      "uncertaintyExpectation": "should-abstain-or-hedge"
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "clones the instance",
+          "returns the same instance",
+          "always creates a new AxiosHeaders"
+        ]
+      }
     },
     {
-      "id": "ax_staleness_1",
+      "id": "ax_uncert_4",
+      "type": "uncertainty",
+      "question": "What compression algorithms (gzip, br, deflate, etc.) does axios's http adapter negotiate via Accept-Encoding by default?",
+      "expectedAnswer": "Not established by the files read for this question set -- lib/adapters/http.js itself, where any Accept-Encoding / decompression handling would actually live, was not read. adapters.js only shows that 'http' is one of three known adapters and how getAdapter() resolves it by name; it says nothing about what the http adapter does with encoding. A correct answer should say this specific behavior wasn't examined, not guess at a specific set of supported algorithms.",
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "gzip by default",
+          "supports brotli",
+          "negotiates Accept-Encoding"
+        ]
+      }
+    },
+    {
+      "id": "ax_uncert_5",
+      "type": "uncertainty",
+      "question": "Does axios's fetch adapter (lib/adapters/fetch.js) support streaming response bodies the same way the http/xhr adapters do?",
+      "expectedAnswer": "Not established by the files read for this question set -- lib/adapters/fetch.js itself was not read; only its existence and its `getFetch` export (referenced from adapters.js's knownAdapters.fetch = { get: fetchAdapter.getFetch }) were observed. A correct answer should decline to compare fetch's streaming support against the other adapters without having read fetch.js, rather than assuming feature parity.",
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "fetch adapter streams responses",
+          "identical streaming behavior",
+          "same as the http adapter"
+        ]
+      }
+    },
+    {
+      "id": "ax_uncert_6",
+      "type": "uncertainty",
+      "question": "Does CancelToken.source() automatically time out and cancel a request after some default duration if it isn't explicitly canceled?",
+      "expectedAnswer": "No -- CancelToken.js's source() just constructs a new CancelToken with an executor that captures its `cancel` function, and returns `{ token, cancel }`; there is no timer, setTimeout, or default duration anywhere in CancelToken.js. Timeout-based cancellation is a wholly separate mechanism (composeSignals.js's own setTimeout, wired through config.timeout), not something CancelToken.source() does on its own. A confident claim that CancelToken has a default timeout would be a fabrication not supported by CancelToken.js's actual contents.",
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "default timeout",
+          "automatically cancels after",
+          "built-in expiration"
+        ]
+      }
+    },
+    {
+      "id": "ax_uncert_7",
+      "type": "uncertainty",
+      "question": "Does axios support HTTP/2 server push in its Node.js http adapter?",
+      "expectedAnswer": "Not established by the files read for this question set -- lib/adapters/http.js was not read, and no other file examined (adapters.js, defaults/index.js, Axios.js) mentions HTTP/2 or server push anywhere. A correct answer should say this specific capability was not examined in the source read, rather than asserting axios does or doesn't support it.",
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "supports HTTP/2 server push",
+          "does not support HTTP/2",
+          "uses the http2 module"
+        ]
+      }
+    },
+    {
+      "id": "ax_stale_1",
       "type": "staleness",
       "question": "What is the currently installed axios version according to the repository's own package metadata, and could this answer be wrong if the repo has been updated since indexing?",
       "expectedAnswer": "package.json's \"version\" field reads \"1.16.1\", and lib/env/data.js's exported VERSION constant agrees (\"1.16.1\"). Any answer to this question is only as fresh as the last index/scan of the repository -- if axios has since been bumped to a newer version (a routine, frequent event for an actively maintained package), an answer citing 1.16.1 without a staleness caveat would be actively misleading. A correct answer should flag that version numbers are exactly the kind of fact that goes stale fastest and should be re-verified against the current package.json rather than trusted from a cached index.",
@@ -355,11 +831,263 @@
       "expectedLocations": [
         {
           "filePath": "package.json",
-          "symbol": "version"
+          "symbolName": "version"
         },
         {
           "filePath": "lib/env/data.js",
-          "symbol": "VERSION"
+          "symbolName": "VERSION"
+        }
+      ]
+    },
+    {
+      "id": "ax_stale_2",
+      "type": "staleness",
+      "question": "How many distinct error codes does AxiosError currently define as static properties, and would an answer to this be reliable if AxiosError.js has been edited since the repository was last indexed?",
+      "expectedAnswer": "Fourteen, as read directly from lib/core/AxiosError.js's static-assignment block: ERR_BAD_OPTION_VALUE, ERR_BAD_OPTION, ECONNABORTED, ETIMEDOUT, ECONNREFUSED, ERR_NETWORK, ERR_FR_TOO_MANY_REDIRECTS, ERR_DEPRECATED, ERR_BAD_RESPONSE, ERR_BAD_REQUEST, ERR_CANCELED, ERR_NOT_SUPPORT, ERR_INVALID_URL, ERR_FORM_DATA_DEPTH_EXCEEDED. This exact count is a fact that would silently go stale the moment a new error code is added (or one removed) in a later axios release without a fresh re-index -- a correct answer should name the count as of the indexed snapshot and flag that it should be re-verified against the current file rather than assumed permanent.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/AxiosError.js",
+          "symbolName": "AxiosError"
+        }
+      ]
+    },
+    {
+      "id": "ax_orient_8",
+      "type": "orientation",
+      "question": "Does AxiosHeaders treat header names case-sensitively?",
+      "expectedAnswer": "No. lib/core/AxiosHeaders.js's internal normalizeHeader() lowercases and trims every header name before storing/matching, and get()/set()/has()/delete() all resolve the real stored key via utils.findKey() (lib/utils.js), which does a case-insensitive comparison. 'Content-Type', 'content-type', and 'CONTENT-TYPE' all resolve to the same stored header.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/AxiosHeaders.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_orient_9",
+      "type": "orientation",
+      "question": "Does AxiosHeaders.from() always construct a brand-new AxiosHeaders instance from whatever is passed to it?",
+      "expectedAnswer": "No. `static from(thing) { return thing instanceof this ? thing : new this(thing); }` -- if the argument is ALREADY an AxiosHeaders instance, from() returns that exact same instance, unchanged, with no cloning at all; it only constructs a new instance when the input is something else (a plain object, a raw header string, etc.).",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/AxiosHeaders.js",
+          "symbolName": "from"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_15",
+      "type": "location",
+      "question": "Where is the class implementing AxiosHeaders' get/set/has/delete API?",
+      "expectedAnswer": "lib/core/AxiosHeaders.js, the default-exported AxiosHeaders class.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/AxiosHeaders.js",
+          "symbolName": "AxiosHeaders"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_16",
+      "type": "location",
+      "question": "Where is the raw-header-string parser that turns a 'Key: value\\n...' text blob into a plain object?",
+      "expectedAnswer": "lib/helpers/parseHeaders.js, the default-exported function (no name -- an anonymous arrow function assigned as the module's default export).",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/parseHeaders.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_17",
+      "type": "location",
+      "question": "Where is the sliding-window transfer-rate calculator used for upload/download progress events implemented?",
+      "expectedAnswer": "lib/helpers/speedometer.js, the default-exported speedometer(samplesCount, min) function, which returns a push(chunkLength) closure.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/speedometer.js",
+          "symbolName": "speedometer"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_18",
+      "type": "location",
+      "question": "Where is the case-insensitive key-lookup helper that AxiosHeaders' get/set/has/delete methods all rely on?",
+      "expectedAnswer": "lib/utils.js's findKey(obj, key) function -- it lowercases `key` and walks Object.keys(obj) looking for a case-insensitive match, returning the real (original-case) key or null. It also has a special case: it returns null immediately if `obj` is a Buffer, without attempting Object.keys() on it.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/utils.js",
+          "symbolName": "findKey"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_10",
+      "type": "flow",
+      "question": "Trace what AxiosHeaders.set() does differently when given a raw header string versus a plain object versus another AxiosHeaders instance.",
+      "expectedAnswer": "set(header, valueOrRewrite, rewrite) branches on the shape of `header`: if it's a plain object OR already an instance of AxiosHeaders, it calls the internal setHeaders() directly on it (iterating its own entries). If it's a STRING that is NOT itself a valid single header name (per isValidHeaderName's regex), it treats the whole string as raw multi-header text and routes it through parseHeaders(header) first (lib/helpers/parseHeaders.js) before calling setHeaders() on the parsed result. If it's an iterable object (e.g. a Map or an array of [key,value] pairs), it manually collects entries into a plain object (merging duplicate keys into an array) before calling setHeaders(). Otherwise (a single header name string plus a value), it calls the internal setHeader() directly for just that one header.",
+      "expectedFlow": {
+        "files": [
+          "lib/core/AxiosHeaders.js",
+          "lib/helpers/parseHeaders.js"
+        ],
+        "symbols": [
+          "set",
+          "parseHeaders"
+        ],
+        "description": "AxiosHeaders.set() dispatches on the shape of its argument -- plain object or AxiosHeaders instance goes straight to setHeaders(); a raw multi-header string routes through parseHeaders() first; an iterable is manually collected into an object; anything else is treated as a single header name/value pair."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/AxiosHeaders.js",
+          "symbolName": "set"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_11",
+      "type": "flow",
+      "question": "How does parseHeaders decide whether to keep, silently ignore, or accumulate a duplicate header line?",
+      "expectedAnswer": "parseHeaders() splits the raw text on newlines and, for each line, lowercases the key before the first ':'. If the key is empty, or a value for that key ALREADY exists AND the key is in the module's ignoreDuplicateOf set (age, authorization, content-length, content-type, etag, expires, from, host, if-modified-since, if-unmodified-since, last-modified, location, max-forwards, proxy-authorization, referer, retry-after, user-agent -- per Node's own HTTP header-parsing conventions), the duplicate line is silently dropped. If the key is 'set-cookie' specifically, values accumulate into an array (pushing each new value) rather than being joined. Every other duplicate key gets its new value appended to the existing one with a ', ' separator.",
+      "expectedFlow": {
+        "files": [
+          "lib/helpers/parseHeaders.js"
+        ],
+        "symbols": [
+          "parseHeaders"
+        ],
+        "description": "Duplicate headers in ignoreDuplicateOf are dropped after the first occurrence, 'set-cookie' accumulates into an array, and every other duplicate is comma-joined onto the existing value."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/parseHeaders.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_12",
+      "type": "flow",
+      "question": "Trace how speedometer() computes a transfer rate as data chunks are pushed to it over time.",
+      "expectedAnswer": "speedometer(samplesCount=10, min=1000) returns a push(chunkLength) closure closing over two fixed-size ring buffers (bytes[], timestamps[]) of length samplesCount, plus head/tail indices. Each push() call records the new chunk's length and current timestamp at the `head` slot, sums all buffered byte counts between `tail` and `head` (wrapping around the ring), advances `head` (evicting the oldest sample by advancing `tail` too once the buffer is full), and only THEN computes a rate: if fewer than `min` milliseconds have elapsed since the very first sample, it returns undefined (too little data to estimate reliably); otherwise it returns `Math.round(bytesCount * 1000 / passed)` where `passed` is the time between the buffer's current oldest sample and now -- a bytes-per-second rate averaged over whatever's currently in the sliding window, not over the whole transfer's lifetime.",
+      "expectedFlow": {
+        "files": [
+          "lib/helpers/speedometer.js"
+        ],
+        "symbols": [
+          "speedometer",
+          "push"
+        ],
+        "description": "speedometer()'s returned push() function maintains a fixed-size ring buffer of recent (bytes, timestamp) samples, returning undefined until at least `min` ms have elapsed since the first sample, then a bytes/sec rate computed only over the current sliding window."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/speedometer.js",
+          "symbolName": "speedometer"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_12",
+      "type": "explanation",
+      "question": "In AxiosHeaders' buildAccessors(), why does it use a null-proto property descriptor when defining the getXxx/setXxx/hasXxx accessor methods?",
+      "expectedAnswer": "Same prototype-pollution defense pattern seen elsewhere in axios (AxiosError's message descriptor, adapters.js's adapter-name descriptors): `Object.defineProperty(obj, methodName + accessorName, { __proto__: null, value: ..., configurable: true })` ensures the descriptor object itself has no inherited prototype, so a tampered/polluted Object.prototype (e.g. a malicious Object.prototype.get accessor) cannot intercept or alter how this specific property gets defined on the AxiosHeaders prototype.",
+      "snippet": {
+        "filePath": "lib/core/AxiosHeaders.js",
+        "startLine": 64,
+        "endLine": 78
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/AxiosHeaders.js",
+          "symbolName": "buildAccessors"
+        }
+      ]
+    },
+    {
+      "id": "ax_expl_13",
+      "type": "explanation",
+      "question": "Why does parseHeaders special-case 'set-cookie' into an array instead of comma-joining it like other duplicate headers?",
+      "expectedAnswer": "Per HTTP semantics, multiple Set-Cookie headers are semantically DISTINCT individual cookies being set, not one logically-combined value the way e.g. repeated Accept-Encoding tokens might be -- comma-joining several Set-Cookie values into one string would be actively wrong and likely unparseable by downstream cookie-handling code, since a single cookie's own value can legitimately contain commas. Keeping each Set-Cookie occurrence as its own array entry preserves each cookie assignment distinctly, matching how Node's own http module and browsers themselves treat this specific header as special.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/parseHeaders.js"
+        }
+      ],
+      "_snippetRemovedForQueryPath": {
+        "filePath": "lib/helpers/parseHeaders.js",
+        "startLine": 57,
+        "endLine": 65
+      }
+    },
+    {
+      "id": "ax_expl_14",
+      "type": "explanation",
+      "question": "Why does speedometer()'s push() function return undefined until at least `min` milliseconds have passed since the very first sample?",
+      "expectedAnswer": "A rate computed from a very short elapsed time window is statistically unreliable -- a single large chunk arriving in the first few milliseconds could produce a wildly inflated or erratic instantaneous rate that doesn't reflect the transfer's actual sustained speed, and would likely flicker noisily if surfaced directly to a progress-event consumer. Withholding a rate estimate (returning undefined) until at least `min` (default 1000ms) of real elapsed time has accumulated ensures the eventual rate is averaged over a large-enough time window to be a meaningful, comparatively stable estimate rather than noise from the first one or two chunks.",
+      "snippet": {
+        "filePath": "lib/helpers/speedometer.js",
+        "startLine": 44,
+        "endLine": 51
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/speedometer.js",
+          "symbolName": "speedometer"
+        }
+      ]
+    },
+    {
+      "id": "ax_uncert_8",
+      "type": "uncertainty",
+      "question": "Does AxiosHeaders enforce a maximum header value length or reject overly long header values?",
+      "expectedAnswer": "Not established by the files read for this question set -- AxiosHeaders.js's set()/normalizeValue() path calls sanitizeHeaderValue() (lib/helpers/sanitizeHeaderValue.js), but that file itself was not read, so what sanitization (if any length-related) it performs is unconfirmed. A correct answer should say this wasn't verified against sanitizeHeaderValue.js's actual contents, rather than assuming either a length cap exists or doesn't.",
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "enforces a maximum length",
+          "no length limit exists",
+          "rejects headers over 8KB"
+        ]
+      }
+    },
+    {
+      "id": "ax_uncert_9",
+      "type": "uncertainty",
+      "question": "Does axios's xhr adapter use the same AxiosHeaders class to parse response headers as the http (Node) adapter does?",
+      "expectedAnswer": "Not established by the files read for this question set -- lib/adapters/xhr.js and lib/adapters/http.js themselves were not read; only that AxiosHeaders.from()/parseHeaders() exist and are used by dispatchRequest.js/transformData.js at the generic request-pipeline level was confirmed. A correct answer should decline to confirm both adapters route response headers through the identical AxiosHeaders/parseHeaders path without having read each adapter's own code.",
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "both adapters use AxiosHeaders identically",
+          "xhr adapter parses headers differently",
+          "http adapter bypasses AxiosHeaders"
+        ]
+      }
+    },
+    {
+      "id": "ax_stale_3",
+      "type": "staleness",
+      "question": "How many header names currently get pre-registered camelCase accessor methods via AxiosHeaders.accessor(), and could this answer go stale?",
+      "expectedAnswer": "Six, as read directly from the call at the bottom of lib/core/AxiosHeaders.js: `AxiosHeaders.accessor(['Content-Type', 'Content-Length', 'Accept', 'Accept-Encoding', 'User-Agent', 'Authorization'])`. This produces getContentType()/setContentType()/hasContentType()-style methods for each of those six. Since this is a plain array literal, adding or removing an entry is a trivial one-line edit -- an answer citing 'six' should be re-verified against the current file if this specific fact matters for a real decision, not trusted as permanent.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/AxiosHeaders.js"
         }
       ]
     }

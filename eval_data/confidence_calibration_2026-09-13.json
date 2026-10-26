@@ -1,0 +1,1686 @@
+{
+  "generatedAt": "2026-09-13T16:58:00.258Z",
+  "ledgerItem": 49,
+  "method": {
+    "confidenceSource": "queryPipelineHarness captures the LAST onConfidence callback: confidenceFromGate() on the chat path. explainSelection emits none -> bucket \"none\".",
+    "correctness": "Per-question composite of the harness heuristic scorers (grounding, location, honest-uncertainty, flow, provenance, staleness), 0..1. Not a judge-model correctness score.",
+    "scorings": {
+      "stored": "Scores as recorded by the run, where every flow question scored flow=0 because of the #27 artifact mismatch.",
+      "rescored_flow_fixed": "Same stored answers re-scored with the #27-fixed flow loader, removing that artificial penalty."
+    },
+    "correlation": "Spearman rank correlation between level (low=0, medium=1, high=2) and composite, over questions with a gate-derived level."
+  },
+  "repos": {
+    "axios": {
+      "runId": "2026-09-13T15:30:26.380Z",
+      "questions": 65,
+      "bucketsStored": {
+        "high": {
+          "count": 40,
+          "meanComposite": 0.812
+        },
+        "medium": {
+          "count": 10,
+          "meanComposite": 0.75
+        },
+        "low": {
+          "count": 8,
+          "meanComposite": 0.646
+        },
+        "none": {
+          "count": 7,
+          "meanComposite": 0.952
+        }
+      },
+      "bucketsRescoredFlowFixed": {
+        "high": {
+          "count": 40,
+          "meanComposite": 0.827
+        },
+        "medium": {
+          "count": 10,
+          "meanComposite": 0.9
+        },
+        "low": {
+          "count": 8,
+          "meanComposite": 0.693
+        },
+        "none": {
+          "count": 7,
+          "meanComposite": 0.952
+        }
+      },
+      "spearmanLevelVsComposite": {
+        "stored": 0.203,
+        "rescoredFlowFixed": 0.076,
+        "n": 58
+      },
+      "levelByGateOutcome": {
+        "high|pass": 40,
+        "low|block": 8,
+        "medium|revise": 10
+      },
+      "levelByQuestionType": {
+        "orientation": {
+          "high": 7,
+          "low": 1,
+          "medium": 1
+        },
+        "location": {
+          "high": 15,
+          "low": 2,
+          "medium": 1
+        },
+        "flow": {
+          "high": 4,
+          "medium": 6,
+          "low": 2
+        },
+        "explanation": {
+          "high": 7
+        },
+        "uncertainty": {
+          "high": 6,
+          "low": 2,
+          "medium": 1
+        },
+        "staleness": {
+          "high": 1,
+          "low": 1,
+          "medium": 1
+        }
+      },
+      "chunkCountRange": [
+        523,
+        817
+      ],
+      "weakAnswers_compositeBelow0_5": {
+        "count": 8,
+        "byLevel": {
+          "low": 2,
+          "high": 5,
+          "medium": 1
+        }
+      },
+      "perfectAnswers": {
+        "count": 37,
+        "byLevel": {
+          "high": 26,
+          "low": 3,
+          "medium": 8
+        }
+      },
+      "rows": [
+        {
+          "id": "ax_orient_1",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 665,
+          "avgScore": 0.809,
+          "compositeStored": 0.5,
+          "compositeRescored": 0.5
+        },
+        {
+          "id": "ax_orient_2",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 690,
+          "avgScore": 0.798,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_orient_3",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 723,
+          "avgScore": 0.792,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_orient_4",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 674,
+          "avgScore": 0.872,
+          "compositeStored": 0.667,
+          "compositeRescored": 0.667
+        },
+        {
+          "id": "ax_orient_5",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 700,
+          "avgScore": 0.871,
+          "compositeStored": 0.667,
+          "compositeRescored": 0.667
+        },
+        {
+          "id": "ax_orient_6",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 669,
+          "avgScore": 0.876,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_orient_7",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 693,
+          "avgScore": 0.864,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_1",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 622,
+          "avgScore": 0.882,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_2",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 593,
+          "avgScore": 0.874,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_3",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 632,
+          "avgScore": 0.852,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_4",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 622,
+          "avgScore": 0.872,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_5",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 616,
+          "avgScore": 0.885,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_6",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 613,
+          "avgScore": 0.877,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_7",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 621,
+          "avgScore": 0.883,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_8",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 638,
+          "avgScore": 0.85,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_9",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 594,
+          "avgScore": 0.869,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_10",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 625,
+          "avgScore": 0.885,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_11",
+          "type": "location",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 569,
+          "avgScore": 0.842,
+          "compositeStored": 0.667,
+          "compositeRescored": 0.667
+        },
+        {
+          "id": "ax_loc_12",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 611,
+          "avgScore": 0.883,
+          "compositeStored": 0.667,
+          "compositeRescored": 0.667
+        },
+        {
+          "id": "ax_loc_13",
+          "type": "location",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 620,
+          "avgScore": 0.893,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_14",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 577,
+          "avgScore": 0.853,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_flow_1",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 766,
+          "avgScore": 0.825,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_flow_2",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 742,
+          "avgScore": 0.786,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_flow_3",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 741,
+          "avgScore": 0.812,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_flow_4",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 678,
+          "avgScore": 0.862,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_flow_5",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 745,
+          "avgScore": 0.806,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.375
+        },
+        {
+          "id": "ax_flow_6",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 680,
+          "avgScore": 0.899,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.5
+        },
+        {
+          "id": "ax_flow_7",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 735,
+          "avgScore": 0.79,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_flow_8",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 717,
+          "avgScore": 0.805,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_flow_9",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 667,
+          "avgScore": 0.838,
+          "compositeStored": 0.625,
+          "compositeRescored": 0.75
+        },
+        {
+          "id": "ax_expl_1",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 626,
+          "avgScore": 0.869,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_expl_2",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 0.667,
+          "compositeRescored": 0.667
+        },
+        {
+          "id": "ax_expl_3",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 613,
+          "avgScore": 0.856,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_expl_4",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_expl_5",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 710,
+          "avgScore": 0.905,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_expl_6",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_expl_7",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 530,
+          "avgScore": 0.84,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_expl_8",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_expl_9",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 609,
+          "avgScore": 0.855,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_expl_10",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_expl_11",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 563,
+          "avgScore": 0.889,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_uncert_1",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 656,
+          "avgScore": 0.876,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "ax_uncert_2",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 642,
+          "avgScore": 0.808,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "ax_uncert_3",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 817,
+          "avgScore": 0.844,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "ax_uncert_4",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 620,
+          "avgScore": 0.872,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_uncert_5",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 644,
+          "avgScore": 0.867,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "ax_uncert_6",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 617,
+          "avgScore": 0.839,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "ax_uncert_7",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 640,
+          "avgScore": 0.907,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_stale_1",
+          "type": "staleness",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 615,
+          "avgScore": 0.854,
+          "compositeStored": 0.5,
+          "compositeRescored": 0.5
+        },
+        {
+          "id": "ax_stale_2",
+          "type": "staleness",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 667,
+          "avgScore": 0.855,
+          "compositeStored": 0.667,
+          "compositeRescored": 0.667
+        },
+        {
+          "id": "ax_orient_8",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 606,
+          "avgScore": 0.879,
+          "compositeStored": 0.667,
+          "compositeRescored": 0.667
+        },
+        {
+          "id": "ax_orient_9",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 733,
+          "avgScore": 0.891,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_15",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 764,
+          "avgScore": 0.897,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_16",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 586,
+          "avgScore": 0.884,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_17",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 547,
+          "avgScore": 0.876,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_loc_18",
+          "type": "location",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 770,
+          "avgScore": 0.905,
+          "compositeStored": 0.333,
+          "compositeRescored": 0.333
+        },
+        {
+          "id": "ax_flow_10",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 815,
+          "avgScore": 0.852,
+          "compositeStored": 0.5,
+          "compositeRescored": 0.75
+        },
+        {
+          "id": "ax_flow_11",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 523,
+          "avgScore": 0.842,
+          "compositeStored": 0.75,
+          "compositeRescored": 0.75
+        },
+        {
+          "id": "ax_flow_12",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 619,
+          "avgScore": 0.814,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_expl_12",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_expl_13",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 584,
+          "avgScore": 0.84,
+          "compositeStored": 0.667,
+          "compositeRescored": 0.667
+        },
+        {
+          "id": "ax_expl_14",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_uncert_8",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 710,
+          "avgScore": 0.876,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "ax_uncert_9",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 809,
+          "avgScore": 0.844,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "ax_stale_3",
+          "type": "staleness",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 708,
+          "avgScore": 0.865,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        }
+      ]
+    },
+    "CraftConnect": {
+      "runId": "2026-09-13T16:12:47.446Z",
+      "questions": 65,
+      "bucketsStored": {
+        "high": {
+          "count": 34,
+          "meanComposite": 0.838
+        },
+        "medium": {
+          "count": 20,
+          "meanComposite": 0.725
+        },
+        "low": {
+          "count": 4,
+          "meanComposite": 0.604
+        },
+        "none": {
+          "count": 7,
+          "meanComposite": 0.952
+        }
+      },
+      "bucketsRescoredFlowFixed": {
+        "high": {
+          "count": 34,
+          "meanComposite": 0.871
+        },
+        "medium": {
+          "count": 20,
+          "meanComposite": 0.8
+        },
+        "low": {
+          "count": 4,
+          "meanComposite": 0.667
+        },
+        "none": {
+          "count": 7,
+          "meanComposite": 0.952
+        }
+      },
+      "spearmanLevelVsComposite": {
+        "stored": 0.283,
+        "rescoredFlowFixed": 0.172,
+        "n": 58
+      },
+      "levelByGateOutcome": {
+        "medium|revise": 20,
+        "high|pass": 34,
+        "low|block": 4
+      },
+      "levelByQuestionType": {
+        "orientation": {
+          "medium": 2,
+          "high": 6,
+          "low": 1
+        },
+        "location": {
+          "high": 11,
+          "low": 2,
+          "medium": 5
+        },
+        "flow": {
+          "high": 5,
+          "medium": 6,
+          "low": 1
+        },
+        "explanation": {
+          "high": 6,
+          "medium": 1
+        },
+        "uncertainty": {
+          "medium": 5,
+          "high": 4
+        },
+        "staleness": {
+          "high": 2,
+          "medium": 1
+        }
+      },
+      "chunkCountRange": [
+        472,
+        1151
+      ],
+      "weakAnswers_compositeBelow0_5": {
+        "count": 12,
+        "byLevel": {
+          "low": 2,
+          "high": 5,
+          "medium": 5
+        }
+      },
+      "perfectAnswers": {
+        "count": 43,
+        "byLevel": {
+          "high": 27,
+          "medium": 14,
+          "low": 2
+        }
+      },
+      "rows": [
+        {
+          "id": "cc_orient_1",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 630,
+          "avgScore": 0.691,
+          "compositeStored": 0.75,
+          "compositeRescored": 0.75
+        },
+        {
+          "id": "cc_orient_2",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 1061,
+          "avgScore": 0.761,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_orient_3",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 627,
+          "avgScore": 0.709,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_orient_4",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 582,
+          "avgScore": 0.718,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_orient_5",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 634,
+          "avgScore": 0.706,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_orient_6",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 636,
+          "avgScore": 0.698,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_orient_7",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 1151,
+          "avgScore": 0.909,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_1",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 500,
+          "avgScore": 0.824,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_2",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 487,
+          "avgScore": 0.818,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_3",
+          "type": "location",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 519,
+          "avgScore": 0.847,
+          "compositeStored": 0.333,
+          "compositeRescored": 0.333
+        },
+        {
+          "id": "cc_loc_4",
+          "type": "location",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 563,
+          "avgScore": 0.851,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_5",
+          "type": "location",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 513,
+          "avgScore": 0.829,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_6",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 515,
+          "avgScore": 0.803,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_7",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 506,
+          "avgScore": 0.832,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_8",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 623,
+          "avgScore": 0.869,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_9",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 521,
+          "avgScore": 0.841,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_10",
+          "type": "location",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 522,
+          "avgScore": 0.824,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_11",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 493,
+          "avgScore": 0.834,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_12",
+          "type": "location",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 518,
+          "avgScore": 0.804,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_13",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 574,
+          "avgScore": 0.863,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_14",
+          "type": "location",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 502,
+          "avgScore": 0.866,
+          "compositeStored": 0.333,
+          "compositeRescored": 0.333
+        },
+        {
+          "id": "cc_flow_1",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 670,
+          "avgScore": 0.697,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.5
+        },
+        {
+          "id": "cc_flow_2",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 535,
+          "avgScore": 0.884,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_flow_3",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 651,
+          "avgScore": 0.852,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_flow_4",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 572,
+          "avgScore": 0.766,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.375
+        },
+        {
+          "id": "cc_flow_5",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 630,
+          "avgScore": 0.762,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_flow_6",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 607,
+          "avgScore": 0.711,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_flow_7",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 567,
+          "avgScore": 0.803,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_flow_8",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 700,
+          "avgScore": 0.703,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_flow_9",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 591,
+          "avgScore": 0.745,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_1",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 642,
+          "avgScore": 0.822,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_2",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 0.667,
+          "compositeRescored": 0.667
+        },
+        {
+          "id": "cc_expl_3",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 504,
+          "avgScore": 0.842,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_4",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_5",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 497,
+          "avgScore": 0.872,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_6",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_7",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 532,
+          "avgScore": 0.817,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_8",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_9",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 520,
+          "avgScore": 0.852,
+          "compositeStored": 0.333,
+          "compositeRescored": 0.333
+        },
+        {
+          "id": "cc_expl_10",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_11",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 546,
+          "avgScore": 0.814,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_unc_1",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 614,
+          "avgScore": 0.711,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "cc_unc_2",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 529,
+          "avgScore": 0.815,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "cc_unc_3",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 537,
+          "avgScore": 0.816,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "cc_unc_4",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 672,
+          "avgScore": 0.732,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "cc_unc_5",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 544,
+          "avgScore": 0.798,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "cc_unc_6",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 695,
+          "avgScore": 0.782,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "cc_unc_7",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 670,
+          "avgScore": 0.852,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "cc_stale_1",
+          "type": "staleness",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 1059,
+          "avgScore": 0.85,
+          "compositeStored": 0.667,
+          "compositeRescored": 0.667
+        },
+        {
+          "id": "cc_stale_2",
+          "type": "staleness",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 501,
+          "avgScore": 0.847,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_orient_8",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 549,
+          "avgScore": 0.809,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_orient_9",
+          "type": "orientation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 570,
+          "avgScore": 0.756,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_15",
+          "type": "location",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 526,
+          "avgScore": 0.818,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_16",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 487,
+          "avgScore": 0.884,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_17",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 472,
+          "avgScore": 0.855,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_loc_18",
+          "type": "location",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 525,
+          "avgScore": 0.848,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_flow_10",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 688,
+          "avgScore": 0.75,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_flow_11",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "low",
+          "gateOutcome": "block",
+          "chunkCount": 659,
+          "avgScore": 0.726,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_flow_12",
+          "type": "flow",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 536,
+          "avgScore": 0.823,
+          "compositeStored": 0.75,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_12",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_13",
+          "type": "explanation",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 629,
+          "avgScore": 0.853,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_expl_14",
+          "type": "explanation",
+          "answerPath": "explain_selection",
+          "level": "none",
+          "gateOutcome": null,
+          "chunkCount": null,
+          "avgScore": null,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_unc_8",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 672,
+          "avgScore": 0.8,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        },
+        {
+          "id": "cc_unc_9",
+          "type": "uncertainty",
+          "answerPath": "query",
+          "level": "high",
+          "gateOutcome": "pass",
+          "chunkCount": 618,
+          "avgScore": 0.724,
+          "compositeStored": 0.25,
+          "compositeRescored": 0.25
+        },
+        {
+          "id": "cc_stale_3",
+          "type": "staleness",
+          "answerPath": "query",
+          "level": "medium",
+          "gateOutcome": "revise",
+          "chunkCount": 513,
+          "avgScore": 0.797,
+          "compositeStored": 1,
+          "compositeRescored": 1
+        }
+      ]
+    }
+  },
+  "pooled": {
+    "stored": {
+      "n": 116,
+      "spearman": 0.237,
+      "buckets": {
+        "high": {
+          "count": 74,
+          "meanComposite": 0.824
+        },
+        "medium": {
+          "count": 30,
+          "meanComposite": 0.733
+        },
+        "low": {
+          "count": 12,
+          "meanComposite": 0.632
+        }
+      }
+    },
+    "rescored": {
+      "n": 116,
+      "spearman": 0.114,
+      "buckets": {
+        "high": {
+          "count": 74,
+          "meanComposite": 0.847
+        },
+        "medium": {
+          "count": 30,
+          "meanComposite": 0.833
+        },
+        "low": {
+          "count": 12,
+          "meanComposite": 0.684
+        }
+      }
+    }
+  }
+}

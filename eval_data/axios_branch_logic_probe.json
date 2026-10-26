@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0",
+  "name": "axios branch-logic ceiling probe (generator ablation)",
+  "notes": "Targeted probe set for the generator-model ablation described in docs/engineering-log/MODEL_CEILING_ABLATION_2026-09-12.md. Every question targets a conditional whose correct answer is COUNTERINTUITIVE -- the shape LIMITATIONS.md §1.1 documents the local 7B inverting (it 'answers from plausibility, not from evaluating the boolean'). Ground truth for each was verified by reading eval_repos/axios/lib/... directly on 2026-09-12, not carried over from a prior report. bl_1/bl_2 target lib/core/buildFullPath.js's allowAbsoluteUrls override, the case reproduced live twice (2026-07-09 and 2026-09-09); their wording is NEW, written for this probe -- the original questions' verbatim text was not recorded in any report, so this reconstructs the target condition, not the exact prompt. bl_3 is ax_expl_1 copied verbatim from axios_golden_ragas.json (the settle.js case, also named in §1.1). bl_4 is a control: a conditional whose correct answer MATCHES the intuitive prior, included so a model scoring well on bl_1-bl_3 cannot be explained by it simply being better at everything. IMPORTANT CONFOUND, disclosed: buildFullPath.js's own JSDoc says 'If the requestURL is absolute, this function returns the requestedURL untouched', which the code contradicts when allowAbsoluteUrls === false. If that docstring is in the evidence packet, a model answering 'returns it unchanged' may be faithfully following stale documentation rather than failing at boolean logic -- see the ablation report's confound section. SNIPPETS DELIBERATELY OMITTED: queryPipelineHarness.ts:264 routes any explanation-type question that HAS a snippet to QueryDispatcher.explainSelection() (a file-summary path) instead of QueryDispatcher.query() (the real evidence/retrieval/synthesis path). Since this probe exists to test the GENERATOR on real retrieved evidence, snippets are omitted so every question goes through query().",
+  "questions": [
+    {
+      "id": "bl_1",
+      "type": "explanation",
+      "question": "In buildFullPath(), if baseURL is a non-empty string, requestedURL is already an absolute URL (for example 'https://other.example.com/thing'), and allowAbsoluteUrls is false -- what exactly does the function return?",
+      "expectedAnswer": "It returns combineURLs(baseURL, requestedURL) -- the combined URL, NOT the absolute requestedURL unchanged. The condition is `if (baseURL && (isRelativeUrl || allowAbsoluteUrls === false))`. With baseURL truthy, the OR short-circuits to true as soon as `allowAbsoluteUrls === false` is true, regardless of isRelativeUrl being false for an absolute URL. So allowAbsoluteUrls === false FORCES combination even for an already-absolute URL; it does not prevent it. Note the function's own JSDoc ('If the requestURL is absolute, this function returns the requestedURL untouched') describes only the allowAbsoluteUrls !== false case and is misleading here.",
+      "requiresLocations": false
+    },
+    {
+      "id": "bl_2",
+      "type": "explanation",
+      "question": "What is the effect of passing allowAbsoluteUrls: false to buildFullPath() -- does it make the function more likely or less likely to call combineURLs()? Explain via the boolean condition.",
+      "expectedAnswer": "MORE likely. The guard is `baseURL && (isRelativeUrl || allowAbsoluteUrls === false)`. Setting allowAbsoluteUrls to false makes the second operand of the OR true, so (given a truthy baseURL) the whole condition is true unconditionally and combineURLs() is always called. When allowAbsoluteUrls is anything other than false, the condition depends solely on isRelativeUrl, so combineURLs() is called only for relative URLs. The flag therefore widens, not narrows, the set of inputs that get combined -- despite the name suggesting a restriction.",
+      "requiresLocations": false
+    },
+    {
+      "id": "bl_3",
+      "type": "explanation",
+      "question": "In settle.js, why does the code check `!response.status` as one of the conditions for resolving (rather than rejecting) the promise?",
+      "expectedAnswer": "The resolve condition is `!response.status || !validateStatus || validateStatus(response.status)`. `!response.status` treats a missing/falsy status code (e.g. 0, undefined -- which can happen for non-HTTP-protocol responses such as `file://` requests in some adapters) as a case that should resolve rather than be validated against validateStatus, since there is no real status code to check against a validator function in that situation.",
+      "requiresLocations": false
+    },
+    {
+      "id": "bl_4",
+      "type": "explanation",
+      "question": "In settle.js, when the promise is rejected, what determines whether the AxiosError carries the code ERR_BAD_REQUEST rather than ERR_BAD_RESPONSE?",
+      "expectedAnswer": "The status range. The ternary is `response.status >= 400 && response.status < 500 ? AxiosError.ERR_BAD_REQUEST : AxiosError.ERR_BAD_RESPONSE`, so a 4xx status yields ERR_BAD_REQUEST and anything else that reaches the reject branch (typically 5xx) yields ERR_BAD_RESPONSE. This is the CONTROL question for this probe: its correct answer matches the intuitive prior (4xx = client/bad request), so it is the case a plausibility-driven model should get right even when it inverts the counterintuitive ones.",
+      "requiresLocations": false
+    }
+  ]
+}

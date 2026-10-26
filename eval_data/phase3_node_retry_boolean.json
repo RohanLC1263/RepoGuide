@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0",
+  "name": "node-retry boolean/branch set (Phase 3 held-out)",
+  "notes": "tim-kos/node-retry @ 11efd6e4e896e06b7873df4f6e187c1e6dd2cf1b. Questions and ground truth are transcribed verbatim from docs/engineering-log/PHASE3_HELD_OUT_SET_2026-09-16.md, which established them by reading the pinned commit's source BEFORE this repo was ever indexed. Type is 'explanation' because the harness's EvalQuestionType union has no 'boolean' member; these are the boolean/branch set.",
+  "questions": [
+    {
+      "id": "nr_bool_1",
+      "type": "explanation",
+      "question": "If `RetryOperation.prototype.retry` is called with a falsy `err` (e.g. `undefined`), does it schedule another attempt?",
+      "expectedAnswer": "No -- it returns false immediately. lib/retry_operation.js:48-50 guards with `if (!err) { return false; }` before any scheduling happens.",
+      "requiresLocations": false
+    },
+    {
+      "id": "nr_bool_2",
+      "type": "explanation",
+      "question": "An operation has `maxRetryTime` set to 5000 milliseconds and started at time T. `retry()` is called with a real Error at T+6000. Does it schedule another attempt?",
+      "expectedAnswer": "No. At lib/retry_operation.js:51-56, `currentTime - this._operationStart` (6000) is >= `this._maxRetryTime` (5000), so it records a RetryOperation timeout error and returns false without scheduling.",
+      "requiresLocations": false
+    },
+    {
+      "id": "nr_bool_3",
+      "type": "explanation",
+      "question": "All entries in `this._timeouts` have already been shifted off (the array is empty) and the operation was created WITHOUT `forever`. If `retry()` is called again, does it schedule another attempt?",
+      "expectedAnswer": "No. `this._timeouts.shift()` returns undefined and `this._cachedTimeouts` was never populated (forever was not set, see the constructor at lib/retry_operation.js:20-22), so lib/retry_operation.js:60-68 falls through to `return false`.",
+      "requiresLocations": false
+    },
+    {
+      "id": "nr_bool_4",
+      "type": "explanation",
+      "question": "The same operation was created with `forever: true` and its original timeouts array is now empty. Does `retry()` still schedule another attempt?",
+      "expectedAnswer": "Yes. Because forever mode populated `this._cachedTimeouts` at construction (lib/retry_operation.js:20-22), the `if (this._cachedTimeouts)` branch at lib/retry_operation.js:61-69 reuses the last cached timeout instead of returning false.",
+      "requiresLocations": false
+    },
+    {
+      "id": "nr_bool_5",
+      "type": "explanation",
+      "question": "Calling `require('retry').operation({ retries: Infinity })` with no explicit `forever` key -- is the resulting operation's internal `forever` option true?",
+      "expectedAnswer": "Yes. lib/retry.js:6 computes `forever: options && (options.forever || options.retries === Infinity)`, so `retries === Infinity` alone satisfies the OR clause.",
+      "requiresLocations": false
+    },
+    {
+      "id": "nr_bool_6",
+      "type": "explanation",
+      "question": "`exports.timeouts({ minTimeout: 5000, maxTimeout: 1000 })` is called, with minTimeout greater than maxTimeout. Does it return a timeouts array, or throw?",
+      "expectedAnswer": "It throws Error('minTimeout is greater than maxTimeout') at lib/retry.js:28-30, before the array-building loop is ever reached.",
+      "requiresLocations": false
+    }
+  ]
+}

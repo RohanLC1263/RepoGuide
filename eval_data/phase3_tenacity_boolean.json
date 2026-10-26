@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1.0",
+  "name": "tenacity boolean/branch set (Phase 3 held-out)",
+  "notes": "jd/tenacity @ 3e58094d3bc414975aad9eadf343a32bdb3b89b3. Questions and ground truth are transcribed verbatim from docs/engineering-log/PHASE3_HELD_OUT_SET_2026-09-16.md, which established them by reading the pinned commit's source BEFORE this repo was ever indexed. tn_bool_5 and tn_bool_6 are the set's two negation-through-assignment cases.",
+  "questions": [
+    {
+      "id": "tn_bool_1",
+      "type": "explanation",
+      "question": "Given `stop_after_attempt(max_attempt_number=3)` and `retry_state.attempt_number == 3`, does the stop condition say to stop?",
+      "expectedAnswer": "Yes. tenacity/stop.py:89-97 returns `retry_state.attempt_number >= self.max_attempt_number`, and 3 >= 3 is true.",
+      "requiresLocations": false
+    },
+    {
+      "id": "tn_bool_2",
+      "type": "explanation",
+      "question": "Given `stop_before_delay(max_delay=10)`, `retry_state.seconds_since_start == 8`, and `retry_state.upcoming_sleep == 3`, does the stop condition say to stop?",
+      "expectedAnswer": "Yes. tenacity/stop.py:135-138 returns `retry_state.seconds_since_start + retry_state.upcoming_sleep >= self.max_delay`, and 8 + 3 = 11 >= 10.",
+      "requiresLocations": false
+    },
+    {
+      "id": "tn_bool_3",
+      "type": "explanation",
+      "question": "Given `wait_exponential(multiplier=1, max=10, exp_base=2)` and `retry_state.attempt_number == 6` (so the exponent is 5), does `__call__` return the clamped max value directly, or does it compute `exp_base ** exponent`?",
+      "expectedAnswer": "It returns the clamped max (10) directly. At tenacity/wait.py:229-237 every conjunct holds -- multiplier>0, max>0, exp_base>1, max is finite, and exponent 5 > log2(10) - log2(1) = 3.32 -- so the early return fires and the exponential is never computed.",
+      "requiresLocations": false
+    },
+    {
+      "id": "tn_bool_4",
+      "type": "explanation",
+      "question": "Given `wait_exponential_jitter(initial=2, multiplier=3)` with both arguments non-default, what happens when it is constructed -- does it succeed, warn, or raise?",
+      "expectedAnswer": "It raises ValueError immediately. tenacity/wait.py:300-303 checks `if initial != 1 and multiplier != 1`, which is true for (2, 3), so the deprecation-warning branch below it is never reached.",
+      "requiresLocations": false
+    },
+    {
+      "id": "tn_bool_5",
+      "type": "explanation",
+      "question": "During one `iter()` call, `fut.failed` is False because the wrapped function returned normally. Does `_run_retry` get scheduled as an action for this iteration?",
+      "expectedAnswer": "Yes. At tenacity/__init__.py:451 `is_explicit_retry = fut.failed and isinstance(...)` short-circuits to False, so `if not self.iter_state.is_explicit_retry:` at :454 is true and `_run_retry` is scheduled.",
+      "requiresLocations": false
+    },
+    {
+      "id": "tn_bool_6",
+      "type": "explanation",
+      "question": "The wrapped function raised a ValueError and `Retrying` was configured with `retry=retry_if_not_exception_type(ValueError)`. `fut.failed` is True and the exception is not a TryAgain. After `_run_retry` runs, does `_post_retry_check_actions` schedule `_run_wait` and `_run_stop`, or does it return the result immediately?",
+      "expectedAnswer": "It returns the result immediately. `is_explicit_retry` is False (not a TryAgain), and `retry_if_not_exception_type(ValueError)._check` returns `not isinstance(exc, ValueError)` = False, so `if not (is_explicit_retry or retry_run_result)` at tenacity/__init__.py:459 is true and the early-return branch fires without scheduling wait or stop.",
+      "requiresLocations": false
+    },
+    {
+      "id": "tn_bool_7",
+      "type": "explanation",
+      "question": "Given `stop_any(stop_after_attempt(5), stop_after_delay(60))`, `retry_state.attempt_number == 3` and `retry_state.seconds_since_start == 65`, does the combined stop condition say to stop?",
+      "expectedAnswer": "Yes. stop_after_attempt gives False (3 < 5) but stop_after_delay gives True (65 >= 60), and `stop_any.__call__` at tenacity/stop.py:45-53 is `any(...)` over both.",
+      "requiresLocations": false
+    }
+  ]
+}

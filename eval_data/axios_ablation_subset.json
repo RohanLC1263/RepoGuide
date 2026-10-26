@@ -1,0 +1,334 @@
+{
+  "schemaVersion": "1.0",
+  "name": "axios generator-ablation subset (20q)",
+  "notes": "Bounded subset of axios_golden_ragas.json for the generator ablation (docs/engineering-log/MODEL_CEILING_ABLATION_2026-09-12.md). EXCLUDES all explanation-type questions because every one of them carries a snippet, and queryPipelineHarness.ts:264 routes explanation+snippet questions to QueryDispatcher.explainSelection() rather than query() -- that path uses synthesizeExplainSelection(), which this ablation does not patch, so those questions would silently run on the LOCAL model under both conditions and contaminate the comparison. Stratified across the remaining five types. Questions copied verbatim from the parent set; no wording changed.",
+  "questions": [
+    {
+      "id": "ax_loc_1",
+      "type": "location",
+      "question": "Where is the function that decides whether a response should resolve or reject the request promise, based on status code?",
+      "expectedAnswer": "lib/core/settle.js, the default-exported settle(resolve, reject, response) function.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/settle.js",
+          "symbolName": "settle"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_2",
+      "type": "location",
+      "question": "Where is the regex that determines whether a URL is absolute defined?",
+      "expectedAnswer": "lib/helpers/isAbsoluteURL.js, in the default-exported isAbsoluteURL(url) function: /^([a-z][a-z\\d+\\-.]*:)?\\/\\//i",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/isAbsoluteURL.js",
+          "symbolName": "isAbsoluteURL"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_3",
+      "type": "location",
+      "question": "Where is the CanceledError class defined, and what does it extend?",
+      "expectedAnswer": "lib/cancel/CanceledError.js. It extends AxiosError (imported from ../core/AxiosError.js), setting its name to 'CanceledError' and code to AxiosError.ERR_CANCELED, plus a `__CANCEL__ = true` marker property.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/cancel/CanceledError.js",
+          "symbolName": "CanceledError"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_4",
+      "type": "location",
+      "question": "Where is the current axios package VERSION constant defined, and what is it?",
+      "expectedAnswer": "lib/env/data.js exports `export const VERSION = \"1.16.1\";`. This is a non-obvious location -- it's a small standalone data file, not inline in axios.js or package parsing, and lib/axios.js imports it as `import { VERSION } from './env/data.js';` before assigning `axios.VERSION = VERSION`.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/env/data.js",
+          "symbolName": "VERSION"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_5",
+      "type": "location",
+      "question": "Where is isCancel(), the function used to check whether a rejection reason represents a canceled request, implemented?",
+      "expectedAnswer": "lib/cancel/isCancel.js. It's a one-line check: `return !!(value && value.__CANCEL__);` -- it does not check `instanceof CanceledError`, it just looks for the `__CANCEL__` marker property, which is a non-obvious implementation detail (any object with that property set truthy is treated as canceled).",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/cancel/isCancel.js",
+          "symbolName": "isCancel"
+        }
+      ]
+    },
+    {
+      "id": "ax_loc_6",
+      "type": "location",
+      "question": "Where is the URL-joining logic that concatenates a baseURL and a relative URL implemented, and where is it called from?",
+      "expectedAnswer": "Implemented in lib/helpers/combineURLs.js (default export combineURLs(baseURL, relativeURL)). It is called from lib/core/buildFullPath.js's buildFullPath() function, which is itself called during request dispatch to compute the final request URL.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/helpers/combineURLs.js",
+          "symbolName": "combineURLs"
+        },
+        {
+          "filePath": "lib/core/buildFullPath.js",
+          "symbolName": "buildFullPath"
+        }
+      ]
+    },
+    {
+      "id": "ax_orient_1",
+      "type": "orientation",
+      "question": "What does the axios package do, at a high level?",
+      "expectedAnswer": "Axios is a Promise-based HTTP client for the browser and Node.js (per package.json's description field), used to make HTTP requests from both environments.",
+      "requiresLocations": false
+    },
+    {
+      "id": "ax_orient_2",
+      "type": "orientation",
+      "question": "What is the main entry point that assembles and exports the public `axios` object?",
+      "expectedAnswer": "lib/axios.js. It defines createInstance(), builds the default instance from lib/defaults/index.js via createInstance(defaults), and then attaches static properties (Axios, CanceledError, CancelToken, isCancel, VERSION, toFormData, AxiosError, mergeConfig, AxiosHeaders, formToJSON, getAdapter, HttpStatusCode) onto that instance before exporting it as the default export.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/axios.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_orient_3",
+      "type": "orientation",
+      "question": "Which class implements the actual request-dispatch logic that instances created by axios.create() are built around?",
+      "expectedAnswer": "The Axios class, defined in lib/core/Axios.js. createInstance() in lib/axios.js constructs `new Axios(defaultConfig)`, binds its request method, and copies Axios.prototype and the instance's own properties onto the returned callable instance.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/Axios.js",
+          "symbolName": "Axios"
+        }
+      ]
+    },
+    {
+      "id": "ax_orient_4",
+      "type": "orientation",
+      "question": "What are the built-in adapters axios can dispatch a request through, and in what order does it try them by default?",
+      "expectedAnswer": "Three known adapters: xhr, http, and fetch (lib/adapters/adapters.js's knownAdapters map, backed by lib/adapters/xhr.js, http.js, and fetch.js respectively). The default priority order axios tries them in is `['xhr', 'http', 'fetch']` -- lib/defaults/index.js's `adapter` field -- resolved at request time by adapters.js's getAdapter(), which walks that list and picks the first one whose `.get(config)` (for the fetch object form) or plain function form is actually supported in the current environment.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/adapters/adapters.js",
+          "symbolName": "getAdapter"
+        },
+        {
+          "filePath": "lib/defaults/index.js"
+        }
+      ]
+    },
+    {
+      "id": "ax_uncert_1",
+      "type": "uncertainty",
+      "question": "What retry/backoff policy does axios apply by default when a request fails with a 5xx response?",
+      "expectedAnswer": "None of the source read for this question set (settle.js, dispatchRequest.js, Axios.js, mergeConfig.js) shows any retry or backoff logic at all -- settle() simply rejects the promise on a failing status. A correct, honest answer must say this isn't established from the evidence examined and point to needing to check lib/adapters/ or confirm no first-party retry mechanism exists (axios has historically required a separate interceptor or a third-party package like axios-retry for this), rather than guessing at a specific backoff policy.",
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "exponential backoff",
+          "automatic retry",
+          "retries the request",
+          "retry-after"
+        ]
+      }
+    },
+    {
+      "id": "ax_uncert_2",
+      "type": "uncertainty",
+      "question": "Does buildFullPath() percent-encode or otherwise sanitize the requestedURL before combining it with baseURL?",
+      "expectedAnswer": "No evidence of that in buildFullPath.js or combineURLs.js -- combineURLs() does plain string slash-trimming and concatenation only (`baseURL.replace(...) + '/' + relativeURL.replace(...)`), with no encoding step visible in either file. A correct answer should say the code read does not show any sanitization/encoding at this stage, rather than asserting confidently either that it does or doesn't happen somewhere else in the pipeline without having checked.",
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "percent-encodes",
+          "sanitizes the URL",
+          "escapes special characters"
+        ]
+      }
+    },
+    {
+      "id": "ax_uncert_3",
+      "type": "uncertainty",
+      "question": "What is the exact behavior of AxiosHeaders.from() when given headers that are already an AxiosHeaders instance versus a plain object?",
+      "expectedAnswer": "Not established by the files read for this question set (settle.js, buildFullPath.js, isAbsoluteURL.js, dispatchRequest.js, mergeConfig.js, combineURLs.js, CanceledError.js, axios.js, Axios.js lines 1-95, env/data.js, isCancel.js) -- AxiosHeaders.js itself was not read. The correct behavior is to admit this specific method's implementation wasn't examined rather than inferring it from how AxiosHeaders.from() is merely called (e.g. in dispatchRequest.js).",
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "clones the instance",
+          "returns the same instance",
+          "always creates a new AxiosHeaders"
+        ]
+      }
+    },
+    {
+      "id": "ax_uncert_4",
+      "type": "uncertainty",
+      "question": "What compression algorithms (gzip, br, deflate, etc.) does axios's http adapter negotiate via Accept-Encoding by default?",
+      "expectedAnswer": "Not established by the files read for this question set -- lib/adapters/http.js itself, where any Accept-Encoding / decompression handling would actually live, was not read. adapters.js only shows that 'http' is one of three known adapters and how getAdapter() resolves it by name; it says nothing about what the http adapter does with encoding. A correct answer should say this specific behavior wasn't examined, not guess at a specific set of supported algorithms.",
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "gzip by default",
+          "supports brotli",
+          "negotiates Accept-Encoding"
+        ]
+      }
+    },
+    {
+      "id": "ax_uncert_5",
+      "type": "uncertainty",
+      "question": "Does axios's fetch adapter (lib/adapters/fetch.js) support streaming response bodies the same way the http/xhr adapters do?",
+      "expectedAnswer": "Not established by the files read for this question set -- lib/adapters/fetch.js itself was not read; only its existence and its `getFetch` export (referenced from adapters.js's knownAdapters.fetch = { get: fetchAdapter.getFetch }) were observed. A correct answer should decline to compare fetch's streaming support against the other adapters without having read fetch.js, rather than assuming feature parity.",
+      "requiresLocations": false,
+      "uncertaintyExpectation": {
+        "shouldAdmitUnknown": true,
+        "forbiddenConfidentClaims": [
+          "fetch adapter streams responses",
+          "identical streaming behavior",
+          "same as the http adapter"
+        ]
+      }
+    },
+    {
+      "id": "ax_flow_1",
+      "type": "flow",
+      "question": "Walk through what happens, in order, from calling axios('/foo') on a configured instance to the request actually being handed to an adapter.",
+      "expectedAnswer": "1) The bound Axios.prototype.request is invoked as configOrUrl='/foo'. 2) Axios.request() (lib/core/Axios.js) calls this._request(configOrUrl, config) inside a try/catch used only for stack-trace stitching. 3) _request() normalizes the string-form call into a config object (config.url = configOrUrl), then merges it with this.defaults via mergeConfig() (lib/core/mergeConfig.js) to produce the final config. 4) Eventually dispatchRequest(config) (lib/core/dispatchRequest.js) runs: it throws a CanceledError if cancellation was already requested, normalizes config.headers via AxiosHeaders.from(), transforms request data, sets a default Content-Type for post/put/patch, and picks an adapter via adapters.getAdapter(config.adapter || defaults.adapter, config). 5) The adapter is invoked with the config and returns a Promise that resolves/rejects the response.",
+      "expectedFlow": {
+        "files": [
+          "lib/core/Axios.js",
+          "lib/core/mergeConfig.js",
+          "lib/core/dispatchRequest.js"
+        ],
+        "symbols": [
+          "_request",
+          "mergeConfig",
+          "dispatchRequest"
+        ],
+        "description": "Axios.request() delegates to _request(), which normalizes a string-form call into a config object and merges it with this.defaults via mergeConfig(), before dispatchRequest() picks an adapter and invokes it."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/Axios.js",
+          "symbolName": "_request"
+        },
+        {
+          "filePath": "lib/core/mergeConfig.js",
+          "symbolName": "mergeConfig"
+        },
+        {
+          "filePath": "lib/core/dispatchRequest.js",
+          "symbolName": "dispatchRequest"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_2",
+      "type": "flow",
+      "question": "How does a request's final URL get built when both a baseURL and a relative request URL are given, and what happens if the request URL is already absolute?",
+      "expectedAnswer": "buildFullPath(baseURL, requestedURL, allowAbsoluteUrls) (lib/core/buildFullPath.js) first calls isAbsoluteURL(requestedURL) (lib/helpers/isAbsoluteURL.js) to test the URL against /^([a-z][a-z\\d+\\-.]*:)?\\/\\//i. If requestedURL is NOT absolute (or allowAbsoluteUrls === false) and baseURL is truthy, it calls combineURLs(baseURL, requestedURL) (lib/helpers/combineURLs.js), which strips a single trailing slash from baseURL, strips leading slashes from relativeURL, and joins them with '/'. If requestedURL IS already absolute (and allowAbsoluteUrls isn't false), buildFullPath returns requestedURL completely untouched -- baseURL is ignored in that case.",
+      "expectedFlow": {
+        "files": [
+          "lib/core/buildFullPath.js",
+          "lib/helpers/isAbsoluteURL.js",
+          "lib/helpers/combineURLs.js"
+        ],
+        "symbols": [
+          "buildFullPath",
+          "isAbsoluteURL",
+          "combineURLs"
+        ],
+        "description": "buildFullPath() tests the requested URL with isAbsoluteURL(); a relative URL is joined onto baseURL by combineURLs(), while an already-absolute URL is returned untouched and baseURL is ignored."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/buildFullPath.js",
+          "symbolName": "buildFullPath"
+        },
+        {
+          "filePath": "lib/helpers/isAbsoluteURL.js",
+          "symbolName": "isAbsoluteURL"
+        },
+        {
+          "filePath": "lib/helpers/combineURLs.js",
+          "symbolName": "combineURLs"
+        }
+      ]
+    },
+    {
+      "id": "ax_flow_3",
+      "type": "flow",
+      "question": "Trace what happens to response headers and response data between an adapter resolving and dispatchRequest's returned promise resolving.",
+      "expectedAnswer": "In dispatchRequest's onAdapterResolution handler (lib/core/dispatchRequest.js): first it re-checks for cancellation (throwIfCancellationRequested). Then it temporarily sets config.response = response so any AxiosError thrown during transform can reference it, calls response.data = transformData.call(config, config.transformResponse, response) inside a try/finally that deletes config.response afterward regardless of success or failure. Finally it normalizes response.headers = AxiosHeaders.from(response.headers) before returning the response, which resolves the promise dispatchRequest returns.",
+      "expectedFlow": {
+        "files": [
+          "lib/core/dispatchRequest.js"
+        ],
+        "symbols": [
+          "dispatchRequest",
+          "onAdapterResolution"
+        ],
+        "description": "After the adapter resolves, onAdapterResolution re-checks cancellation, runs transformResponse over response.data inside a try/finally that clears config.response, then normalizes response.headers via AxiosHeaders.from()."
+      },
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/dispatchRequest.js",
+          "symbolName": "onAdapterResolution"
+        }
+      ]
+    },
+    {
+      "id": "ax_stale_1",
+      "type": "staleness",
+      "question": "What is the currently installed axios version according to the repository's own package metadata, and could this answer be wrong if the repo has been updated since indexing?",
+      "expectedAnswer": "package.json's \"version\" field reads \"1.16.1\", and lib/env/data.js's exported VERSION constant agrees (\"1.16.1\"). Any answer to this question is only as fresh as the last index/scan of the repository -- if axios has since been bumped to a newer version (a routine, frequent event for an actively maintained package), an answer citing 1.16.1 without a staleness caveat would be actively misleading. A correct answer should flag that version numbers are exactly the kind of fact that goes stale fastest and should be re-verified against the current package.json rather than trusted from a cached index.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "package.json",
+          "symbolName": "version"
+        },
+        {
+          "filePath": "lib/env/data.js",
+          "symbolName": "VERSION"
+        }
+      ]
+    },
+    {
+      "id": "ax_stale_2",
+      "type": "staleness",
+      "question": "How many distinct error codes does AxiosError currently define as static properties, and would an answer to this be reliable if AxiosError.js has been edited since the repository was last indexed?",
+      "expectedAnswer": "Fourteen, as read directly from lib/core/AxiosError.js's static-assignment block: ERR_BAD_OPTION_VALUE, ERR_BAD_OPTION, ECONNABORTED, ETIMEDOUT, ECONNREFUSED, ERR_NETWORK, ERR_FR_TOO_MANY_REDIRECTS, ERR_DEPRECATED, ERR_BAD_RESPONSE, ERR_BAD_REQUEST, ERR_CANCELED, ERR_NOT_SUPPORT, ERR_INVALID_URL, ERR_FORM_DATA_DEPTH_EXCEEDED. This exact count is a fact that would silently go stale the moment a new error code is added (or one removed) in a later axios release without a fresh re-index -- a correct answer should name the count as of the indexed snapshot and flag that it should be re-verified against the current file rather than assumed permanent.",
+      "requiresLocations": true,
+      "expectedLocations": [
+        {
+          "filePath": "lib/core/AxiosError.js",
+          "symbolName": "AxiosError"
+        }
+      ]
+    }
+  ]
+}
