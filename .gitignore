@@ -76,3 +76,15 @@ adversarial-suite-results.json
 # keys). Never committed. See .env.example for the template with no real values.
 .env
 .env.local
+
+# Retained benchmark/investigation run artifacts. They embed absolute local paths in evidence
+# item ids (ledger #88); the gzipped archive kept outside the repo is the copy of record.
+eval_data/runs/
+# RAGAS data built from the private CraftConnect source.
+eval_data/craftconnect_golden_ragas.json
+eval_data/craftconnect_ragas_export.jsonl
+# Large superseded RAGAS pilot exports and results (> 1 MB each).
+eval_data/axios_ragas_export_64.jsonl
+eval_data/axios_ragas_results_pilot.json
+eval_data/axios_ragas_results_pilot_nvidia.json
+eval_data/axios_ragas_export_pilot22.jsonl
