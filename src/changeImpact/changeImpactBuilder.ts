@@ -28,20 +28,36 @@ export class ChangeImpactBuilder {
     }
 
     private buildBasePredictions() {
-        // Create active entities list
+        // Create active entities list.
+        //
+        // DROP first: `CREATE TEMP TABLE IF NOT EXISTS ... AS SELECT` does nothing on a second
+        // build() in the same connection, so a repeat rebuild silently reused the FIRST run's
+        // entity list instead of the current one.
         this.db.exec(`
-            CREATE TEMP TABLE IF NOT EXISTS impact_active_entities AS
+            DROP TABLE IF EXISTS temp.impact_active_entities;
+            CREATE TEMP TABLE impact_active_entities AS
             SELECT DISTINCT entity_id FROM incident_predictions;
         `);
 
-        // Compute base failure probability
+        // Compute base failure probability -- ONE row per entity_id.
+        //
+        // UNIQUE-CONSTRAINT FIX (2026-09-13). `incident_predictions` is keyed by
+        // (entity_id, entity_type), so one entity_id can legitimately appear under several types
+        // (measured live on axios: `UNGOVERNED_CLUSTER` as both FILE and MODULE). But
+        // `change_risk_predictions.entity_id` is a PRIMARY KEY, and joining on entity_id alone
+        // produced one row per type -- the second INSERT failed with `UNIQUE constraint failed:
+        // change_risk_predictions.entity_id` on a single fresh run, not only on re-runs. Aggregate
+        // to the table's own contract: keep the highest-risk prediction per entity. SQLite returns
+        // the bare `primary_risk_driver` from the same row that supplies MAX(risk_score), so the
+        // driver stays consistent with the risk it explains.
         const rows = this.db.prepare(`
-            SELECT 
+            SELECT
                 e.entity_id,
-                COALESCE(ip.risk_score, 0) / 100.0 as base_risk,
+                COALESCE(MAX(ip.risk_score), 0) / 100.0 as base_risk,
                 COALESCE(ip.primary_risk_driver, 'UNKNOWN') as driver
             FROM impact_active_entities e
             JOIN incident_predictions ip ON ip.entity_id = e.entity_id
+            GROUP BY e.entity_id
         `).all() as any[];
 
         const stmt = this.db.prepare(`

@@ -2,14 +2,8 @@ import { describe, test, beforeAll, expect } from '@jest/globals';
 import { DatabaseSync } from 'node:sqlite';
 import { RepositoryBrainOrchestrator, BrainBuilders } from '../orchestrator/repositoryBrainOrchestrator';
 import { OrchestratorStore } from '../orchestrator/orchestratorStore';
-import { KnowledgeHotspotStore } from '../hotspots/knowledgeHotspotStore';
-import { DriftStore } from '../drift/driftStore';
-import { KnowledgeValidityStore } from '../validity/knowledgeValidityStore';
-import { EvolutionStore } from '../evolution/evolutionStore';
-import { AuthorExpertiseStore } from '../ownership/authorExpertiseStore';
-import { LogicalCouplingStore } from '../evolution/logicalCouplingStore';
-import { IntentAwareBlastRadiusStore } from '../impact/intentAwareBlastRadiusStore';
 import { ReviewIntelligenceStore } from '../review/reviewIntelligenceStore';
+import { createProductionRepositoryBrainSchema } from '../test/helpers/productionRepositoryBrainSchema';
 
 import { DiagnosticsEngine } from '../diagnostics/diagnosticsEngine';
 
@@ -21,14 +15,13 @@ describe('Repository Brain Hardening E2E (T0 -> T3)', () => {
     beforeAll(() => {
         db = new DatabaseSync(':memory:');
         
+        // Production schema (ledger #24). The old fixture built a hand-picked subset of stores, so
+        // DiagnosticsEngine's history-table invariant hit `no such table: coverage_history` and all
+        // four stages failed before asserting anything.
+        createProductionRepositoryBrainSchema(db);
         const orchestratorStore = new OrchestratorStore(db);
-        new KnowledgeHotspotStore(db);
-        new DriftStore(db);
-        new KnowledgeValidityStore(db);
-        new EvolutionStore(db);
-        new AuthorExpertiseStore(db);
-        new LogicalCouplingStore(db);
-        new IntentAwareBlastRadiusStore(db);
+        // UNWIRED store, created deliberately: T0 seeds review recommendations to exercise
+        // DiagnosticsEngine's review invariant, and only ReviewIntelligenceStore creates those tables.
         new ReviewIntelligenceStore(db);
 
         // Dummy builders that execute raw SQL to simulate the pipeline since full builder DI is complex
@@ -53,10 +46,8 @@ describe('Repository Brain Hardening E2E (T0 -> T3)', () => {
         
         // Seed base tables
         db.exec(`
-            CREATE TABLE adr_code_links (id TEXT, adr_id TEXT, node_id TEXT);
-            CREATE TABLE adrs (id TEXT, status TEXT);
-            INSERT INTO adrs VALUES ('ADR-1', 'ACCEPTED');
-            INSERT INTO adr_code_links VALUES ('1', 'ADR-1', 'src/auth/auth.ts');
+            INSERT INTO adrs (id, status) VALUES ('ADR-1', 'ACCEPTED');
+            INSERT INTO adr_code_links (id, adr_id, node_id) VALUES ('1', 'ADR-1', 'src/auth/auth.ts');
         `);
     });
 

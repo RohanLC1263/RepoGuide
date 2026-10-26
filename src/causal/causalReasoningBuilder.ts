@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { tableExists } from '../store/sqliteLoader';
 import { CausalReasoningStore } from './causalReasoningStore';
 import { CausalExplanation, CausalFactor, CausalChain, CausalEvidence } from './causalReasoningTypes';
 import { RepositoryBrain } from '../query/repositoryBrain';
@@ -54,15 +55,36 @@ export class CausalReasoningBuilder {
         `).all() as any[];
 
         // Reviews
-        const reviews = this.db.prepare(`
-            SELECT entity_type, entity_id, created_at as snapshot_date, (defects_found + security_issues) as change_amount
-            FROM review_outcomes
-            WHERE is_approved = 0 OR defects_found > 0
-        `).all() as any[];
+        //
+        // OPTIONAL INPUT. `review_outcomes` is created by no production code (it exists only in
+        // test files, in three incompatible schemas), so this SELECT threw `no such table` and
+        // failed the CAUSAL_REASONING rebuild step on every real repository. Absent table = no
+        // review-driven transitions. Degradation only -- whether review tracking should exist is
+        // ledger item #23.
+        //
+        // COLUMN ALIGNMENT (2026-09-13, ledger #24). This read `security_issues` / `is_approved`,
+        // columns in no store at all. The only non-test CREATE of review_outcomes is
+        // ReviewIntelligenceStore (`reviewer_accepted`, `defects_found`, `post_merge_incidents`),
+        // which DecisionOutcomeBuilder and KnowledgeValidityBuilder already read -- so whenever the
+        // table existed, this step threw `no such column: security_issues`.
+        const reviews = tableExists(this.db, 'review_outcomes')
+            ? this.db.prepare(`
+                SELECT entity_type, entity_id, created_at as snapshot_date,
+                       (COALESCE(defects_found, 0) + COALESCE(post_merge_incidents, 0)) as change_amount
+                FROM review_outcomes
+                WHERE reviewer_accepted = 0 OR defects_found > 0
+            `).all() as any[]
+            : [];
 
         // Incidents
+        //
+        // SCHEMA DRIFT FIX. This selected `timestamp`, but `incident_events` has never had that
+        // column: its only production CREATE (IncidentEventStore) defines `created_at TEXT`. The
+        // query was shielded until 2026-09-13 because the `review_outcomes` SELECT above threw
+        // first; fixing that exposed this. Same drift as PredictionAccountabilityBuilder's
+        // `e.timestamp`, fixed alongside.
         const incidents = this.db.prepare(`
-            SELECT entity_type, entity_id, timestamp as snapshot_date, 10 as change_amount
+            SELECT entity_type, entity_id, created_at as snapshot_date, 10 as change_amount
             FROM incident_events
         `).all() as any[];
 

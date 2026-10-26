@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { executeTransaction } from '../store/sqliteLoader';
+import { executeTransaction, tableExists } from '../store/sqliteLoader';
 import { DecisionOutcomeStore } from './decisionOutcomeStore';
 import { RepositoryBuilder } from '../orchestrator/orchestratorTypes';
 import { randomUUID } from 'crypto';
@@ -254,6 +254,16 @@ export class DecisionOutcomeBuilder implements RepositoryBuilder {
     }
 
     private getReviewSignals(): Map<string, { count: number, failures: number }> {
+        // OPTIONAL INPUT. `review_outcomes` is created by no production code -- it exists only
+        // inside test files, in three mutually incompatible schemas -- so on every real repository
+        // this SELECT threw `no such table: review_outcomes` and failed the DECISION_OUTCOMES
+        // rebuild step (docs/engineering-log/SAVEPOINT_FIX_AND_KNOWLEDGE_QUALITY_EXPERIMENT_2026-09-13.md
+        // §3.1). No review data means no review signals, so an absent table reads as an empty map.
+        // Graceful degradation ONLY: this does not build review ingestion or pick one of the test
+        // schemas -- whether this knowledge type should exist at all is ledger item #23.
+        if (!tableExists(this.db, 'review_outcomes')) {
+            return new Map();
+        }
         const rows = this.db.prepare(`
             SELECT entity_type, entity_id, COUNT(*) as cnt,
                    SUM(CASE WHEN reviewer_accepted = 0 OR defects_found > 0 THEN 1 ELSE 0 END) as failures

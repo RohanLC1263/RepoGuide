@@ -4,6 +4,7 @@ import { KnowledgeValidityStore } from './knowledgeValidityStore';
 import { KnowledgeValidity, ValidityEvidence, ValidityHistory, KnowledgeValidityTier, ValidityTrend } from './knowledgeValidityTypes';
 
 import { RepositoryBuilder } from '../orchestrator/orchestratorTypes';
+import { tableExists } from '../store/sqliteLoader';
 
 export class KnowledgeValidityBuilder implements RepositoryBuilder {
     constructor(private db: DatabaseSync, private store: KnowledgeValidityStore) {}
@@ -117,7 +118,13 @@ export class KnowledgeValidityBuilder implements RepositoryBuilder {
         }
 
         // 5. Review Outcomes Penalty
-        if (filePaths.length > 0) {
+        //
+        // OPTIONAL INPUT (2026-09-13, found while aligning knowledgeValidity.test.ts to the
+        // production schema for ledger #24). `review_outcomes` is created by no production code,
+        // so this SELECT threw `no such table` for any ADR with linked files. It never fired on
+        // axios/CraftConnect only because both have 0 ADRs. Same treatment as the #53 builders:
+        // an absent table means no review signal. Whether review tracking should exist is #23.
+        if (filePaths.length > 0 && tableExists(this.db, 'review_outcomes')) {
             const outcomes = this.db.prepare(`
                 SELECT SUM(post_merge_incidents) as incidents, SUM(defects_found) as defects 
                 FROM review_outcomes 

@@ -3,6 +3,15 @@ import * as path from 'path';
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
 import { TypeScriptProjectContext } from './typeScriptProjectContext';
 
+// ledger #24: `jest.spyOn(ts, 'createProgram')` can never work here -- TypeScript 5.x exports
+// `createProgram` as a NON-CONFIGURABLE getter on the module object, so the very first spy install
+// throws "Cannot redefine property: createProgram" (it was never a double install). Wrap it at
+// module level instead: a call-through jest.fn, so every other test still gets the real compiler.
+jest.mock('typescript', () => {
+    const actual = jest.requireActual('typescript') as typeof import('typescript');
+    return { ...actual, createProgram: jest.fn(actual.createProgram) };
+});
+
 describe('TypeScriptProjectContext', () => {
     let context: TypeScriptProjectContext;
     const workspaceRoot = process.cwd();
@@ -35,7 +44,8 @@ describe('TypeScriptProjectContext', () => {
     });
 
     it('should rebuild lazily and batch multiple invalidations', () => {
-        const createProgramSpy = jest.spyOn(ts, 'createProgram');
+        const createProgramSpy = ts.createProgram as unknown as jest.Mock;
+        createProgramSpy.mockClear();
         
         // Initial build
         context.getProgram();
@@ -57,8 +67,6 @@ describe('TypeScriptProjectContext', () => {
 
         // Should only have built once despite two invalidations
         expect(createProgramSpy).toHaveBeenCalledTimes(1);
-
-        createProgramSpy.mockRestore();
     });
 
     it('should reuse SourceFile cache across rebuilds', () => {

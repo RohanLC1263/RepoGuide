@@ -64,8 +64,13 @@ export class PredictionAccountabilityBuilder implements RepositoryBuilder {
                     COUNT(e.id) as incident_count,
                     json_group_array(e.incident_type) as actual_incident_types
                 FROM prediction_snapshots s
-                JOIN incident_events e 
-                    ON CAST(e.timestamp AS INTEGER) BETWEEN s.timestamp AND (s.timestamp + 2592000000)
+                -- SCHEMA DRIFT FIX (2026-09-13): incident_events has no "timestamp" column. Its
+                -- only production CREATE (IncidentEventStore) defines "created_at TEXT" holding an
+                -- ISO-8601 string, while prediction_snapshots.timestamp is epoch MILLISECONDS
+                -- (compare the 2592000000 = 30-day window below). Convert rather than rename, or
+                -- the BETWEEN would compare an ISO string against an integer.
+                JOIN incident_events e
+                    ON CAST(strftime('%s', e.created_at) AS INTEGER) * 1000 BETWEEN s.timestamp AND (s.timestamp + 2592000000)
                 GROUP BY s.prediction_hash
             ) i ON i.prediction_hash = p.prediction_hash
             WHERE p.timestamp <= ${matureHorizon}

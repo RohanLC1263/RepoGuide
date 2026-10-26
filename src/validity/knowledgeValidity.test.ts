@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { KnowledgeValidityStore } from './knowledgeValidityStore';
 import { KnowledgeValidityBuilder } from './knowledgeValidityBuilder';
 import { KnowledgeValidityQueryEngine } from './knowledgeValidityQueryEngine';
+import { createProductionRepositoryBrainSchema } from '../test/helpers/productionRepositoryBrainSchema';
 
 describe('Knowledge Validity Model', () => {
     let db: DatabaseSync;
@@ -13,16 +14,10 @@ describe('Knowledge Validity Model', () => {
     beforeEach(() => {
         db = new DatabaseSync(':memory:');
         
-        // Mock dependencies
-        db.exec(`
-            CREATE TABLE adrs (id TEXT PRIMARY KEY, title TEXT);
-            CREATE TABLE adr_code_links (id TEXT PRIMARY KEY, adr_id TEXT, node_id TEXT);
-            CREATE TABLE author_expertise (author_email TEXT, author_name TEXT, entity_type TEXT, entity_id TEXT, coverage_percentage REAL, knowledge_age_days INTEGER, expertise_score REAL);
-            CREATE TABLE architectural_health (entity_id TEXT PRIMARY KEY, entity_type TEXT, health_score REAL);
-            CREATE TABLE knowledge_hotspots (entity_id TEXT PRIMARY KEY, hotspot_score REAL, severity TEXT, bus_factor INTEGER);
-            CREATE TABLE drift_findings (id TEXT PRIMARY KEY, adr_id TEXT, severity TEXT, drift_type TEXT);
-            CREATE TABLE review_outcomes (review_id TEXT, post_merge_incidents INTEGER, defects_found INTEGER);
-        `);
+        // Production schema, not a hand-written copy (ledger #24): the old fixture created a
+        // `review_outcomes` table no production code creates, in a shape without `entity_type`,
+        // which hid that the builder's review query threw on every real database.
+        createProductionRepositoryBrainSchema(db);
 
         store = new KnowledgeValidityStore(db);
         builder = new KnowledgeValidityBuilder(db, store);
@@ -59,7 +54,7 @@ describe('Knowledge Validity Model', () => {
             -- Bus factor 1 (Penalty: 10)
             INSERT INTO author_expertise (author_email, author_name, entity_type, entity_id, expertise_score, knowledge_age_days) 
             VALUES ('bob@ex.com', 'Bob', 'FILE', 'db.ts', 100, 800);
-            INSERT INTO knowledge_hotspots (entity_id, hotspot_score, severity, bus_factor) VALUES ('ADR-2', 90, 'CRITICAL', 1);
+            INSERT INTO knowledge_hotspots (id, entity_type, entity_id, hotspot_score, severity, bus_factor) VALUES ('H-ADR-2', 'ADR', 'ADR-2', 90, 'CRITICAL', 1);
             
             -- Health is degraded to 50 (Penalty: 15)
             INSERT INTO architectural_health (entity_id, entity_type, health_score) VALUES ('ADR-2', 'ADR', 50);

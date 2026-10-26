@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { executeTransaction } from '../store/sqliteLoader';
+import { executeTransaction, tableExists } from '../store/sqliteLoader';
 
 import { RepositoryBuilder } from '../orchestrator/orchestratorTypes';
 
@@ -35,23 +35,37 @@ export class KnowledgeHotspotBuilder implements RepositoryBuilder {
 
             // Compute Blast Radius Score per Subsystem
             // Normalization: average governance score capped at 100
-            this.db.exec(`
-                WITH subsystem_impact AS (
-                    SELECT 
-                        l.adr_id, 
-                        AVG(i.governance_score) as avg_impact
-                    FROM adr_code_links l
-                    JOIN intent_aware_impacts i ON l.node_id = i.root_node_id
-                    GROUP BY l.adr_id
-                )
-                UPDATE temp_hotspot_base
-                SET blast_radius_score = (
-                    SELECT MIN(100.0, avg_impact)
-                    FROM subsystem_impact
-                    WHERE subsystem_impact.adr_id = temp_hotspot_base.entity_id
-                )
-                WHERE entity_type = 'ADR';
-            `);
+            //
+            // OPTIONAL INPUT. `intent_aware_impacts` is created only by
+            // IntentAwareBlastRadiusStore, whose engine (IntentAwareBlastRadiusEngine) is
+            // constructed nowhere in src/ -- so on every real repo this table is absent and this
+            // statement threw `no such table`, which combined with a savepoint leak silently
+            // discarded the rest of the rebuild's writes
+            // (docs/engineering-log/JUDGMENT_GAP_DEEP_DIVE_2026-09-12.md §1.2-§1.3).
+            // Skipping leaves blast_radius_score at its column default of 0, which the
+            // COALESCE-to-0 pass below already treats as "no data" -- the same value this
+            // statement produces today anyway, since `adr_code_links` has 0 rows on every repo
+            // measured. Degrading here is deliberately preferred over wiring in a large,
+            // on-demand, incomplete subsystem whose output would join against an empty table.
+            if (tableExists(this.db, 'intent_aware_impacts')) {
+                this.db.exec(`
+                    WITH subsystem_impact AS (
+                        SELECT
+                            l.adr_id,
+                            AVG(i.governance_score) as avg_impact
+                        FROM adr_code_links l
+                        JOIN intent_aware_impacts i ON l.node_id = i.root_node_id
+                        GROUP BY l.adr_id
+                    )
+                    UPDATE temp_hotspot_base
+                    SET blast_radius_score = (
+                        SELECT MIN(100.0, avg_impact)
+                        FROM subsystem_impact
+                        WHERE subsystem_impact.adr_id = temp_hotspot_base.entity_id
+                    )
+                    WHERE entity_type = 'ADR';
+                `);
+            }
 
             // Compute Coupling Score per Subsystem
             // Count external edges divided by internal nodes (density) * 10

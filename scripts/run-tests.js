@@ -84,22 +84,15 @@ const EXCLUDED = new Map([
  * non-jest files through jest workers. Scoped to the files that actually use jest, the run
  * takes ~25s and is deterministic. Use `npm run test:jest`, not bare `npx jest`.
  */
-const JEST_EXCLUDED = new Map([
-    ['context/typeScriptProjectContext.test.ts',
-        'Mock defect: "TypeError: Cannot redefine property: createProgram" -- the ts.createProgram spy cannot be installed twice.'],
-    ['coverage/coverage_integration.test.ts',
-        'Schema drift: "no such table: coverage_history" -- fixture predates the current store schema.'],
-    ['coverage/testCoverage.test.ts',
-        'Schema drift: coverage risk query fails on the current schema.'],
-    ['e2e/repositoryBrainE2E.test.ts',
-        'Schema drift: "no such column: cx.target_entity_type" across all 4 T0-T3 stages.'],
-    ['hotspots/knowledgeHotspot.test.ts',
-        'Worker crash: "Jest worker encountered 4 child process exceptions, exceeding retry limit" -- suite never runs.'],
-    ['test/repositorySimulation.test.ts',
-        'Schema drift: "no such column: e.entity_type" across all 5 T0-T4 stages.'],
-    ['validity/knowledgeValidity.test.ts',
-        'Schema drift: validity scores resolve undefined against the current schema.']
-]);
+// Empty since 2026-09-13 (ledger #24). The seven suites once listed here all failed for real,
+// deterministic reasons, now fixed rather than excluded: five fixtures hand-wrote schemas that had
+// drifted from production (now built from the real stores via
+// src/test/helpers/productionRepositoryBrainSchema.ts), `knowledgeHotspot` crashed its worker on an
+// un-awaited build() rejection over that drift, and `typeScriptProjectContext` spied on a
+// non-configurable TypeScript 5 export. Aligning them exposed four production defects, fixed in
+// the same change -- see CHANGELOG.md. Keep the mechanism for a genuinely unfixable suite, and
+// give every entry a reason.
+const JEST_EXCLUDED = new Map([]);
 
 /**
  * Reproduce the jest file count:

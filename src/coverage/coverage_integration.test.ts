@@ -9,6 +9,7 @@ import { DecisionOutcomeStore } from '../outcomes/decisionOutcomeStore';
 import { DecisionOutcomeBuilder } from '../outcomes/decisionOutcomeBuilder';
 import { CausalReasoningStore } from '../causal/causalReasoningStore';
 import { CausalReasoningBuilder } from '../causal/causalReasoningBuilder';
+import { createProductionRepositoryBrainSchema } from '../test/helpers/productionRepositoryBrainSchema';
 
 // Mock other builders that are not strictly necessary to test the isolated lineage
 const dummyBuilder = { build: async () => {} };
@@ -21,27 +22,14 @@ describe('Coverage Integration End-to-End', () => {
     beforeEach(() => {
         db = new DatabaseSync(':memory:');
         
-        // Setup schema required for health, outcomes, and causality
+        // Production schema (ledger #24). The old fixture hand-wrote `incident_events(timestamp)`
+        // and `review_outcomes(is_approved, security_issues)` -- shapes no store has -- and left four
+        // builders as `{}`, so the rebuild logged `build is not a function` for them.
+        createProductionRepositoryBrainSchema(db);
         db.exec(`
-            CREATE TABLE adr_code_links (adr_id TEXT, node_id TEXT);
-            CREATE TABLE intent_aware_impacts (root_node_id TEXT, governance_score REAL);
-            CREATE TABLE logical_coupling_edges (source_path TEXT, target_path TEXT);
-            CREATE TABLE author_expertise (entity_id TEXT, entity_type TEXT, author_email TEXT, expertise_score REAL, knowledge_age_days INTEGER, coverage_percentage REAL);
-            
-            CREATE TABLE architectural_health (entity_id TEXT PRIMARY KEY, entity_type TEXT, health_score REAL);
-            CREATE TABLE architectural_health_history (entity_type TEXT, entity_id TEXT, snapshot_date TEXT, health_score REAL, active_findings INTEGER, critical_findings INTEGER);
-            
-            CREATE TABLE coverage_entities (entity_type TEXT, entity_id TEXT, coverage_percent REAL, covered_lines INTEGER, total_lines INTEGER, coverage_status TEXT, calculated_at TEXT);
-            CREATE TABLE coverage_history (entity_type TEXT, entity_id TEXT, snapshot_date TEXT, coverage_percent REAL);
-            
-            CREATE TABLE validity_history (validity_id TEXT, snapshot_date TEXT, validity_score REAL);
-            CREATE TABLE knowledge_validity (id TEXT PRIMARY KEY, entity_type TEXT, entity_id TEXT, validity_score REAL);
-            CREATE TABLE review_outcomes (id TEXT, entity_type TEXT, entity_id TEXT, is_approved INTEGER, defects_found INTEGER, security_issues INTEGER, created_at TEXT);
-            CREATE TABLE incident_events (id TEXT, entity_type TEXT, entity_id TEXT, timestamp TEXT);
-
             -- Seed a perfectly healthy ADR
-            INSERT INTO architectural_health VALUES ('ADR-1', 'ADR', 100);
-            INSERT INTO architectural_health_history VALUES ('ADR', 'ADR-1', '2023-01-01', 100, 0, 0);
+            INSERT INTO architectural_health (entity_id, entity_type, health_score) VALUES ('ADR-1', 'ADR', 100);
+            INSERT INTO architectural_health_history (entity_type, entity_id, snapshot_date, health_score, active_findings, critical_findings) VALUES ('ADR', 'ADR-1', '2023-01-01', 100, 0, 0);
         `);
 
         const hotspotStore = new KnowledgeHotspotStore(db);
@@ -60,21 +48,21 @@ describe('Coverage Integration End-to-End', () => {
             testCoverage: dummyBuilder as any, // We manually seed coverage for time control
             decisionOutcomes: new DecisionOutcomeBuilder(db, outcomeStore),
             causalReasoning: new CausalReasoningBuilder(db, causalStore),
-            incidentBuilder: {} as any,
-            incidentIntelligence: {} as any,
-            changeImpact: {} as any,
-            predictionAccountability: {} as any
+            incidentBuilder: dummyBuilder as any,
+            incidentIntelligence: dummyBuilder as any,
+            changeImpact: dummyBuilder as any,
+            predictionAccountability: dummyBuilder as any
         };
 
         orchestrator = new RepositoryBrainOrchestrator(orchestratorStore, builders);
         diagnostics = new DiagnosticsEngine(db);
     });
 
-    test('Coverage Drop propagates through Health, Outcomes, and Causality', async () => {
+    test('Coverage drop propagates through Outcomes and Causality (health propagation is unbuilt, ledger #60)', async () => {
         // T0: 95% Coverage (No Penalties)
         db.exec(`
-            INSERT INTO coverage_entities VALUES ('ADR', 'ADR-1', 95, 95, 100, 'GOOD', '2023-01-02');
-            INSERT INTO coverage_history VALUES ('ADR', 'ADR-1', '2023-01-02', 95);
+            INSERT INTO coverage_entities (entity_type, entity_id, coverage_percent, covered_lines, total_lines, coverage_status, calculated_at) VALUES ('ADR', 'ADR-1', 95, 95, 100, 'GOOD', '2023-01-02');
+            INSERT INTO coverage_history (entity_type, entity_id, snapshot_date, coverage_percent) VALUES ('ADR', 'ADR-1', '2023-01-02', 95);
         `);
         
         // Mock the clock to T0
@@ -96,8 +84,8 @@ describe('Coverage Integration End-to-End', () => {
         // T1: Coverage Collapses to 40% (Critical Penalty)
         db.exec(`
             DELETE FROM coverage_entities;
-            INSERT INTO coverage_entities VALUES ('ADR', 'ADR-1', 40, 40, 100, 'CRITICAL', '2023-01-03');
-            INSERT INTO coverage_history VALUES ('ADR', 'ADR-1', '2023-01-03', 40);
+            INSERT INTO coverage_entities (entity_type, entity_id, coverage_percent, covered_lines, total_lines, coverage_status, calculated_at) VALUES ('ADR', 'ADR-1', 40, 40, 100, 'CRITICAL', '2023-01-03');
+            INSERT INTO coverage_history (entity_type, entity_id, snapshot_date, coverage_percent) VALUES ('ADR', 'ADR-1', '2023-01-03', 40);
         `);
         
         // Mock the clock to T1
@@ -105,34 +93,31 @@ describe('Coverage Integration End-to-End', () => {
 
         await orchestrator.runFullRebuild();
 
-        health = db.prepare(`SELECT health_score FROM architectural_health WHERE entity_id = 'ADR-1'`).get() as any;
         outcome = db.prepare(`SELECT outcome_score, outcome_type FROM decision_outcomes WHERE entity_id = 'ADR-1'`).get() as any;
 
-        // Health penalty < 50% = -20
-        expect(health.health_score).toBe(80);
+        // WHAT THIS PINS, per the real builders (ledger #24, 2026-09-13). The old version asserted a
+        // -20 coverage->health penalty (health 80, `hotspot_evidence` of type COVERAGE_HEALTH_PENALTY)
+        // and therefore outcome 65 / DEGRADING. NO builder implements coverage->health propagation --
+        // nothing writes COVERAGE_HEALTH_PENALTY or inserts into hotspot_evidence -- so those
+        // assertions described an unbuilt feature (ledger #60), not drift. What IS implemented:
+        // DecisionOutcomeBuilder's coverage penalty (-15 below 50%) and CausalReasoningBuilder's
+        // COVERAGE_DEGRADATION factor. Note the consequence, pinned deliberately: a collapse to 40%
+        // on an otherwise clean ADR scores 100 - 15 = 85, still the floor of SUCCESSFUL.
+        expect(outcome.outcome_score).toBe(85);
+        expect(outcome.outcome_type).toBe('SUCCESSFUL');
 
-        // Outcome Score should drop. Health penalty is 20. Coverage penalty is 15.
-        // Base = 100 - 20 (from health) - 15 (from coverage) = 65
-        expect(outcome.outcome_score).toBe(65);
-        
-        // Outcome Type should be DEGRADING (65 is between 50-69)
-        expect(outcome.outcome_type).toBe('DEGRADING');
-
-        // Check Causal Reasoning emitted the event
+        // Check Causal Reasoning emitted the event (production columns: entity_type/entity_id)
         const causalFactors = db.prepare(`
             SELECT f.factor_type
             FROM causal_factors f
             JOIN causal_explanations cx ON f.explanation_id = cx.id
-            WHERE cx.target_entity_id = 'ADR-1'
+            WHERE cx.entity_id = 'ADR-1'
         `).all() as any[];
 
         const factorTypes = causalFactors.map(f => f.factor_type);
         expect(factorTypes).toContain('COVERAGE_DEGRADATION');
 
         // Check Evidence Persisted
-        const healthEvidence = db.prepare(`SELECT * FROM hotspot_evidence WHERE evidence_type = 'COVERAGE_HEALTH_PENALTY'`).all() as any[];
-        expect(healthEvidence.length).toBeGreaterThan(0);
-
         const outcomeEvidence = db.prepare(`SELECT * FROM outcome_evidence WHERE evidence_type = 'COVERAGE'`).all() as any[];
         expect(outcomeEvidence.length).toBeGreaterThan(0);
 

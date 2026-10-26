@@ -1,5 +1,15 @@
 import { DatabaseSync } from 'node:sqlite';
+import { tableExists } from '../store/sqliteLoader';
 
+/**
+ * Cross-table invariant checker for the RepositoryBrain database.
+ *
+ * NOT WIRED: nothing in production constructs this class -- only
+ * repositoryBrainE2E.test.ts and repositorySimulation.test.ts do (ledger #59). Its queries were
+ * aligned to the production schema on 2026-09-13 (ledger #24) because both suites failed against
+ * it; whether to wire it in as a post-rebuild check or retire it is an open decision, not
+ * settled by that alignment.
+ */
 export class DiagnosticsEngine {
     constructor(private db: DatabaseSync) {}
 
@@ -64,12 +74,16 @@ export class DiagnosticsEngine {
         // 5. Review Intelligence <-> Hotspots
         // Wait, Review Intelligence works on `change_id` (PRs), not entities directly.
         // But we can check that recommendations have scopes.
-        const reviewMissingScope = this.db.prepare(`
-            SELECT r.id
-            FROM review_recommendations r
-            LEFT JOIN review_scope s ON r.id = s.recommendation_id
-            WHERE s.recommendation_id IS NULL
-        `).all() as any[];
+        // review_* tables are created only by ReviewIntelligenceStore, which is unwired -- absent
+        // on a production database, so these two review invariants are checked only when present.
+        const reviewMissingScope = tableExists(this.db, 'review_recommendations') && tableExists(this.db, 'review_scope')
+            ? this.db.prepare(`
+                SELECT r.id
+                FROM review_recommendations r
+                LEFT JOIN review_scope s ON r.id = s.recommendation_id
+                WHERE s.recommendation_id IS NULL
+            `).all() as any[]
+            : [];
         if (reviewMissingScope.length > 0) {
             errors.push(`Review recommendations missing scope: ${reviewMissingScope.map(r => r.id).join(', ')}`);
         }
@@ -85,12 +99,14 @@ export class DiagnosticsEngine {
         }
 
         // 7. Review Attribution Correctness
-        const invalidReviews = this.db.prepare(`
-            SELECT r.review_id 
-            FROM review_outcomes r
-            LEFT JOIN adrs a ON r.entity_id = a.id AND r.entity_type = 'ADR'
-            WHERE r.entity_type = 'ADR' AND a.id IS NULL
-        `).all() as any[];
+        const invalidReviews = tableExists(this.db, 'review_outcomes')
+            ? this.db.prepare(`
+                SELECT r.review_id 
+                FROM review_outcomes r
+                LEFT JOIN adrs a ON r.entity_id = a.id AND r.entity_type = 'ADR'
+                WHERE r.entity_type = 'ADR' AND a.id IS NULL
+            `).all() as any[]
+            : [];
         if (invalidReviews.length > 0) {
             errors.push(`Review outcomes attributed to missing entities: ${invalidReviews.map(r => r.review_id).join(', ')}`);
         }
@@ -139,7 +155,8 @@ export class DiagnosticsEngine {
             AND NOT EXISTS (
                 SELECT 1 FROM causal_factors cf
                 JOIN causal_explanations cx ON cf.explanation_id = cx.id
-                WHERE cx.target_entity_type = c.entity_type AND cx.target_entity_id = c.entity_id
+                -- production causal_explanations columns are entity_type/entity_id
+                WHERE cx.entity_type = c.entity_type AND cx.entity_id = c.entity_id
                 AND cf.factor_type = 'COVERAGE_DEGRADATION'
             )
         `).all() as any[];
@@ -156,22 +173,27 @@ export class DiagnosticsEngine {
         }
 
         // 12. Explanation ↔ Factor Consistency
+        // CausalReasoningBuilder deliberately records a zero-confidence explanation ("No contributing
+        // factors detected") for an outcome with no events, so a factor-less explanation is valid.
+        // The real inconsistency is one that CLAIMS confidence with nothing behind it.
         const emptyExplanations = this.db.prepare(`
             SELECT e.id
             FROM causal_explanations e
             LEFT JOIN causal_factors f ON e.id = f.explanation_id
-            WHERE f.factor_id IS NULL
+            WHERE f.factor_id IS NULL AND e.confidence_score > 0
         `).all() as any[];
         if (emptyExplanations.length > 0) {
             errors.push(`Causal explanations without factors detected: ${emptyExplanations.length}`);
         }
 
         // 13. Chain Integrity
+        // Production causal_chains links factors via source_event_id/target_event_id, which
+        // CausalReasoningBuilder fills with factor ids (there is no prev/next_factor_id column).
         const invalidChains = this.db.prepare(`
             SELECT c.explanation_id
             FROM causal_chains c
-            LEFT JOIN causal_factors fp ON c.prev_factor_id = fp.factor_id
-            LEFT JOIN causal_factors fn ON c.next_factor_id = fn.factor_id
+            LEFT JOIN causal_factors fp ON c.source_event_id = fp.factor_id AND c.explanation_id = fp.explanation_id
+            LEFT JOIN causal_factors fn ON c.target_event_id = fn.factor_id AND c.explanation_id = fn.explanation_id
             WHERE fp.factor_id IS NULL OR fn.factor_id IS NULL
         `).all() as any[];
         if (invalidChains.length > 0) {
@@ -179,11 +201,13 @@ export class DiagnosticsEngine {
         }
 
         // 14. Evidence Integrity
+        // Production causal_evidence references a factor through evidence_id (CausalReasoningBuilder
+        // writes the factor id there); it has no factor_id column.
         const unsupportedFactors = this.db.prepare(`
             SELECT f.factor_id
             FROM causal_factors f
-            LEFT JOIN causal_evidence e ON f.factor_id = e.factor_id
-            WHERE e.factor_id IS NULL
+            LEFT JOIN causal_evidence e ON f.factor_id = e.evidence_id AND f.explanation_id = e.explanation_id
+            WHERE e.evidence_id IS NULL
         `).all() as any[];
         if (unsupportedFactors.length > 0) {
             errors.push(`Causal factors without evidence detected: ${unsupportedFactors.length}`);

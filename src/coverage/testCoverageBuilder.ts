@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { TestCoverageStore } from './testCoverageStore';
 import { CoverageStatus, CoverageRiskLevel } from './testCoverageTypes';
 import { RepositoryBuilder } from '../orchestrator/orchestratorTypes';
+import { tableExists } from '../store/sqliteLoader';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -64,10 +65,15 @@ export class TestCoverageBuilder implements RepositoryBuilder {
 
                 const coveragePercent = totalStatements > 0 ? (coveredStatements / totalStatements) * 100 : 0;
                 const status = this.getCoverageStatus(coveragePercent);
-                const normalizedPath = filePath.replace(/\\\\/g, '/'); // Normalize windows paths
-                
+                // Normalize Windows separators. These were `/\\\\/g`, a regex matching a PAIR of
+                // backslashes, so a real single-backslash Windows path passed through unchanged
+                // and was stored as `src\auth\x.ts` -- which then never matched the forward-slash
+                // ids that subsystem aggregation and the hotspot join use (found 2026-09-13 while
+                // aligning testCoverage.test.ts to production for ledger #24).
+                const normalizedPath = filePath.replace(/\\/g, '/');
+
                 // Map to relative path for our RepoGuide standard if possible
-                const relativePath = path.relative(this.rootPath, normalizedPath).replace(/\\\\/g, '/');
+                const relativePath = path.relative(this.rootPath, normalizedPath).replace(/\\/g, '/');
 
                 insertEntity.run(
                     'FILE', relativePath, coveragePercent, coveredStatements, totalStatements, status, now
@@ -89,7 +95,18 @@ export class TestCoverageBuilder implements RepositoryBuilder {
 
     private aggregateAdrCoverage() {
         const now = new Date().toISOString();
-        
+
+        // OPTIONAL INPUT. `adr_file_links` is created only inside testCoverage.test.ts -- no
+        // production code creates it -- so on every real repository this SELECT threw
+        // `no such table: adr_file_links` and failed the whole TEST_COVERAGE rebuild step
+        // (docs/engineering-log/SAVEPOINT_FIX_AND_KNOWLEDGE_QUALITY_EXPERIMENT_2026-09-13.md §3.1).
+        // With no ADR-to-file links there is no ADR coverage to aggregate, so an absent table is
+        // "no data", not an error -- the same treatment intent_aware_impacts gets below. This does
+        // not attempt to make ADR tracking real; whether it should exist is ledger item #23.
+        if (!tableExists(this.db, 'adr_file_links')) {
+            return;
+        }
+
         // This query fetches coverage of ADRs based on the files they link to.
         const adrCoverage = this.db.prepare(`
             SELECT 
@@ -164,14 +181,34 @@ export class TestCoverageBuilder implements RepositoryBuilder {
         // Because Blast Radius engine might store impacts slightly differently, we will fetch what we can.
         // For simplicity, we assume missing hotspot/blast scores default to 0.
 
-        const entities = this.db.prepare(`
-            SELECT c.entity_type, c.entity_id, c.coverage_percent,
-                   COALESCE(kh.hotspot_score, 0) as hotspot_score,
-                   COALESCE(ia.impact_score, 0) as blast_score
-            FROM coverage_entities c
-            LEFT JOIN knowledge_hotspots kh ON c.entity_type = kh.entity_type AND c.entity_id = kh.entity_id
-            LEFT JOIN intent_aware_impacts ia ON c.entity_id = ia.target_entity_id
-        `).all() as any[];
+        // OPTIONAL INPUT, same as KnowledgeHotspotBuilder's: `intent_aware_impacts` is created
+        // only by IntentAwareBlastRadiusStore, whose engine is constructed nowhere in src/, so on
+        // every real repo it is absent and even a LEFT JOIN against it throws `no such table`
+        // (docs/engineering-log/JUDGMENT_GAP_DEEP_DIVE_2026-09-12.md §1.2). When it is missing we
+        // drop just that join and read blast_score as 0 -- exactly what the COALESCE already
+        // yields when the table exists but has no matching row.
+        //
+        // COLUMN DRIFT FIX (2026-09-13, ledger #24). This joined `ia.target_entity_id` and read
+        // `ia.impact_score` -- columns that exist only in testCoverage.test.ts's hand-written
+        // table. The real IntentAwareBlastRadiusStore defines `root_node_id` / `governance_score`
+        // (the names KnowledgeHotspotBuilder already uses), so whenever the table DID exist this
+        // step threw `no such column: ia.impact_score`. One impact row per root node is not
+        // guaranteed, so take the maximum rather than letting the join multiply coverage rows.
+        const hasBlastRadius = tableExists(this.db, 'intent_aware_impacts');
+        const entities = this.db.prepare(
+            hasBlastRadius
+                ? `SELECT c.entity_type, c.entity_id, c.coverage_percent,
+                          COALESCE(kh.hotspot_score, 0) as hotspot_score,
+                          COALESCE((SELECT MAX(ia.governance_score) FROM intent_aware_impacts ia
+                                    WHERE ia.root_node_id = c.entity_id), 0) as blast_score
+                   FROM coverage_entities c
+                   LEFT JOIN knowledge_hotspots kh ON c.entity_type = kh.entity_type AND c.entity_id = kh.entity_id`
+                : `SELECT c.entity_type, c.entity_id, c.coverage_percent,
+                          COALESCE(kh.hotspot_score, 0) as hotspot_score,
+                          0 as blast_score
+                   FROM coverage_entities c
+                   LEFT JOIN knowledge_hotspots kh ON c.entity_type = kh.entity_type AND c.entity_id = kh.entity_id`
+        ).all() as any[];
 
         const insert = this.db.prepare(`
             INSERT INTO coverage_risk (entity_type, entity_id, risk_score, risk_level)
