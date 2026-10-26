@@ -146,16 +146,38 @@ Precision meaningless. The command warns when a question captured no context at 
 (a broken capture) and separately when it captured an empty one (retrieval genuinely found
 nothing) — the two are different diagnoses and must not be read as the same number.
 
-Note this is a manual/local run like `eval:mini` itself: it needs a resident Ollama model
-for the generation step and an `ANTHROPIC_API_KEY` for the scoring step, so it is not a
-per-PR CI gate.
+Note this is a manual/local run like `eval:mini` itself: it needs a resident Ollama model for
+the generation step and, for the scoring step, whichever judge provider's API key
+`scripts/ragas_score.py --judge-provider` needs (`GOOGLE_API_KEY` for `gemini`, `GROQ_API_KEY`
+for `groq`, `NVIDIA_API_KEY` for `nvidia` — see `docs/ACCURACY_EVALUATION_METHODOLOGY.md`'s
+"Judge model" section; the judge is no longer Claude/`ANTHROPIC_API_KEY`, corrected here
+2026-09-10 after that stale reference was found), so it is not a per-PR CI gate.
+As of 2026-09-10, BOTH repos' judge is `nvidia` (`nvidia/nemotron-3-super-120b-a12b`). axios
+switched from Gemini (real free-tier quota turned out to be 20 requests/day, not the documented
+250 — impractical at scale). CraftConnect switched from Groq in two steps: first its model
+(the previously-configured `llama-3.3-70b-versatile` was deprecated by Groq and silently
+failing 82% of jobs, fixed with `openai/gpt-oss-120b`), then the provider entirely once a real
+run showed Groq's 8,000 TPM ceiling is smaller than a single one of CraftConnect's judge
+requests (25-33K tokens each) — a structural wall, not a pacing problem. Note this move carries
+a disclosed, unresolved privacy caveat for CraftConnect specifically (NVIDIA's free-tier
+training/data-retention policy is disputed, unlike Groq's unambiguous no-training terms) — see
+`docs/ACCURACY_EVALUATION_METHODOLOGY.md`'s "Judge model" section for the full story and the
+caveat.
 
 ### Golden-set schema traps
 
-Both bit the pilot set and neither is caught by `loadGoldenQuestionSet`'s validator, which
-only checks that the fields are *present*:
+All three bit real golden sets and none is caught by `loadGoldenQuestionSet`'s validator,
+which only checks that the fields are *present*, not correctly shaped:
 - `expectedFlow` is `{files: string[], symbols: string[], description: string}` — **not**
   `{startFile, endFile}`. A wrong shape passes validation and then crashes `scoreFlow` at
   `files.map(...)`, and the harness's catch discards the whole result including the answer.
 - `snippet` is `{filePath, startLine, endLine}` — **not** a raw code string. A string makes
   `readSnippet` resolve `undefined` as a path.
+- `uncertaintyExpectation` is `{shouldAdmitUnknown: boolean, forbiddenConfidentClaims?: string[]}`
+  — **not** a bare string. Found 2026-09-10 in the original `axios_golden_ragas.json`'s 3
+  uncertainty questions (`"uncertaintyExpectation": "should-abstain-or-hedge"`, a truthy string
+  that slipped past `goldenQuestionLoader.ts`'s `!question.uncertaintyExpectation` check).
+  `scorers.ts`'s `question.uncertaintyExpectation?.forbiddenConfidentClaims` access silently
+  degrades to `[]` on a wrong shape via optional chaining rather than erroring, so this one
+  doesn't crash the harness the way the other two do — it just silently no-ops that scoring
+  signal for the affected questions, which is arguably easier to miss, not harder.

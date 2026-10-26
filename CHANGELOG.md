@@ -18,6 +18,693 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Gate check 1 no longer pairs a number with a fact whose name only occurs inside another word
+  (ledger #74 type D).** `findNearbyNumericFacts` matched a fact's name as a substring of the 150-char
+  window, so urllib3's `redirect = 0` "contradicted" every status code in an answer that said
+  `redirects` or `REDIRECT_STATUSES`, and axios `ax_loc_11`'s `300` was compared with `res.statusCode`
+  because `res` occurs inside "corresponds". A full symbol name must now match a whole identifier, a
+  single-word symbol never matches inside a longer word, and each word of a compound symbol must match
+  a whole word or the start of one (`min` still matches "minimum"; `backoff` still matches inside
+  `backoff_max`). Replay of 856 stored answers: 5 newly pass (all `ax_loc_11`, a correct draft), 0 newly
+  block. Pinned by `numericWholeTokenMatching.test.ts` (9 tests).
+- **Gate check 3 accepts a docstring quote that differs only in backtick count (ledger #76).** A correct
+  quote of an RST docstring (``` ``0`` ```) written with markdown backticks (`` `0` ``) was withheld
+  (urllib3 n5). Check 3 alone now treats a run of one or two backticks as the same mark on both sides;
+  nothing else is loosened, and checks 3b and 4 are unchanged. No stored answer changed outcome. Pinned
+  by `quoteBacktickNormalization.test.ts` (5 tests).
+- **Gate check 1 (numeric) no longer compares a number with the fact of a different symbol it is not
+  attached to (ledger #72 type C, #39 family).** On the Phase 3 re-run, `max_delay=10`, `exp_base=2`
+  and `stop_after_delay(60)` in correct tenacity answers were flagged "contradicts
+  `self.attempt_number=1`" only because `attempt_number` appeared within 150 characters.
+  `findNearbyNumericFacts` now pairs a number only within its own fenced block, only with a fact
+  compatible with the identifier it is attached to (`name=N`, `name(N`, "`name` is N", "`name` (default
+  is N)"), and only within its own paragraph when that paragraph names code identifiers; an ambiguous
+  pairing keeps the old window. This is attribution, not an exemption: no number leaves the check.
+  Five of the six numbers cleared; no answer newly passes (each still carries a type P or U number,
+  both still open). Stored-run replay: 825 answers, 821 unchanged, 0 newly passing, 4 newly blocking
+  (one axios answer that states `samplesCount` default 50 when it is 10). 20 new tests in
+  `numericNearestBinding.test.ts`. `docs/engineering-log/CHECK1_TYPE_C_NEAREST_BINDING_2026-10-22.md`.
+- **Gate check 6e no longer anchors claims on quoted code, file paths, or self-referential words
+  (ledger #69), and now detects paraphrased conditions.** Replaying the real false-flagged node-retry
+  answer showed the claim was anchored on a line of the answer's own code fence, read as a sentence,
+  where `timeouts` was both the function name and the guard's effect. A second latent claim matched
+  `retry` inside the path `lib/retry.js`. Pass-2 anchoring now ignores fenced code and file paths,
+  never counts the function name or a condition leaf as outcome evidence, and excludes the anchoring
+  words from the context score. A new pass 3 detects a condition described by its own identifiers
+  plus the fate of the guard's distinctive action ("`_run_retry` is not scheduled"). It requires a
+  unique best candidate and a single polarity, and makes no claim from counterfactual sentences or
+  from an action every guard shares. One condition recorded under both a Python class and its method
+  no longer counts as an ambiguity. **One live run of all 13 held-out questions (qwen2.5-coder:7b),
+  counting only answers 6e engaged with:** catch 1/1 (tn_bool_5, invisible before this change), false
+  flags 0/3. tn_bool_6 is still missed (#70, fall-through code); the pass-3 caveat wording is #71. These
+  are development numbers, not a clean held-out measurement. See
+  `docs/engineering-log/6E_ANCHORING_AND_PARAPHRASE_DETECTION_2026-10-21.md`.
+- **JS/TS assignment-style and anonymous-export definitions are now indexed (ledger #67).**
+  `extractTsJsTreeUnits` only recognized `function_declaration`/`class_declaration`/
+  `lexical_declaration`/`variable_declaration`, so `exports.x = function(){}`,
+  `X.prototype.y = function(){}`, `module.exports = {...}`, `export default {...}` and anonymous
+  `export default function/class` produced no logical unit at all — node-retry's entire public API
+  (13 functions) indexed as 2 units. All five shapes now produce function/method/class units;
+  `const foo = { bar: function(){} }` (a function-valued pair, previously invisible even in the
+  const-object path that claimed to handle object methods) is fixed by the same shared
+  `buildObjectMethodUnits` helper. Assignment- and pair-defined units span their whole defining
+  statement, so a verbatim quote of `RetryOperation.prototype.retry = function(err) {` is in the
+  evidence. Anonymous default exports get the placeholder symbol `default` and
+  `metadata.anonymousDefaultExport: true`. **Measured against the four repos from the scoping pass
+  at the same pinned commits:** previously-uncovered matches node-retry 13/13, axios 6/6, yarn
+  18/18, medusa 13/13 now resolve to real units (plus 8/3/5 anonymous default-export functions in
+  axios/yarn/medusa); a pre-fix vs post-fix A/B of every JS/TS file found **0 pre-existing units
+  removed or changed** in any repo — the only units that disappeared are 4/3/1 `whole_file_fallback`
+  blobs replaced by real units. **Phase 3 node-retry re-run (one run):** the two inversions that
+  ledger #68 blamed on this gap (nr_bool_4/5) are now indexable, and both were answered correctly.
+  Gate check 6e correctly supported nr_bool_4 but false-flagged the correct nr_bool_5 answer by
+  anchoring an unrelated, newly-indexed guard. That defect is recorded as ledger #69 and is not fixed
+  here. See `docs/engineering-log/LEDGER67_FIX_VALIDATION_2026-10-21.md`.
+- **Data-integrity fix: a failed transaction no longer silently discards every later write on the
+  same connection.** `executeTransaction` (`src/store/sqliteLoader.ts`) rolled back to its
+  savepoint on error but never released it. In SQLite that leaves the savepoint — and the
+  enclosing transaction — open, so after *any* exception inside a transactional call every
+  subsequent write on that connection joined an uncommitted transaction and was thrown away at
+  process exit. Nothing warned; the writing code read its own writes back successfully the whole
+  time. This helper is used at **31 call sites across 28 production modules**, including
+  `FactStore` and `LogicalUnitStore`, so the leak was a general hazard rather than a
+  RepositoryBrain-specific one. Confirmed real damage: RepositoryBrain's rebuild wrote
+  `status: COMPLETED` and the row persisted as `RUNNING` with `diagnostics: null` on two separate
+  repos seven weeks apart. Fixed by releasing the savepoint after rolling back. Pinned by 5
+  regression tests (2 of which fail against the pre-fix code); full suite 901/901.
+- **`KnowledgeHotspotBuilder` and `TestCoverageBuilder` no longer abort on a missing optional
+  table.** Both query `intent_aware_impacts`, which is created only by
+  `IntentAwareBlastRadiusStore` — whose owning engine `IntentAwareBlastRadiusEngine` is
+  constructed nowhere in `src/`. On every real repository the table is therefore absent and
+  `KnowledgeHotspotBuilder` threw `no such table` ~4 ms into the rebuild, which (via the savepoint
+  leak above) silently discarded the rest of the run. Both builders now treat the table as an
+  optional input and read the missing value as 0 — the same result they already produce when the
+  table exists, since `adr_code_links` has 0 rows on every repo measured. Wiring the engine in was
+  rejected as disproportionate: it needs 5 collaborators (one of which, `IntentGraphQueryEngine`,
+  is itself unwired), is on-demand-per-node with no batch driver, carries a "Mock versions for
+  now" cache placeholder, and would join against an empty table anyway. Pinned by 3 tests that run
+  against a database genuinely lacking the table — a gap the builders' existing tests structurally
+  could not cover, since each creates the table itself (with different schemas).
+- **`AnswerGate` no longer withholds a correct answer just because the generator annotated real
+  code with a trailing comment.** A fenced code block whose lines are verbatim evidence except
+  for an appended `// ...` / `# ...` comment was blocked as "likely fabricated illustrative
+  code", because `fenceLinesMatchInOrder` required byte-identical lines. Measured consequence:
+  in `docs/engineering-log/MODEL_CEILING_ABLATION_2026-09-12.md`, a stronger generator answered
+  two documented branch-logic cases **correctly** on byte-identical evidence and **both answers
+  were withheld** for exactly this reason -- the gate was penalising an output style, not a
+  fabrication. A line that fails the verbatim match is now retried with its trailing comment
+  stripped (`stripTrailingLineComment`, quote-aware, and `://` is not treated as a comment).
+  Deliberately narrow: the stripped remainder must still appear verbatim in evidence, so
+  fabricated code stays blocked; a line that is *only* a comment must still match verbatim, so a
+  model cannot inject unverified commentary inside a fence; and distinctiveness is judged on the
+  stripped line, so `LIMITATIONS.md` §3.3's disclosed "fence of only short generic lines stays
+  refused" residual is preserved. Pinned by 5 tests (2 acceptance, 3 blocked-controls including
+  a fabrication-with-comment and a `//`-inside-a-string-literal case); all 78 tests in
+  `answerGate.contentVerification.test.ts` and all 893 in `npm run test:node` pass.
+  **Not fixed, and named rather than silently widened:** the same ablation's second blocked case
+  failed for a *different* reason -- the model wrote `reject(...)` as an elision placeholder for
+  real multi-line code. Tolerating `...` placeholders is a separate, riskier change (a
+  placeholder can hide fabrication) and is out of scope here.
+- **RepositoryBrain rebuild now completes with zero failed steps on real repositories (ledger
+  #53).** Once the savepoint and `intent_aware_impacts` fixes above let the rebuild run to the
+  end, four more steps turned out to fail on every real database. Live on copies of both real
+  indexes, the rebuild went from 4 failed steps (axios) and 3 (CraftConnect) to
+  `status COMPLETED, failed_at_step null, diagnostics null` on both. Five defects in total:
+  - `TEST_COVERAGE`: `no such table: adr_file_links`. That table is created only in a test file,
+    so `aggregateAdrCoverage` now treats it as an optional input, meaning no ADR coverage rows.
+  - `DECISION_OUTCOMES` and `CAUSAL_REASONING`: `no such table: review_outcomes`. That table is
+    likewise test-only, in three incompatible schemas. Both builders now read an absent table as
+    no review signals. **Degradation only:** no ingestion was built and the three test schemas
+    were not reconciled, because whether review tracking should exist is product decision #23.
+    Both steps now complete normally with an empty review input; neither reports an error.
+  - `CAUSAL_REASONING` (**newly found**, hidden behind the error above):
+    the incident query selected `incident_events.timestamp`, a column that has never existed.
+    The only production CREATE (`IncidentEventStore`) defines `created_at TEXT`, and the query
+    now reads that.
+  - `PREDICTION_ACCOUNTABILITY`: the same drift (`no such column: e.timestamp`). The builder
+    swallows its own errors, so this one never showed up as a failed step. The fix converts rather
+    than renames, because `prediction_snapshots.timestamp` is epoch milliseconds and `created_at`
+    is an ISO string. A plain rename would have compared a string against an integer and matched
+    nothing.
+  - `CHANGE_IMPACT` `UNIQUE constraint failed: change_risk_predictions.entity_id`. **The root
+    cause is not re-run non-idempotency** (as first recorded); the step fails on a *single fresh*
+    run. `incident_predictions` is keyed by `(entity_id, entity_type)`, and axios has
+    `UNGOVERNED_CLUSTER` under both FILE and MODULE. The join on `entity_id` alone emitted two rows
+    for a primary-keyed table. Predictions are now aggregated to one row per entity (the highest
+    risk, with the driver from the same row). A related latent re-run bug is also fixed: a
+    `CREATE TEMP TABLE IF NOT EXISTS ... AS SELECT` silently reused the first build's entity list
+    on every later build in the same connection.
+
+  Pinned by 7 tests in `src/test/store/rebuildOrphanedTables.test.ts`. They run against a
+  database built from exactly the stores `extension.ts` constructs, so a table that only a test
+  creates cannot mask the bug, and they include a CHANGE_IMPACT build run twice. The final test
+  runs the full orchestrator. 6 of the 7 fail against the pre-fix builders; `npm run test:node`
+  passes 908/908.
+- **Three finished comprehension builders now actually run on a full index (ledger #51).**
+  `ImportGraphBuilder`, `TypeAnnotationMapBuilder` and `InheritanceMapBuilder` were implemented
+  but never called by `ComprehensionEngine.runFullComprehension()`. As a result, the
+  `import_graph`, `type_annotation_map` and `inheritance_map` manifest stages stayed `pending` on
+  every repository. `EntryPointDetector` was also handed `inheritanceMap: null`, which permanently
+  disabled `detectInheritanceBackgroundTasks`. `ImportGraphBuilder` did run per saved file in
+  `fileChangeHandler`, but that path patches an existing `import_graph.json` that no full build
+  ever produced.
+  - **The stages.** All three are now pipeline stages with the same started/complete/failed +
+    `inputHash` skip pattern as the existing five. `inheritance_map` consumes the new import graph
+    to resolve a parent class to its defining file. Each stage is skipped with a warning (not
+    crashed) when its input is unavailable.
+  - **`entry_points` gets the real inheritance map.** Its input hash now includes whether that map
+    was available. Without this, an index built before this change (with `entry_points` already
+    `complete` over the same file list) would skip that stage forever and never pick up the
+    re-enabled strategy.
+  - **Live, on both real indexes:** all eight implemented stages report `complete`.
+    - CraftConnect: 274 local import edges; 164 classes, 112 with parents, 20 parent links
+      resolved to a file (e.g. `AuthValidatorAgent` → `BaseAgent` in
+      `app/agents/base_agent.py`).
+    - axios: 254 local import edges; most-imported in-repo file `lib/utils.js` (40 importers).
+    - `entry_points` re-ran on both and found **0** inheritance-based background tasks. That is
+      genuine: neither repo has a class extending `Worker`/`BaseTask`/`Task`/`CeleryTask`.
+  - **Not claimed:** the new `type_annotation_map.json` is mostly malformed on JS/TSX (ledger #57).
+    No production consumer reads it today.
+  - **Tests:** pinned by 5 tests in `comprehensionEngineStructuralStages.test.ts`: each stage runs
+    and writes a real artifact, the inheritance strategy fires, an index from before this change
+    re-runs `entry_points`, and unchanged input skips. The 2 entry-point tests fail when the map
+    is passed as `null` again.
+- **Relative imports that name their file extension now resolve (ledger #56).** Found while
+  live-verifying the entry above. `resolveTsJsRelativeImport` only ever *appended* an extension,
+  so `import axios from './lib/axios.js'` was probed as `axios.js.ts`, `axios.js.js`, … and never
+  matched. That specifier form is mandatory in native ESM and normal in modern JS. On axios the
+  first full import graph had **0 local edges and 261 unresolved imports**. The resolver now tries
+  the specifier as written, then TypeScript's NodeNext convention (`./util.js` → `util.ts`).
+  - **Results:** axios now has 254 local edges and 7 unresolved; the remaining 7 are a CSS import,
+    `package.json`, and a build-generated `lib/env/data.js` that is not in the repo. CraftConnect
+    has 274 local edges and 2 unresolved, both CSS.
+  - **Also fixed:** a directory whose name looks like a module (`vendor.js/`) is no longer
+    accepted as an import target.
+  - **Scope:** this also affects `fileChangeHandler`'s per-save import edges, which use the same
+    resolver.
+  - **Tests:** pinned by 5 tests in `importGraphExplicitExtension.test.ts`, 2 of which fail against
+    the pre-fix resolver. `npm run test:node` passes 918/918.
+- **axios no longer reports 144 fake event-handler entry points (ledger #54).** The JS/TS
+  event-handler strategy in `EntryPointDetector` matched `/\b(addEventListener|on)\s*\(/` on
+  *any* line, which made axios's entry-point count **151**. Before changing it, all 144 matched
+  lines were grouped by shape.
+  - **What the 144 actually were.** **None** was a way into the program. Most were subscriptions
+    made by code that is already running: `req.on('data')` inside a request handler,
+    `socket.on('error')`, `signal.addEventListener('abort')` on an in-flight request. **26 were not
+    calls at all**, but test-mock method definitions (`addEventListener() {}`). By location:
+    **113 in `tests/`, 21 in `lib/`, 7 in `examples/`, 3 in `sandbox/`.**
+  - **Correction to the ledger:** it attributed them "mostly" to `examples/`. That was wrong, so
+    excluding `examples/` alone (one of the suggested fixes) would have removed 7 of the 144.
+  - **The new rule.** A subscription counts only when the host environment delivers the event
+    from outside: `window`/`document`/`self`/`globalThis`/`process` receivers, or a bare
+    worker-scope `addEventListener`. The event name must be a string literal, so method
+    definitions don't match, and test files are skipped. The decorator-based and React
+    render-root strategies are unchanged.
+  - **Results.** Re-running the stage live, axios went from **151 to 7** entry points (5 HTTP
+    routes, 2 CLIs). CraftConnect went from 107 to 98. Its 6 remaining event handlers are 4
+    `window.addEventListener` listeners, 1 `on_startup` decorator and the React root; the 9 dropped
+    were carousel-API, `matchMedia` and `i18n` subscriptions inside components.
+  - **Tests:** pinned by 4 tests in `entryPointEventHandlers.test.ts`, using real axios line shapes
+    as the negative fixtures. 3 fail against the old pattern; the positive control passes both
+    before and after.
+  - **Limitation:** `document.body.addEventListener(...)` and multi-line calls whose event name
+    is on the next line are no longer detected. This is deliberate: conservative misses instead
+    of a flood of false positives.
+- **Call-graph stats no longer label resolved edges as a total (ledger #54).**
+  `CallGraphBuilderV2.getStats()` reported `totalEdges: graph.edges.length`. Only resolved calls
+  ever become edges, so that value always equalled `resolvedEdges`, yet its name read as the
+  graph's size. It is displayed nowhere in the UI, but it is persisted into `manifest.json`'s
+  `call_graph_v1` stats, where it misled a previous investigation. It is **replaced** (not kept
+  alongside) by `totalCallSites` = resolved + unresolved. The comprehension log line now reads
+  `4118 of 23151 call sites resolved` on axios (17.8%, matching ledger #52) instead of
+  `4118 resolved edges`. The import graph's own `totalEdges` is left alone, because it genuinely
+  counts all of that graph's edges. Pinned by 1 test that fails against the pre-fix stats.
+- **Activation no longer starts indexing when Ollama isn't ready (ledger #19, gating half).**
+  `startupCheck()` only showed notifications, and `activate()` went on to build a missing index
+  regardless, so every embedding call was made against a down endpoint or an unpulled model.
+  - **The verdict.** `startupCheck()` now returns `'ready' | 'ollama-down' | 'models-missing'`,
+    using only the checks it already ran: unreachable or non-OK → `ollama-down`; embedding or
+    inference model absent from `/api/tags` → `models-missing`.
+    - If the tag list itself can't be read, the verdict stays `ready`. That path never warned,
+      and an unreadable list is not evidence that a model is missing.
+    - The remote-endpoint and VRAM checks do not affect the verdict.
+    - Every existing notification is unchanged.
+  - **The activation decision.** Activation acts through `decideStartupIndexAction()`
+    (`src/health/startupGate.ts`, dependency-free):
+    - **Rebuild needed + not ready** → skip. The reason is logged, and chat answers with the
+      cause and "run RepoGuide: Rebuild Index" instead of the untrue "RepoGuide is rebuilding
+      the index". A later successful rebuild clears that message.
+    - **Valid existing index** → loads whatever the verdict, since reading it needs no model.
+    - The extension still activates in every case.
+  - **Verified live:** `ready` against this machine's Ollama. With `repoguide.ollamaUrl` pointed
+    at a dead port, the verdict is `ollama-down` → `skip-setup-needed`, with the existing
+    "Cannot connect to Ollama" warning.
+  - **Tests:** pinned by 8 tests in `src/test/health/startupVerdict.test.ts`:
+    - the real `startupCheck()` against a stubbed `fetch` for each verdict branch, asserting the
+      existing warnings still fire;
+    - the skip, rebuild and load-existing decisions.
+  - **Not covered by a test:** `activate()` itself, which needs the VS Code extension host. The
+    test covers the decision function activation calls, and the call site was checked by hand.
+    `npm run test:node` passes 931/931. README's setup section now describes the behavior.
+  - **Out of scope, still open:** no auto-pull (phase two). The zero-chunk half of #19 was
+    already fixed.
+- **The jest lane now runs every jest suite; nothing is excluded (ledger #24).** `run-tests.js`'s
+  `JEST_EXCLUDED` named 7 suites that failed deterministically. All 7 are fixed rather than
+  skipped, and the map is now empty.
+  - **Five schema-drift fixtures** (`coverage_integration`, `testCoverage`, `repositoryBrainE2E`,
+    `repositorySimulation`, `knowledgeValidity`) now build their database from the real
+    production stores through a new shared helper,
+    `src/test/helpers/productionRepositoryBrainSchema.ts`. Before, each hand-wrote its own
+    CREATE statements. The helper is the same store set `extension.ts` constructs, so a future
+    store change reaches every fixture. The #53 node test uses it too.
+  - **An eighth drifted suite, found during this pass:** `causalReasoning.test.ts` still created
+    `incident_events(timestamp)`, which **#53's `created_at` fix had already broken earlier in
+    this session**. It went unnoticed because the jest lane was not re-run after #53. It is
+    aligned the same way.
+  - **`knowledgeHotspot`** was not moot after #22. Its fixture's `author_expertise` lacked the
+    `entity_type` column the builder joins on. The tests also called the async `build()` without
+    `await`, so the SQLite error escaped as an unhandled rejection and killed the jest worker.
+    That explains both the "worker crash" and the earlier `--runInBand` hard crash.
+  - **`typeScriptProjectContext`:** the recorded diagnosis ("spy installed twice") was wrong.
+    TypeScript 5.9 exports `createProgram` as a **non-configurable getter**, so `jest.spyOn`
+    throws on the *first* install. It is replaced by a module-level call-through `jest.mock`.
+  - **Four fixtures asserted behavior the real builders do not have.** Each is now pinned to
+    real behavior, with the reason in a comment:
+    - `testCoverage` expected a `src/auth` subsystem, but the builder documents
+      top-level-directory subsystems, and the test's own risk arithmetic was wrong (49.5 vs the
+      real 49.17).
+    - `repositorySimulation` produced drift through an `adr_rules` table that no production code
+      reads. It now uses the real INTENT_MISMATCH rule. Health and hotspot rows exist only for
+      entities with active drift, and every stage now asserts the rebuild completed with no failed
+      step.
+    - `coverage_integration` asserted coverage→health propagation, which no builder implements
+      (ledger #60).
+    - `DiagnosticsEngine` (orphaned, ledger #59) flagged the causal builder's intentional
+      zero-confidence "no factors" explanations.
+
+  **Result [live]:** `npm run test:jest` gives 38 files, **203 tests, 0 failed**, exit 0: 32
+  shared suites with 143 tests, plus 6 isolated grammar suites with 60. `--runInBand` over the
+  same 32 shared suites gives **143 passed, 0 failed**, exit 0, with no crash. Every aligned
+  suite fails against its pre-fix subject. `npm run test:node` passes 940/940; the mocha lanes
+  pass 16 + 14.
+- **Four production defects exposed by aligning those fixtures (ledger #61).** Drifted fixtures had
+  been hiding each of these. All are fixed, and each is pinned by the aligned suite above:
+  - **`KnowledgeValidityBuilder`** queried `review_outcomes`, which no production code creates,
+    for any ADR with linked files. It threw `no such table` and would have failed the rebuild on
+    any repository with ADRs; axios and CraftConnect have none, which is why it never showed. It
+    now treats the table as optional, like the #53 builders.
+  - **`TestCoverageBuilder`** had two defects:
+    - It joined `intent_aware_impacts.target_entity_id` / `impact_score`, columns that only its
+      test had. The one real store defines `root_node_id` / `governance_score`, the names
+      `KnowledgeHotspotBuilder` already uses, so the step threw whenever the table existed.
+    - It normalized Windows separators with `/\\\\/g`, which matches a *pair* of backslashes.
+      Single backslashes survived into `entity_id`, which broke subsystem roll-up and the hotspot
+      join on Windows. This one is Windows-only, so the test cannot catch it on a Linux runner.
+  - **`CausalReasoningBuilder`** read `review_outcomes.security_issues` / `is_approved`, columns
+    that exist in no store. It is aligned to the only non-test CREATE (`ReviewIntelligenceStore`),
+    which `DecisionOutcomeBuilder` and `KnowledgeValidityBuilder` already agree with. The table is
+    still absent in production, so this changes nothing there; whether review tracking should
+    exist remains #23.
+- **The eval harness now records the confidence badge, and it barely tracks correctness (ledger
+  #49, measurement only; calibration not changed).** `queryPipelineHarness` hardcoded
+  `confidence: null`. It now captures the *last* `onConfidence` callback, which is
+  `confidenceFromGate()` (the query path fires a provisional badge first). Run summaries gain a
+  `byConfidenceLevel` block and a "Confidence Calibration" report section.
+  - **Measured [live]** on both 65-question golden sets (58 query-path questions each; the 7
+    `explainSelection` questions emit no confidence). Full per-question data is in
+    `eval_data/confidence_calibration_2026-09-13.json`.
+
+    | Mean composite correctness | high | medium | low | Spearman (level vs composite) |
+    |---|---:|---:|---:|---:|
+    | axios, as scored | 0.812 (n=40) | 0.750 (10) | 0.646 (8) | 0.20 |
+    | CraftConnect, as scored | 0.838 (34) | 0.725 (20) | 0.604 (4) | 0.28 |
+    | pooled, flow-scoring bug removed (#27) | **0.847** (74) | **0.833** (30) | **0.684** (12) | **0.11** |
+
+  - **Read honestly:** the ordering is right as scored, but weak. Most of it came from flow
+    questions leaning `medium` while every flow answer scored 0 (#27). With that removed, high and
+    medium are indistinguishable (on axios, medium 0.900 > high 0.827), and only `low` separates.
+    **10 of the 20 weakest answers (composite < 0.5) were badged `high`.**
+  - **Why:**
+    - In all 116 cases the level is an exact relabel of the gate outcome: pass→high,
+      revise→medium, block→low.
+    - `confidenceFromGate`'s `evidenceCount >= 3` split never fires, because it counts the
+      unpacked packet (472-1,151 items).
+    - `avgScore`, the cross-provider scale problem the ledger named, does **not** affect the
+      final level at all; it only shapes the provisional badge.
+    - "High" therefore means "the gate caught no fabricated number, quote, code or path", which
+      the function's own comment says is not "certified correct".
+  - **Caveat:** correctness is the harness's heuristic composite, not a judge score, and `low` has
+    only 12 samples.
+  - **Tests:** pinned by 4 tests in `harnessConfidenceCapture.test.ts`; the capture test fails
+    with `confidence: null` restored.
+- **`AnswerGate` no longer flags a citation's own `[id: ...]` bracket as a claim (ledger #64).**
+  `evidencePrompt.ts` and `evidenceExplainSelectionPrompt.ts` instruct the model to cite evidence
+  as `[id: <item.id>]`, and a real item id is a compound string built by
+  `logicalUnitExtractor.ts`'s `buildUnit()` (`data/sampler.go::sample::function::57`) or a bare
+  fact hash — not the short decimal number the prompt's own illustrative example shows. Two
+  separate checks were reading a citation's own segments as claims about the answer instead of
+  citation metadata:
+  - Check 1 (numeric claims) flagged a bracket's own trailing line number.
+  - Check 6a2 (`citationVerifier.ts`) paired a bracket's own kind/role segment (e.g.
+    `whole_file_fallback`, snake_case-shaped) against the bracket's own file path and reported it
+    as a symbol missing from that file.
+
+  **Measured live** (`docs/engineering-log/REPOGUIDE_CAPABILITY_REPORT_2026-09-14.md` §7.2, two
+  unfamiliar repos): a correct, real 5-step flow answer on a Go repo (sampler) blocked with
+  "Unsupported numeric claim: 57, 81, 157, 195, 290" — exactly its five citations' own line
+  numbers; a correct Ruby answer (strong_migrations) downgraded to revise with `"whole_file_fallback"
+  does not appear anywhere in lib/strong_migrations.rb`.
+
+  Fixed once, in one new shared module both checks consume: `src/query/citationIdSpans.ts` finds
+  every `[id: ...]` bracket in the answer. An occurrence is excluded from either check only when
+  it falls inside a bracket whose id resolves to a REAL item or fact in the packet being verified
+  — the same positional-exemption pattern `isListMarkerContext()` and the abstention-region
+  exclusion already use for numeric claims. Deliberately narrow: a fabricated `[id: ...]`-shaped
+  string does not resolve to a real id, so nothing inside it is exempted, and a genuine claim
+  outside any bracket is checked exactly as before.
+
+  **Tests:** pinned by 17 tests across `citationIdSpans.test.ts` (the bracket parser in
+  isolation), `answerGateCitationIdBrackets.test.ts` (both real-answer reproductions above,
+  byte-identical to the captured text, plus a fabricated-bracket control and an
+  outside-any-bracket control for each check), and the existing `citationVerifier.test.ts`,
+  `answerGate.contentVerification.test.ts` suites (all 122 pre-existing tests still pass, 139
+  total). Both new end-to-end tests fail with the fix reverted.
+- **`AnswerGate` no longer blocks real code the model reflowed across a line wrap (ledger #65).**
+  Check 3b's fenced-code match required every fence line to appear verbatim (or, since 2026-09-12,
+  with only a trailing comment stripped) in evidence. A model that joins a real multi-line
+  statement onto one fence line — deleting the line break with no replacement space — failed both
+  the exact and comment-stripped attempts even though every token was real.
+
+  **Measured live** (`docs/engineering-log/REPOGUIDE_CAPABILITY_REPORT_2026-09-14.md` §7.2, an
+  unfamiliar Go repo): the real
+  `renderRate := time.Duration(` / `\tint(float64(minRateMs)*refreshRateToRenderRateRatio)) *
+  time.Millisecond` (wrapped at the opening paren, two lines) was written by the model as one
+  line and blocked as "likely fabricated illustrative code"; the answer was withheld even though
+  the code was real.
+
+  Fixed by a third retry in `fenceLinesMatchInOrder`, tried only after the verbatim and
+  comment-stripped attempts both fail: `findWhitespaceAgnosticMatch` strips ALL whitespace from
+  both the fence line and the evidence text (from the current search cursor) and requires the
+  remainder to match exactly and contiguously — so a fabricated token, or two genuinely unrelated
+  real fragments spliced together, still fails, since either leaves a non-whitespace character
+  unaccounted for.
+
+  **Deliberately bounded to bridging at most one real line break** (`MAX_BRIDGED_NEWLINES = 1`).
+  Without that bound, the same mechanism also matches this suite's own existing `FLATTENED_FENCE`
+  fixture — a real 6-line `__init__` signature (one parameter per line) the model joined onto one
+  line, from the 2026-07-09 P1 incident — whose own tests require it to keep failing this check:
+  hard-blocking in exact/grounded mode, a softer conceptual-mode revise+annotation, never a
+  silent pass. A short line-wrap (one call's arguments wrapped at a column limit) bridges exactly
+  one real newline; collapsing an entire multi-line parameter list is a much larger
+  reconstruction and is unaffected — confirmed by re-running that exact fixture's tests
+  unmodified after this fix.
+
+  **Tests:** pinned by 6 tests in `fenceReflowTolerance.test.ts` — the real reproduction above,
+  three controls (a fabricated token, splicing two non-adjacent real fragments, the existing
+  short-generic-fence residual), the existing verbatim-fence case unaffected, and the
+  multi-line-signature boundary re-asserted against the byte-identical `FLATTENED_FENCE` fixture.
+  All 5 pre-existing conceptual-mode/grounded-mode fence tests in
+  `answerGate.contentVerification.test.ts` still pass unmodified, including
+  `grounded-mode control: both P1 fences still hard-block exactly as before`. The real
+  reproduction fails with the fix reverted.
+- **`AnswerGate` now catches fabricated call claims that name no file (ledger #12, unnamed-relation
+  half).** Check 6c (`relationClaimVerifier.ts`) already verified "`<file>` calls `<symbol>`"
+  claims by re-reading the named file; it could not adjudicate the unnamed shape — "`<symbolA>`
+  calls `<symbolB>`," neither side naming a file, exactly `sm_bool_3`'s failure
+  (`docs/engineering-log/REPOGUIDE_CAPABILITY_REPORT_2026-09-14.md` §10.2): the model claimed
+  `transform` runs on every sampled value because "`nextValue` calls `transform`," a call that
+  does not exist — `transform` is only reachable from the two interactive-shell paths. There was
+  no file to re-read, so the gate passed this at `high` confidence.
+
+  New check 6c2 (`src/query/callGraphRelationVerifier.ts`) verifies this shape against
+  `CallGraphBuilderV2`'s persisted call graph (`call_graph_v1.json`) instead — deliberately NOT
+  `ProgramGraphStore`/`DeadFileGraphLookup`, the graph an earlier symbol-scoped usage check used
+  before being withdrawn (`LIMITATIONS.md` §2.1) for a ~38%/13% inbound-edge precision wall and
+  lowercased bare-name symbol collisions, and which false-negatived on
+  `app.add_middleware(ObservabilityMiddleware)`-shaped framework wiring. Detection extends
+  `relationClaimVerifier.ts`'s existing predicate/negation regexes (now exported) rather than
+  duplicating them; symbols resolve by exact, case-sensitive `functionName` equality directly
+  against graph nodes, never through the graph's own internally-lowercased edge-resolution
+  lookup. One-sided by construction, same as 6c: a found edge supports the claim; both symbols
+  resolve unambiguously with no connecting edge downgrades to `revise` with a caveat naming the
+  specific unconfirmed call; an unresolved or ambiguous symbol (matches more than one node) is
+  skipped rather than guessed at. Never blocks — a missing edge means the graph didn't resolve
+  it, not that the call doesn't exist. Wired at all 3 real `AnswerGate.verify()` call sites in
+  `queryDispatcher.ts` (chat/`ask_repoguide`, explainSelection, documentation report) via a new
+  dispatcher-lifetime-cached `getCallGraph()`, which fails soft to `null` (e.g. Ruby, which the
+  comprehension pipeline currently builds zero call-graph functions for — every claim in a
+  Ruby answer is then skipped, never downgraded).
+
+  **Validated beyond the one motivating case**, per this project's own history of reverted
+  over/under-flagging checks: a reconstructed `app.add_middleware(ObservabilityMiddleware)`-shaped
+  fixture (a real registration relationship with no connecting call-graph edge, since the callee
+  is passed as a value rather than invoked) downgrades with an honest "could not confirm" caveat
+  and never asserts the call is false; a reconstructed 5-step real call chain from sampler's
+  actual `main.go`/`data/item.go` (the shape of `sm_orient_2`, a fully-correct multi-step
+  startup answer) produces zero downgrades. Full details, including why a literal re-scan of the
+  original 23-question corpus was not possible (the captured transcripts no longer exist) and
+  what was checked in its place: `docs/ISSUE_LEDGER.md` #12.
+
+  **Tests:** 22 new, recounted directly (`grep -c "^test("`, not assumed) — 8 in
+  `relationClaimVerifierUnnamed.test.ts` (detection), 7 in `callGraphRelationVerifier.test.ts`
+  (graph-lookup outcomes), 7 in `answerGateUnnamedRelationClaim.test.ts` (end-to-end gate
+  integration, including the `sm_bool_3` and framework-wiring reproductions above). Full suite
+  re-measured directly before/after by temporarily removing the new files: 957 → 979, 0 failures
+  either way; `mocha-tdd`/`mocha-bdd` unaffected; lint unchanged at 0 errors. A real bug was
+  caught and fixed during this work (not just the target case): the unnamed-claim regex's
+  clause-bounding gap allows backticks, so a leftmost match starting at an earlier
+  self-referential backtick pair could consume the real pair's span before the regex ever tried
+  the correct starting position — fixed by resetting `regex.lastIndex` to the current match's
+  start + 1 on every iteration instead of its end.
+- **Confidence badge now reads per-check verification signal, not gate outcome (ledger #49).**
+  `confidenceFromGate()` derived `high` from `evidenceCount >= 3` on a clean `pass` — the exact
+  mechanism ledger #49 measured at **Spearman 0.076** against composite correctness on a real
+  65-question axios batch: it could not distinguish "the answer contained nothing checkable" from
+  "several things were checked and confirmed," so an answer with zero numbers, quotes, fences,
+  file paths or relation claims trivially passed every check by having nothing for any of them to
+  bite on, and looked identical to one that actually cleared several real checks.
+
+  `GateResult` gained an additive `checks: CheckOutcome[]` field
+  (`{checkId, applicable, result: 'supported'|'flagged'|'skipped'|'not_applicable'}`), one entry
+  per `AnswerGate.verify()` numbered check (1 through 7, including 3b/6a/6a2/6b/6c/6c2/6d).
+  `confidenceFromGate()` now reads it: `block` -> `low` unconditionally; zero applicable checks ->
+  `medium`, **never** `high`, however much evidence was retrieved (the ADR's rejected "Option D"
+  trap — relabeling the same blind outcome under a different formula — explicitly avoided); any
+  applicable check `flagged` or `skipped` -> `medium`; `high` requires **3 or more** applicable
+  checks, all `supported`. The 3-check threshold was swept (1 through 6) against an offline replay
+  of a real captured axios run and peaked cleanly at 3 (Spearman 0.2699 there, vs. 0.175/0.213 for
+  its neighbors) — chosen by measurement, not assumed.
+
+  **Measured live** (fresh 65-question axios re-run, same question set and threshold ledger #49
+  originally used): high 0.886 (n=27) > medium 0.804 (n=23) > low 0.693 (n=8) — correctly
+  ordered, where the pre-fix run had medium (0.900) inverted above high (0.827) — **Spearman
+  0.2643**, clearing the 0.076 bar this redesign was gated on shipping past.
+  `sm_bool_3` (`REPOGUIDE_CAPABILITY_REPORT_2026-09-14.md` §10.2, "`nextValue` calls `transform`")
+  is directly confirmed no longer reaching `high`: it now flags check 6c2 and badges `medium`.
+
+  Sampler's fuller 17-question set could not be literally re-scored against its original recorded
+  answers — those transcripts no longer exist, and this project has an established lesson that
+  live LLM regeneration is not a faithful substitute for a specific recorded run. Full detail on
+  what was directly confirmed versus reasoned, and the honest residual (0.264 is a real
+  improvement but still a moderate, not strong, correlation): `docs/ISSUE_LEDGER.md` #49.
+
+  **Tests:** `gateResultChecks.test.ts` (new, 5 tests) and `confidenceFromGate.test.ts` (rewritten,
+  not extended — its old 6 tests pinned the now-rejected `evidenceCount >= 3` behavior; the new
+  file has 9). Every one of `AnswerGate.verify()`'s checks was instrumented individually with its
+  own existing test file re-run immediately after, not as one combined diff. Full suite
+  re-measured directly before/after: 979 -> 987, 0 failures either way; `mocha-tdd`/`mocha-bdd`
+  unaffected; lint unchanged at 0 errors. The decomposed-answer confidence call site in
+  `queryDispatcher.ts` was found constructing a narrower object literal that omitted the new
+  `checks` field entirely — fixed, since left alone it would have silently capped every
+  decomposed answer's badge at `medium` regardless of what actually verified cleanly.
+
+### Changed
+- **`eval:mini` now reports which shipped capability answered each question, instead of blending
+  two different ones into a single `explanation` score.** An `explanation` golden question
+  carrying a `snippet` is routed to `QueryDispatcher.explainSelection()` -- the editor's real
+  "Explain this code" command (`repoguide.explain`, editor context menu), which is seeded by the
+  user's *selection*; one without a snippet goes through `QueryDispatcher.query()`, the chat/MCP
+  path where the *question* drives retrieval. Both are shipped, but they are different
+  capabilities. Every explanation question in both golden sets previously carried a snippet, so
+  the reported `explanation` composite measured *only* the selection path while being cited as
+  evidence about the evidence-grounded question path. Runs now record an `answerPath` per
+  question and report a new `byAnswerPath` breakdown (JSON summary + a new "Aggregate By Answer
+  Path" markdown section). `byType` keys are unchanged, so run-to-run regression comparison stays
+  continuous. Half of each golden set's explanation questions had their snippet removed so both
+  capabilities now get real coverage. Corrected composites (explanation dimension, local
+  `qwen2.5-coder:7b`): axios `0.940` blended -> `0.952` query / `0.952` selection; CraftConnect
+  `0.976` blended -> `0.905` query / `0.952` selection.
+
+### Added
+- `getDependents()`/MCP's `get_dependents` tool can now see route handlers invoked by a web
+  framework's own dispatch (e.g. FastAPI calling a function decorated `@app.post(...)`), which
+  previously showed zero inbound edges of any kind -- confirmed live for the real control case:
+  before, `getDependents('start_mission')` against CraftConnect's real index returned every
+  bucket empty (`callers: []`, `readers: []`, `importers: []`, `instantiators: []`,
+  `fallbackConsumers: []`); after, a new `frameworkInvokers` bucket returns the framework
+  dispatch relationship, at `MEDIUM` confidence (this rests on a decorator-pattern
+  classification, not a parsed call site, so it's kept out of `callers` and out of `HIGH`
+  confidence deliberately). Three new indexing stages (`lexical_map`, `decorator_map`,
+  `entry_points`) produce the classification `entry_points.json` now depends on, reusing
+  structural analysis the existing `static_analysis` stage already computes rather than
+  re-parsing files; a new `invoked_by_framework_route` graph edge type is added only for the
+  anchored, low-false-positive `'route'`/`'decorator'`-sourced classification -- not the looser
+  `'task'`/`'event_handler'` classifications or the separate pattern-matched route strategy,
+  both named as carrying unhardened false-positive risk in `docs/engineering-log/
+  ISSUES_3_5_BUILD_DECISION_2026-09-07.md`. Live-verified against CraftConnect's real,
+  previously-indexed repo: 47 real `http_route` entry points detected repo-wide in 5.3s, all via
+  the decorator strategy. Keyword-argument framework registration (`lifespan=`-style, the case
+  that originally motivated this work) is explicitly **not** covered -- deferred pending
+  separate per-framework research (see `ROADMAP.md`); `LIMITATIONS.md` §2.8 has the full status.
+- **Follow-up, closing issue #3's actual original motivating case**: after real FastAPI-pattern
+  research (`docs/engineering-log/ISSUES_3_FASTAPI_REGISTRATION_PATTERNS_RESEARCH_2026-09-07.md`)
+  confirmed `lifespan=<bare identifier>` is the dominant, lowest-risk real registration shape,
+  `EntryPointDetector` gained an 8th strategy (`detectLifespanRegistrations`) and a new
+  `invoked_by_framework_lifespan` graph edge type, surfaced through the same `frameworkInvokers`
+  bucket and `MEDIUM` confidence tier as the route-decorator edges above (same certainty class:
+  pattern-inferred, not a parsed call site). Live-verified against CraftConnect's real index --
+  the actual original #3 case: `getDependents('lifespan')` went from every bucket empty
+  (`LOW` confidence) to `frameworkInvokers: ['framework::lifespan_dispatch']`
+  (`MEDIUM` confidence); `entry_points.json` gained a `framework_lifespan` entry for the real
+  `app/main.py` `lifespan()` function (`app/main.py:lifespan:59:framework_lifespan`), and the
+  prior round's `start_mission` route edge was reconfirmed unaffected. Explicitly still deferred
+  (not built in this round either): `on_startup=`/`on_shutdown=`'s list-of-callables shape
+  (confirmed via FastAPI's own type annotations to be that parameter's default shape, not an
+  edge case -- needs list-literal parsing, a materially larger scope), `functools.partial(...)`-
+  wrapped and instance-variable (`fastapi-lifespan-manager`-style) lifespans (real but only
+  incidentally sampled, not broadly enough to build against), and `@app.on_event(...)` decorator
+  detection (belongs with the decorator mechanism, not this keyword-argument one). Also handled
+  explicitly: a same-name function redefined conditionally in one file (e.g. under `if`/`else`)
+  is detected and declined -- no edge, rather than an arbitrary pick of one definition.
+- New setting **`repoguide.planningModel`** (and `REPOGUIDE_PLANNING_MODEL` env override),
+  mirroring `repoguide.inferenceModel`'s existing pattern. The model used for intent
+  classification, strategy routing, synonym normalization, and background Q&A generation
+  (default `qwen2.5-coder:3b`) had no override path at all until now -- confirmed no hidden
+  coupling to that specific model string anywhere it's consumed before adding this
+  (`docs/engineering-log/ALL_8_ISSUES_EVIDENCE_2026-09-06.md` #6).
+
+### Changed
+- Query-intent routing consolidated: three uncoordinated classifiers ran per query
+  (`ExecutionPlanner`'s regex/LLM `queryType`, which alone gated which evidence providers ran;
+  `IntentClassifier`'s separate, richer 6-way intent, computed too late -- inside
+  `hybrid_retrieval` -- to affect provider selection; `StrategyRouter`'s own second, separate
+  model call, used only for the chunk budget). `ExecutionPlanner.plan()` now runs
+  `IntentClassifier` once, before providers are selected, and a new `mapIntentTypeToCategory()`
+  function unions its result into provider selection (never replacing the `queryType`-derived
+  list -- a disagreement can only add providers, never remove ones already reached).
+  `StrategyRouter`'s model call is deleted; it derives the chunk budget from the same
+  classification via its existing heuristic path. Real before/after, live against CraftConnect's
+  already-indexed repo (`docs/engineering-log/ISSUES_3_QUERY_INTENT_CONSOLIDATION_2026-09-09.md`):
+  "Where is the actual entry point -- where do I start reading?" (the original issue #3 Q2) went
+  from `program_graph` never selected (`orientation` intent, correctly recognizing an
+  entry-point question, had no path to influence provider selection) to selected via the union
+  with `architectural_reasoning`; across the real 27-question corpus, reachability went from an
+  inferred 15/27 (`queryType`-category alone) to 26/27 after live-validating and correcting one
+  entry in the mapping (`explanation` -> `investigation`, not the evidence report's original
+  `repository_exploration` guess, which included no graph-capable category at all). The one
+  remaining unreached question is a genuinely narrow "where is X defined"-style lookup, validated
+  as an intentional no-op, not an oversight. **Honestly disclosed, not fully closed by this
+  change**: for the two motivating questions above, `program_graph` is now *invoked* but still
+  returns zero items for both, because `plan.retrievalPlan.targetSymbols`/`targetFiles` (a
+  separate, upstream extraction step this change does not touch) contains only generic English
+  words for vague, non-symbol-bearing questions like these -- a new, distinct, unscoped gap;
+  see `LIMITATIONS.md` §2.9. `forcedProviderIds` (the `get_dependents`/`get_dependencies` bypass)
+  is untouched and confirmed still working exactly as before.
+- Symbol-hint extraction closes the gap the routing fix above left open: `extractSymbolHints()`
+  treats almost any English word as a symbol candidate (`['actual','entry','point','start',
+  'reading']` for "where's the entry point"), none of which resolved to anything, so
+  `program_graph` ran (correctly selected) but returned zero items. `ExecutionPlanner.plan()` now
+  validates every raw hint against the real index (`LogicalUnitStore`'s exact symbol/file lookup,
+  plus `ProgramGraphStore`'s own file-stem-node symbol space) before it becomes
+  `targetSymbols`/`targetFiles` -- a pure precision filter, never a looser match, the deliberate
+  opposite direction from the removed `queryTermsForGraph` fallback that once caused a real
+  fragment-contamination regression (`"BaseAgent"` -> `"Base"`/`"Agent"` matching unrelated
+  nodes). For `orientation`-intent questions that validate to nothing at all (genuinely
+  non-symbol-bearing, like "where's the entry point"), a narrow, additive fallback resolves
+  directly against the repository's own real `entry_points.json` instead. Real before/after,
+  live against CraftConnect's real index (`docs/engineering-log/
+  ISSUES_3_SYMBOL_HINT_EXTRACTION_2026-09-09.md`): "Where's the actual entry point -- where do I
+  start reading?" went from `targetSymbols: ['actual','entry','point','start','reading']` / 0
+  graph items to `targetSymbols: ['lifespan']` (the real `entry_points.json` fallback) / **80
+  real graph items** (`app/main.py`'s `lifespan`, its callees, and the `lifespan_dispatch`
+  framework edge), and the synthesized answer now correctly identifies the real entry point and
+  startup sequence instead of being blocked. Across the full 27-question corpus, 18 of 27 now
+  return real, non-noise graph items; 7 correctly return zero (no real symbol to anchor on --
+  honest absence, not noise); 2 (`location`-intent) are unchanged by design.
+  **A real, load-bearing bug in the routing consolidation itself was found and fixed while
+  live-validating this change**: six evidence providers' `canHandle()` (`ProgramGraphProvider`
+  included) re-checked the request's original, un-widened category against their own
+  `capabilities.queryCategories`, silently rejecting the union-widened provider selection for
+  exactly the cases the union exists to help -- meaning the prior consolidation's "26/27
+  reachable" claim, verified only via `providerIds.includes(...)`, was optimistic:
+  `providerIds` correctly listed the provider, but `canHandle()` independently vetoed it anyway.
+  Fixed by threading the widened category through as `retrievalPlan.intentCategory`, accepted as
+  an alternate in all six providers' `canHandle()`.
+
+### Fixed
+- `EntryPointDetector.findSymbol()` compared `DecoratorMap`'s relative file-path keys directly
+  against `LexicalMap`'s keys, which are absolute in real production (`comprehensionEngine.ts`
+  calls `analyzeFileStructure()` with the absolute paths `walkFiles()` returns) -- the lookup
+  silently failed on every real file, so `EntryPointDetector`'s decorator-based route detection
+  had never actually worked; a real `@app.post(...)`-decorated function was only ever caught by
+  a separate, looser pattern-matching strategy, which masked the failure. Found while writing
+  this class's first-ever test (it had zero coverage before this change). Fixed by reusing the
+  same path normalization (`toRel()`) the file's other, working strategies already use.
+- `repoguide.qaGenerationModel` was declared in `package.json` (default `"qwen2.5-coder:7b"`)
+  but never read anywhere -- `ComprehensionQAGenerator`'s background Q&A generation used
+  `profile.inferenceModel` directly instead, which happened to match that default, masking the
+  gap. Measured live under real contention (background generation traffic concurrent with an
+  interactive query, same Ollama instance): routing background traffic through the GPU-resident
+  7B added **+15,647ms** to the interactive query; routing the identical traffic through the
+  CPU-only 3B (`repoguide.planningModel`, `num_gpu: 0` by design) added **+406ms**, for
+  substantively equivalent output quality on the symbols tested. `repoguide.qaGenerationModel`
+  now actually controls `ComprehensionQAGenerator`'s model (plus a new
+  `REPOGUIDE_QA_GENERATION_MODEL` env override, matching the existing pattern), defaulting to
+  `repoguide.planningModel` rather than a hardcoded string or `inferenceModel` -- re-verified
+  live post-fix: foreground latency with background traffic on the new default stayed in the
+  400-2600ms range across two runs, nowhere near the pre-fix ~15.6s degradation
+  (`docs/engineering-log/ALL_8_ISSUES_EVIDENCE_2026-09-06.md` #7,
+  `docs/engineering-log/ISSUES_1_3_7_INVESTIGATION_2026-09-06.md`).
+- Evidence packing could drop a near-certain retrieval match (score > 0.95) in favor of
+  several lower-score siblings that merely repeated more of the question's literal words --
+  measured live: the real `/api/mission` handler (score 0.982, second-highest of 186 real
+  candidates) missed the packing cutoff by one slot this way. Added a packing floor
+  (`evidencePrompt.ts`'s `HIGH_SCORE_PACKING_FLOOR`) guaranteeing a packing slot to any item
+  whose score exceeds 0.95 with at least some real question-term overlap. Validated against 22
+  real questions across two repositories before shipping, and confirmed live end-to-end against
+  the real cases that motivated it (see `LIMITATIONS.md` §3.5).
+- Both cross-encoder reranker backends this project can run (`bge-reranker-base`,
+  `ms-marco-MiniLM-L-6-v2`) systematically scored code-shaped evidence below prose/docstring-
+  shaped evidence for the same question -- confirmed general and backend-independent (8/8 tested
+  pairs, including a synthetic pair unrelated to any real codebase). Added a bounded corrective
+  floor (`crossEncoderReranker.ts`'s `applyShapeRankCorrection`): a candidate that is
+  code-shaped (new `passageShapeClassifier.ts`, 6.6% false-positive rate / 97% precision / 99.5%
+  recall against 1,374 real prose and 18,124 real code samples from CraftConnect, axios, and
+  RepoGuide's own source) AND had a strong pre-rerank retrieval rank (BM25 or vector rank <= 5,
+  calibrated against real reranked output across 21 real golden queries) is raised to a floor of
+  0.5 via `Math.max` -- never lowered, never applied to prose. Measured live against the real
+  production pipeline: the motivating `get_backend()` case (`app/llm_backends/llm_router.py`,
+  real BM25 rank 66, vector rank 4) went from 0.4250 to 0.5000; a synthetic rate-limiting control
+  pair reproduced the exact original bias against the real model (prose 1.0 vs. code 0.3) and
+  corrected to 0.5. Regression check across all 195 real candidates from the 21-question sample,
+  keyed by chunk id: 0 prose scores changed, 0 code scores lowered, 34 raised (17% correction
+  rate -- not a rare edge case). Scope limit, disclosed: only covers evidence sourced from the
+  `hybrid_retrieval` provider (`docs/engineering-log/ALL_8_ISSUES_EVIDENCE_2026-09-06.md` #1,
+  `docs/engineering-log/ISSUES_1_3_5_GAP_CLOSURE_2026-09-06.md` #1,
+  `docs/engineering-log/ISSUES_1_RERANKER_CODE_PROSE_CORRECTION_2026-09-07.md`).
+- `package.json` was missing `bugs` and `homepage` -- Marketplace listings link both, and
+  neither pointed anywhere. Added, resolving to the real GitHub repo.
+- README's Prerequisites table said Node.js "18+ (for development only)," while
+  `package.json`'s `engines.node` has required `>=22.5.0` since `ea67a852` (`node:sqlite` is
+  an unguarded top-level import that does not exist before 22.5). A developer following the
+  README's stated minimum would hit `ERR_UNKNOWN_BUILTIN_MODULE` across ~16 test files with no
+  indication why. Corrected to match `package.json`.
+- README's "First Launch" section gave no timing expectation for first index. Measured for
+  real on a genuinely clean machine (no `.repoguide/`, no cached model weights): ~2.5 minutes
+  for axios-sized repos, ~5.5 minutes for a larger one (Apache HttpClient, ~4,900 files), ~2 GB
+  peak memory. Disclosed, since both exceed a minute or two.
+
 ## [0.1.0] - 2026-08-29
 
 ### Added

@@ -2911,6 +2911,11 @@ No code change. The keep-or-delete recommendation is unchanged in direction but 
 correctly-scoped target: 120 modules, and the decision is best taken per-cluster (an entire
 `runtime/blast_radius` tree is one decision, not five).
 
+**Re-verified 2026-09-06** (`docs/engineering-log/DEEPER_INVESTIGATION_REPORT_2026-09-06.md`,
+independent script, extended to the whole `src/` tree): still exactly **120**, one month and
+15 commits later. No new orphan subsystem has joined this pile. The keep-or-delete decision
+remains open and remains Rohan's call.
+
 ## P2-8 decided: the adversarial suite stays out of CI, for now (2026-08-06)
 
 Recorded explicitly rather than left implicit a second time.
@@ -3515,3 +3520,270 @@ packaged `package.json`. The `.vsix` was deleted after inspection rather than le
 `vsce` still warns about 6,700 files / 182.53 MB. That is the known bundler follow-up already
 tracked above (the dominant cost is `onnxruntime-node` prebuilt binaries for three platforms,
 which a JS bundler does not touch — platform-specific VSIX targets are the real lever).
+
+## Reranker shape-bias correction: extend rank-passthrough beyond `hybrid_retrieval` (scoped, NOT started, 2026-09-07)
+
+`crossEncoderReranker.ts`'s code-vs-prose shape correction (see `CHANGELOG.md` and
+`LIMITATIONS.md` §3.7) only has pre-rerank BM25/vector rank available for evidence sourced from
+the `hybrid_retrieval` provider — that's the only provider whose items currently carry
+`provenance.metadata.bm25Rank`/`vectorRank` (plumbed in `hybridRetrievalFusion.ts` and
+`hybridRetrievalProvider.ts`). Evidence reaching the reranker through
+`LogicalUnitBm25Store`-sourced items, graph-expansion items (`graph_callee_expansion` etc.), or
+symbol-hint items has no such metadata and is never eligible for the correction, regardless of
+how code-shaped or how strongly-matched it actually is.
+
+**Scope of the follow-up, if pursued**: each of those other providers would need its own
+pre-rerank rank signal plumbed the same way -- `LogicalUnitBm25Store`'s `search()` already
+returns a score (`docs/engineering-log/ISSUES_1_3_7_INVESTIGATION_2026-09-06.md` established
+this store's scoring is coarse, not a clean rank), so it would need either a real rank (position
+in its own result list, mirroring `hybridRetrievalFusion.ts`'s pre-fusion rank) or a documented,
+separately-calibrated threshold on its existing score. Graph-expansion and symbol-hint items
+don't have a natural "rank" at all (they're not the output of a ranked search) -- a different
+qualifying signal would need to be designed for those, not just copied from the BM25/vector
+pattern. **Not started**: no prototype exists for any of these three other providers.
+
+## Framework-registration graph edges: route decorators shipped, keyword-argument registration still scoped (2026-09-07)
+
+`ISSUES_3_5_BUILD_DECISION_2026-09-07.md` scoped two sub-capabilities for making
+framework-invoked functions (route handlers, `lifespan`-style startup hooks) visible to
+`getDependents()`, which previously showed zero inbound edges for either shape.
+
+**Sub-capability 1 (route-decorator edges): shipped this round.** Three new
+`comprehensionEngine.ts` stages (`lexical_map`, `decorator_map`, `entry_points`) plus a new
+`invoked_by_framework_route` graph edge type and `getDependents()` bucket (`frameworkInvokers`),
+scoped to the anchored `'route'`/`'decorator'`-sourced classification only. Live-verified
+against CraftConnect's real index (`LIMITATIONS.md` §2.8, `CHANGELOG.md`). A real path-
+normalization bug in `EntryPointDetector.findSymbol()` that had silently disabled this entire
+detection strategy was found and fixed as part of shipping it (zero prior test coverage meant
+it was never caught).
+
+**Sub-capability 2, bare-identifier `lifespan=` case: shipped in a follow-up round.** Real
+FastAPI-pattern research (`ISSUES_3_FASTAPI_REGISTRATION_PATTERNS_RESEARCH_2026-09-07.md`) found
+`lifespan=<bare identifier>` is the dominant, real, lowest-risk shape -- the ASGI lifespan
+protocol unconditionally invokes whatever `lifespan=` resolves to, unlike the generic
+"any function-valued keyword argument" rule already rejected. `EntryPointDetector` gained an 8th
+strategy (`detectLifespanRegistrations`) and a new `invoked_by_framework_lifespan` edge type,
+reusing sub-capability 1's `frameworkInvokers` bucket/`MEDIUM` confidence tier rather than
+inventing new plumbing, exactly as this entry previously named as the right approach.
+Live-verified against CraftConnect's real index -- the actual original #3 case:
+`getDependents('lifespan')` went from all-empty to `frameworkInvokers: ['framework::
+lifespan_dispatch']`. See `LIMITATIONS.md` §2.8 and `CHANGELOG.md` for the full before/after.
+
+**Three real shapes remain open, each its own scoped future item, not one bucket:**
+1. **`on_startup=`/`on_shutdown=`'s list-of-callables form.** Confirmed via FastAPI's own type
+   annotations (`Sequence[Callable[[], Any]]`) that this is the parameter's *normal*,
+   type-mandated shape, not a rare variant -- a detector built only for bare identifiers would
+   miss this parameter's usage almost entirely. Needs list-literal parsing (walk each element of
+   `on_startup=[fn1, fn2]`), a materially larger scope than the bare-identifier resolver just
+   shipped, not an extension of it. Deprecated but confirmed still functional in FastAPI's
+   current release.
+2. **`functools.partial(...)`-wrapped and instance-variable (`fastapi-lifespan-manager`-style)
+   lifespans.** Real (a real community library and a real maintainer-documented workaround
+   pattern were found), but only via incidental web search, not a systematic multi-repository
+   sample -- GitHub code search needed a login this environment didn't have, Sourcegraph
+   returned 403, grep.app rate-limited every attempt. A future pass with working code-search
+   access could size how common each shape actually is before committing implementation effort.
+   `partial(...)` needs one level of call-expression unwrapping to reach the real identifier;
+   the instance-variable shape needs resolving to an assignment rather than a `def`, and then a
+   *second* decorator pattern (`@manager.add`) to find what actually gets invoked.
+3. **`@app.on_event(...)` decorator-based registration.** Confirmed via FastAPI's own changelog
+   to still be functional in the current release (a backward-compatibility reimplementation for
+   Starlette 1.0+), but conceptually belongs with sub-capability 1's *decorator* detection
+   mechanism (`detectDecoratorRoutesAndTasks`/`inferDecoratorRole`), not this keyword-argument
+   one -- a smaller, natural extension of the already-shipped mechanism (a new `inferredRole`
+   case for `on_event`-named decorators) rather than new keyword-argument-scanning logic.
+
+**Also confirmed, not in scope for any of the above**: `BehavioralPathSearcher` (a real,
+already-wired consumer of `entry_points.json`) does not start producing results just because
+`entry_points.json` now exists -- its own upstream builder, `BehavioralPathBuilder`, was removed
+from the codebase at some earlier point and does not exist to be wired back up. Rebuilding it is
+a separate, unscoped piece of work, not a side effect of shipping either sub-capability.
+
+## Query-intent routing consolidated: one classification now drives provider selection (2026-09-09)
+
+`QUERY_INTENT_ROUTING_CONSOLIDATION_EVIDENCE_2026-09-09.md` documented three uncoordinated
+classifiers running per query: `ExecutionPlanner`'s regex/LLM `classifyQueryType()`/
+`buildLLMEvidencePlan()` alone gated which evidence providers ran (including `program_graph`);
+`IntentClassifier` computed a separate, richer 6-way intent (`flow`/`location`/`debugging`/
+`orientation`/`architecture`/`explanation`) but only inside `hybrid_retrieval`, after provider
+selection had already happened -- architecturally walled off from the decision it was most
+relevant to; `StrategyRouter` made a *third*, separate model call solely to set the chunk budget.
+A regex/heuristic simulation over the real 27-question `craftconnect_new_developer_questions_
+2026-09-06.md` corpus measured a 26% disagreement rate between the first two, with a consistent
+structural pattern: `flow`-intent questions never reached `program_graph`. That report explicitly
+flagged its own mapping hypothesis as unvalidated against live models for 22 of the 27 questions.
+
+**Shipped**: `ExecutionPlanner.plan()` now runs `IntentClassifier` once, before `providerIds` is
+finalized (constructor takes an optional `intentClassifier`; wired at all three real production
+sites -- `extension.ts`, `mcpServer.ts`, `queryPipelineHarness.ts` -- reusing the `IntentClassifier`
+instance each already constructed). A new pure function, `mapIntentTypeToCategory()`
+(`executionPlanner.ts`), maps the resulting `IntentType` onto `QueryCategory`; the result is
+**unioned** with (never replaces) `classifyQueryType()`'s own provider list -- a disagreeing
+intent classification can only add providers a query didn't already reach, never remove ones it
+had, the same "additive, never displacing" contract already used for the shape-rank correction
+and the packing floor. `StrategyRouter.routeWithModel()` (its own separate model call) was
+deleted entirely; `route()` now always uses the existing heuristic path, fed by the same
+classification `plan()` already computed, eliminating the redundant second model call per query.
+Both new `RetrievalPlan` fields (`classifiedIntent`, `routedStrategy`) thread through
+`EvidenceProviderRequest.retrievalPlan` automatically (no new plumbing needed) so
+`HybridRetrievalFusion.retrieveContext()` reuses them instead of classifying the same query a
+second time -- confirmed via a new optional-parameter path that leaves every direct caller
+(`HybridRetrievalProvider.retrieveRawContext()`, the two standalone eval scripts) working
+unchanged when no precomputed values are passed.
+
+**The mapping was live-validated before shipping, not shipped as the evidence report's
+hypothesis verbatim.** All 27 real corpus questions were run through the live `IntentClassifier`/
+`ExecutionPlanner` against CraftConnect's real, already-indexed repo, twice. First run (original
+hypothesis: `explanation` -> `repository_exploration`): 18/27 unreached-or-reached breakdown
+showed 9 questions still couldn't reach `program_graph`, 7 of them `explanation`-intent -- because
+`repository_exploration` doesn't include `program_graph` at all, `explanation` (the largest,
+most heterogeneous intent bucket at 18/27 real questions) got zero benefit from the mapping.
+Changed `explanation` -> `investigation` (which does include `program_graph` and
+`repository_brain`); re-ran the same 27-question validation: all 7 fixed, reachability improved
+from an inferred 15/27 (queryType-category alone) to 26/27. The remaining unreached question
+("A mission request is hanging -- where would I even look?") is `location`-intent + queryType's
+own `symbol_location`, both independently agreeing on `symbol_lookup` -- validated as a correct,
+intentional no-op (every real `location`-intent question in the corpus agreed the same way), not
+a miss, even though this specific question is arguably debugging-flavored under its "where"
+surface phrasing; not chased further, consistent with the explicit scope boundary against
+patching individual near-miss cases. Full before/after tables for both runs, and the live
+spot-check confirming a genuine `flow`-intent request-lifecycle question (Q11, "walk me through
+what happens between a user hitting `/api/mission`...") gets real, relevant graph evidence (10
+real `graph_symbol_node`/`graph_contains` items for the frontend's `api.ts`) rather than noise,
+are in `ISSUES_3_QUERY_INTENT_CONSOLIDATION_2026-09-09.md`.
+
+**Live re-verification of the two original issue #3 questions this was meant to fix
+(`ISSUES_3_LIFESPAN_CHAT_VERIFICATION_2026-09-09.md`'s Q2/Q6) found routing now works, but named
+a second, distinct, previously-invisible gap rather than declaring the issue closed:**
+- Q2 ("Where's the actual entry point -- where do I start reading?"): `program_graph` is now
+  selected (`orientation` intent correctly widening `symbol_lookup` to include it, exactly as
+  designed) -- but the provider returns **zero items**, because `plan.retrievalPlan.
+  targetSymbols`/`targetFiles` (symbol-hint extraction, a separate upstream step this change did
+  not touch) contains only generic English words (`['actual','entry','point','start','reading']`)
+  for this phrasing, none of which resolve to real graph nodes.
+- Q6 ("What environment variables does this actually need to boot...?"): same story --
+  `program_graph` now selected via `explanation` -> `investigation`, but generic hint words plus
+  `targetFiles: ['Dockerfile']` again resolve to nothing; the real synthesized answer still lists
+  real env vars (SUPABASE/CRAFTCONNECT_DATA_DIR/ALLOWED_ORIGINS/etc.) via other providers, but
+  still never mentions `GEMINI_API_KEY` or `lifespan()` specifically.
+- The derivative question ("What does `lifespan()` do at startup, and does it validate the Gemini
+  API key?") produced a fully correct, detailed answer -- but confirmed via the raw evidence
+  packet that zero `graph_*` items appeared in it; the correctness is attributable to pre-existing
+  lexical/symbol-exact matching on the literal token `lifespan()`, not to this change. Crediting
+  the newly-reachable `program_graph` provider for this answer would be wrong.
+- Real latency, same three questions, before (`ISSUES_3_LIFESPAN_CHAT_VERIFICATION_2026-09-09.md`)
+  vs. after this change: Q2 30.2s -> 34.4s; Q6 59.7s -> 43.5s; derivative 41.5s (new). Confirms
+  the evidence report's inference that this consolidation is latency-neutral-or-better, not a
+  regression -- the observed Q2 variance is a third, independently-occurring failure mode
+  (a fabricated citation the answer gate correctly caught) consistent with this system's
+  already-documented session-to-session non-determinism, not attributable to this change.
+- `forcedProviderIds` (the `get_dependents`/`get_dependencies` bypass) was confirmed unaffected:
+  the mechanism (`programGraphProvider.ts`'s `canHandle()`) was not touched by this change, and
+  its existing test coverage plus a new explicit regression test both still pass.
+
+**Precise, honest close-out**: routing is fixed and validated -- `program_graph` reaches 26/27 of
+the real corpus questions now, up from an inferred 15/27, and Q2/Q6 specifically are now correctly
+*selected*. The consolidation does **not** fully close the original Q2/Q6 symptom by itself: a
+second, distinct, newly-surfaced gap (symbol-hint extraction returning only generic words for
+vague, non-symbol-bearing questions) means `program_graph` still contributes zero evidence to
+either answer today. See `LIMITATIONS.md` §2.9 for the disclosed rough edges (the
+`intelligencePlan.knowledgeTypes` no-op when only the union widens `investigation`; the untouched
+`dependency_injection`/`mapQueryTypeToCategory` default-case gap) and as a candidate for a future,
+separately-scoped pass: teaching symbol-hint extraction to fall back to file-structure/entry-point
+heuristics when a question's literal hints are all generic English words.
+
+## Symbol-hint extraction fixed: the routing gap this closes, and a real bug found closing it (2026-09-09)
+
+The consolidation above fixed *routing* for vague questions like Q2 ("where's the entry point")
+but left `program_graph` returning zero items even once correctly selected, because
+`extractSymbolHints()` treats almost any English word as a symbol candidate --
+`['actual','entry','point','start','reading']` for Q2, none of which resolve to anything.
+`SYMBOL_HINT_EXTRACTION_EVIDENCE_2026-09-09.md` root-caused this and named a hard constraint: a
+prior version of this exact mechanism (`queryTermsForGraph`) took the opposite approach --
+sub-token-splitting identifiers and matching fragments loosely -- and caused a real, documented
+contamination regression (`"BaseAgent"` -> `"Base"`/`"Agent"` matching unrelated real nodes,
+fabricating dependents in chat answers). Any fix had to move toward more precision, not looser
+matching, on pain of reproducing that exact failure mode.
+
+**Shipped, in the evidence report's priority order:**
+- **Option 2 (validate hints against the real index before they become graph targets) -- the
+  primary fix.** `ExecutionPlanner.plan()` now validates every raw `extractSymbolHints()`/
+  `extractFileHints()` candidate against `LogicalUnitStore.searchBySymbol()`/`getUnitsByFile()`
+  (the exact lookups retrieval itself performs) before it becomes `retrievalPlan.targetSymbols`/
+  `targetFiles`, reusing `llmEvidencePlanner.ts`'s existing `partitionHints()` (previously used
+  only to validate the LLM planner's own invented hints, exported and applied uniformly to both
+  the regex and LLM planning paths). A hint that fails resolves to nothing anyway in
+  `LogicalUnitStoreProvider`/`FactStoreProvider` (same lookup) and would only ever risk a spurious
+  fuzzy match in `SymbolIndexProvider` or a wasted lookup in `ProgramGraphProvider` -- this can
+  only ever REMOVE candidates, never introduce a new match, the deliberate opposite direction
+  from the removed `queryTermsForGraph` fallback.
+- **A second validation source added mid-implementation, found necessary by live testing**:
+  `ProgramGraphStore` has its OWN symbol space, distinct from `LogicalUnitStore`'s function/
+  class/method-level table -- a FILE node named after its own file stem
+  (`craftconnect-frontend/src/lib/api.ts` -> symbol `api`). Validating against `LogicalUnitStore`
+  alone silently discarded `api` for a real, previously-working question ("walk me through
+  /api/mission"), regressing exactly the kind of already-working case this task was told not to
+  break. Fixed by also checking `ProgramGraphStore.getNodesBySymbol()` and re-admitting any hint
+  that resolves there instead -- still a pure precision filter, just checking both real stores
+  that actually consume `targetSymbols`.
+- **Option 1 (shape-based filtering) -- evaluated, not built.** Once every hint is validated
+  against the real index regardless of shape, a shape pre-filter can only narrow the candidate
+  set further in the same direction Option 2 already does correctly and precisely; it cannot
+  rescue a genuinely non-symbol-bearing question like Q2, and real single-word lowercase
+  identifiers (`lifespan`, `main`) would be put at risk for no correctness gain. Skipped as adding
+  complexity without value, not skipped by default.
+- **Option 3 (a distinct `entry_points.json`-based resolution path for `orientation`-intent
+  questions) -- built, because live testing showed 1+2 alone could not close Q2.** This was
+  expected, not a surprise: "entry point" names no literal identifier at all, so no amount of
+  filtering an empty or noisy hint list can invent a target the question's text never contained.
+  A new `EntryPointsIndexReader` (modeled on `BehavioralPathSearcher`'s load()/isLoaded()
+  pattern) resolves `orientation`-intent questions whose hints validate to nothing directly
+  against the repository's own already-detected entry points, preferring the narrow
+  `framework_lifespan` type (the app's own startup hook) over the noisy `http_route`/
+  `event_handler`/`cli` bulk (CraftConnect alone has 47 routes, 15 event handlers, 36 CLI
+  scripts) -- deliberately narrow, additive only, and gated strictly to `orientation` intent with
+  zero validated hints, so it can only ever add a target, never override a real one.
+
+**Live-verified, CraftConnect's real index**: Q2 went from `targetSymbols:
+['actual','entry','point','start','reading']` / 0 graph items to `targetSymbols: ['lifespan']`
+(via the Option 3 fallback) / **80 real graph items**, and its synthesized chat answer now
+correctly identifies `app/main.py`'s `lifespan()` as the entry point and traces the real agent
+initialization/injection sequence -- previously blocked outright on a fabricated citation. The
+derivative Gemini-key question now genuinely sources its `validate_gemini_config()` mention from
+real graph evidence (confirmed via the raw evidence packet), correcting the prior round's finding
+that this answer's correctness was attributable only to lexical matching. Across the full
+27-question corpus: 18/27 now return real, non-noise graph items; 7/27 correctly return zero
+(no real symbol exists to anchor on -- honest absence, not a miss); 2/27 (`location`-intent)
+unchanged by the prior round's own validated no-op design. A spot-check of an already-working
+case (Q11, "walk me through /api/mission" -- real items via the `api` file-stem symbol) confirmed
+no regression, after catching and fixing the `ProgramGraphStore` blind spot described above.
+
+**A real, load-bearing bug in the PRIOR query-intent-routing consolidation was found and fixed
+while live-validating this change -- not part of this fix's own design, but a necessary
+companion fix without which none of the above would have been observable.** Six evidence
+providers' `canHandle()` (`FactStoreProvider`, `FlowContextProvider`, `LogicalUnitStoreProvider`,
+`ProgramGraphProvider`, `RepositoryBrainProvider`, `SymbolIndexProvider`) independently re-check
+the request's category against their own `capabilities.queryCategories` -- but that check used
+the request's *original*, un-widened category, never the intent-derived one the "union, never
+replacement" widening actually produced. So for every case the union exists to help (the base
+category isn't accepted, only the intent-derived one is), `canHandle()` silently vetoed the
+widened `providerIds` selection regardless. This is precisely why the prior consolidation's own
+"26/27 reachable" claim -- verified only via `providerIds.includes('program_graph')`, never via
+an actual `canHandle()`/orchestrator run -- was optimistic rather than fully confirmed: Q2 is the
+exact motivating case, and it silently failed this gate the whole time. Fixed by threading the
+widened category through as a new `RetrievalPlan.intentCategory` field, with all six providers'
+`canHandle()` accepting either the base category or `intentCategory`. `forcedProviderIds` is
+unaffected (a separate bypass, confirmed still correct by an explicit regression test).
+
+**Test coverage**: 16 new tests (fragment-contamination regression modeled on the removed
+`queryTermsForGraph` bug's exact shape -- none existed before this pass, written before shipping
+per explicit instruction; hint-validation and Option 3 fallback behavior; the `canHandle()`/
+`intentCategory` fix, with an explicit "BUG (pre-fix behavior, now closed)" control test).
+Full suite: 872 -> 888 passing, 0 failures. `npm run compile`/`npm run lint`: clean, 0 errors.
+
+**Status**: closed for what it scoped, and closed more completely than the original prompt
+anticipated needing (Option 3 turned out necessary, exactly as the evidence report's own
+conditional structure predicted it might). The one dependent bug this task's live validation
+surfaced (the `canHandle()` category gate) is also closed, as a minimal, precisely-scoped
+companion fix, not a broader redesign of the routing consolidation. See
+`docs/engineering-log/ISSUES_3_SYMBOL_HINT_EXTRACTION_2026-09-09.md` for the full report.

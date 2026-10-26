@@ -12,6 +12,8 @@ RepoGuide's answer-synthesis pipeline runs on a local 7B model. During developme
 
 Two independent mitigation attempts were designed, built, and validated against real production data -- a self-verification checker, and later a cross-model verification pipeline using a different-lineage model. Both looked promising in early testing: the second passed 4/4 on the adversarial cases that motivated it. Both were tested again against a broader, representative sample of real queries, and both times the broader validation reversed the result -- the checking mechanisms introduced more false alarms than they resolved real errors, or shared blind spots with the model they were meant to check. Neither was shipped. The finding, the validation data, and the decision not to ship are documented in the repo rather than hidden.
 
+A third, narrower mitigation -- a deterministic (no second model call) boolean-condition evaluator, gate check 6e -- was built and shipped instead. It parses a real condition from the code, resolves its leaves against values the question or answer actually state, and evaluates it arithmetically; when a value can't be pinned down it abstains rather than guessing. Measured against a held-out set of 13 hand-graded questions across two unfamiliar repos: it never produced a false positive (0/3 on correct answers), but its real-world catch rate on genuine inversions was 0/4 -- every miss traced to the condition never being retrievable in the first place or the answer never quoting/naming the condition closely enough to anchor on, not to the arithmetic being wrong. It should be read as a narrow, currently-low-yield detection layer on top of an unresolved model ceiling, not as "RepoGuide catches inverted boolean logic." Full breakdown, including which specific cases it caught, missed, and correctly abstained on: `docs/engineering-log/PHASE3_VALIDATION_2026-09-16.md`.
+
 The same discipline shaped the MCP integration with Claude Desktop: every reported fix was checked by making live tool calls against a real, running MCP server, not just by passing unit tests. That process caught a stale config file pointing at the wrong repository for over a month, a stale server process silently serving pre-fix output, and -- most instructively -- a fix that passed its own live verification harness but regressed when tested against the actual production pipeline, because the verification harness itself diverged from real system behavior in a way that mattered. That gap was caught before anything shipped, not after.
 
 The result is a system that states what it can and can't be trusted for, instead of presenting everything with equal confidence. The dependency graph and fact-extraction tools are deterministic and exhaustive within their scope. The synthesized-answer tool carries a disclosed, tested limitation -- visible in its own tool description -- rather than a silent one.
@@ -44,7 +46,7 @@ TypeScript, JavaScript, Python, Java, Go, Rust, C++, and C# get real tree-sitter
 **Not published.** No VS Code Marketplace listing yet -- install from a locally-built `.vsix` or via F5 debug launch only.
 
 **Retrieval and reasoning precision is still improving on hard, multi-file questions.** The most recent real-world evaluation (15 detailed, code-exact questions against a real ~400-file production codebase, each requiring tracing specific control flow or citing an exact value/string) scored **10/15 (66.7%)**, up from 4/14 the same day after fixing two real over-blocking bugs in AnswerGate. The gate is honest about what it can't verify (abstains rather than guesses) more often than it should have to -- the two fixed bugs, and two more found and deliberately left open for now, are documented with exact before/after numbers in `CHANGELOG.md`. Known remaining weak spots:
-- Boolean-logic/causal explanations ("why does X happen") are less reliable than "what happens" narration -- the model has correctly quoted the exact real code that answers a question and then verbally drawn the wrong conclusion from it, in a way AnswerGate's citation-verification can't catch (the quote is real; the reasoning about it is wrong).
+- Boolean-logic/causal explanations ("why does X happen") are less reliable than "what happens" narration -- the model has correctly quoted the exact real code that answers a question and then verbally drawn the wrong conclusion from it, in a way AnswerGate's citation-verification alone can't catch (the quote is real; the reasoning about it is wrong). A deterministic evaluator for exactly this shape (gate check 6e) now exists, but measured 0/4 on real inversions in its own held-out validation -- see the Engineering Notes above and `docs/engineering-log/PHASE3_VALIDATION_2026-09-16.md`. Treat this weak spot as still open, not closed by that check.
 - Two real, differently-named constants declared close together in the same file, sharing a common word (e.g. `TIMEOUT_CLASSIFICATION` / `TIMEOUT_RAG`), can still cause a false "contradicts the live value" block on an otherwise-correct answer. Disclosed and tracked, not yet fixed.
 
 **RepositoryBrain is wired but empty.** RepoGuide has a long-term memory subsystem (`RepositoryBrain`) intended to accumulate knowledge across sessions -- git history, decisions, incidents -- and it's a real, registered provider in the live retrieval path today. But the ingestion pipelines that would populate it (git history, ADRs, code review, coverage) haven't been connected or built yet, so on a real test workspace it currently holds zero rows. That's an ingestion-source gap, not a query-side or architecture gap -- the retrieval path itself is finished and code-verified end-to-end. Retrieval quietly gets nothing from it; nothing is broken, there's just no compounding memory yet.
@@ -59,7 +61,7 @@ TypeScript, JavaScript, Python, Java, Go, Rust, C++, and C# get real tree-sitter
 |---|---|
 | VS Code | 1.115 or later |
 | Ollama | Latest (https://ollama.com/download) |
-| Node.js | 18+ (for development only) |
+| Node.js | 22.5+ (for development only -- matches `package.json`'s `engines.node`; `node:sqlite` is a hard, unguarded dependency that does not exist before 22.5) |
 
 ### Required Ollama Models
 
@@ -76,6 +78,12 @@ Make sure Ollama is running before launching VS Code:
 ```bash
 ollama serve
 ```
+
+If Ollama is not reachable, or either model above is not pulled, when a workspace that needs
+indexing opens, RepoGuide shows the fix (`ollama serve` / `ollama pull ...`) and **does not
+start indexing**. Rather than letting every embedding call fail, it waits. Once the fix is in
+place, run **RepoGuide: Rebuild Index** from the command palette. A workspace that already has a
+valid index loads normally either way.
 
 **GPU recommended:** RepoGuide works best with 5GB or more free VRAM. It will show a warning if GPU memory is low. CPU-only inference works but will be slower.
 
@@ -123,6 +131,15 @@ This has not yet been cleaned up at the repo level (the dead `better-sqlite3` de
 2. RepoGuide checks that Ollama is running and the required models are available.
 3. On first launch, it indexes your codebase (status bar shows "Indexing...").
 4. Once indexing completes, the status bar shows "Ready (N chunks)".
+
+**How long this takes:** measured end-to-end (index + first question) on a genuinely clean
+machine -- no `.repoguide/` state, no cached reranker/embedder weights -- indexing a fresh
+clone of [axios](https://github.com/axios/axios) (~2,000 files) took **~2.5 minutes**, and a
+larger repo ([Apache HttpClient](https://github.com/apache/httpcomponents-client), ~4,900
+files, indexing capped at `repoguide.maxIndexedFiles`) took **~5.5 minutes**. Most of the axios
+number is a one-time cost: the reranker and embedder models (~330 MB total) download from
+huggingface.co on first use and are cached for every later repo. Peak memory observed during
+indexing the larger repo was **~2 GB**.
 
 ### Chat
 1. Click the RepoGuide icon in the activity bar to open the sidebar.
