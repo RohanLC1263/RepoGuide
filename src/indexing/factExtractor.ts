@@ -3,6 +3,7 @@ import * as crypto from 'crypto';
 import { LogicalUnit } from './logicalUnitTypes';
 import { FactRecord, FactType, FactValueKind } from './factTypes';
 import { detectLanguage, getTreeSitterLanguage } from './languageDetector';
+import { CondNode, ParsedConditionValue, hasOperator } from './conditionAstTypes';
 
 export function extractFacts(unit: LogicalUnit): FactRecord[] {
     const facts: FactRecord[] = [];
@@ -234,6 +235,30 @@ function extractFromNode(node: Parser.SyntaxNode, unit: LogicalUnit, language: s
                 }
             }
         }
+        // Additive (Phase 3, gate check 6e): the same condition node, parsed into an evaluable
+        // tree. Emitted for EVERY structured `if` condition, not only the guard-shaped subset
+        // above -- a wrong conclusion about a non-guard branch is the same failure class -- and
+        // carrying the branch body so an outcome-phrased claim ("returns false") can be mapped
+        // back to a claim about the condition.
+        const parsedConditionNode = node.childForFieldName('condition');
+        if (parsedConditionNode) {
+            const consequenceNode = node.childForFieldName('consequence');
+            const consequenceText = consequenceNode
+                ? nodeText(consequenceNode, unit.content).trim().slice(0, 200)
+                : '';
+            addParsedConditionFact(facts, unit, node, parsedConditionNode, language, 'if', undefined, consequenceText);
+        }
+    }
+
+    // `return <boolean expression>` -- lets negation-through-assignment inlining follow a
+    // resolvable call into the callee's own boolean logic (e.g. a predicate whose body is
+    // `return not isinstance(...)`) instead of abstaining at the call leaf. Keyed by the
+    // enclosing unit's symbol, which is how the inliner looks a callee up.
+    if (node.type === 'return_statement') {
+        const returned = node.namedChild(0);
+        if (returned) {
+            addParsedConditionFact(facts, unit, node, returned, language, 'return');
+        }
     }
 
     // Dependency injection (constructors)
@@ -378,6 +403,229 @@ function emitValueFacts(node: Parser.SyntaxNode, varName: string, unit: LogicalU
     }
 
     addFact(facts, unit, node, 'assignment', nodeText(node, unit.content), 'ast_node', 'high', varName);
+
+    // Additive (Phase 3, gate check 6e): when the right-hand side is itself a boolean expression --
+    // a negation, a comparison, an and/or -- record it as an evaluable tree keyed by the variable
+    // it defines. This is the data negation-through-assignment inlining substitutes in: without it,
+    // `q1 = !g1(p2)` followed by `if (q1)` leaves `q1` an opaque leaf, which is precisely the
+    // failure LIMITATIONS.md §1.3 measured (traced correctly inline, never through the assignment).
+    addParsedConditionFact(facts, unit, node, node, language, 'assignment', varName);
+}
+
+/**
+ * Languages whose conditions are parsed into evaluable `parsed_condition` facts.
+ *
+ * Scoped to TS/JS/Python deliberately, per
+ * `PHASE3_SCOPING_2026-09-16_BOOLEAN_EVALUATOR_PREREQS.md`: Go produces `guard_clause` facts but
+ * NO `numeric_threshold`/`assignment` value facts (ledger #63 -- `emitValueFacts` is only reached
+ * from the python/typescript/javascript branches above), so a Go condition could never bind its
+ * leaves to real values and would abstain at the premise-completeness gate every time. Parsing it
+ * would add fact volume and zero verification. Widening this is downstream of #63, not of this
+ * parser's quality.
+ */
+const PARSED_CONDITION_LANGUAGES = new Set(['typescript', 'javascript', 'python']);
+
+/**
+ * Recurses a condition subtree into the small evaluable AST in `conditionAstTypes.ts`.
+ *
+ * This is the FULL subtree walk `fallback_chain` (`:171-188`) deliberately does not do: that one
+ * captures a flat left/right pair for coalescing operators only and stops there. Here, nesting and
+ * left-to-right (short-circuit) order are both preserved, because the evaluator needs to know that
+ * `a && b`'s left operand is `a` -- a false `a` makes the whole expression false without `b` ever
+ * needing a value, which is exactly how a real answer's premises usually under-specify a condition
+ * without making it undeterminable.
+ *
+ * Anything not recognised as boolean structure bottoms out as a leaf holding its raw source text
+ * (a call, an attribute chain, a subscript, a literal). That is deliberate: leaves are what the
+ * premise-completeness gate must bind before evaluation is permitted, so an opaque leaf is a
+ * signal to abstain, never a value to guess at.
+ */
+function parseConditionSubtree(node: Parser.SyntaxNode, content: string, language: string): CondNode {
+    const leaf = () => nodeText(node, content).trim();
+
+    // Parentheses carry no semantics here -- the tree already encodes grouping.
+    if (node.type === 'parenthesized_expression') {
+        const inner = node.namedChild(0);
+        return inner ? parseConditionSubtree(inner, content, language) : leaf();
+    }
+
+    if (language === 'python') {
+        // `a and b` / `a or b`
+        if (node.type === 'boolean_operator') {
+            const left = node.childForFieldName('left');
+            const operator = node.childForFieldName('operator');
+            const right = node.childForFieldName('right');
+            if (left && operator && right) {
+                return {
+                    op: nodeText(operator, content).trim(),
+                    left: parseConditionSubtree(left, content, language),
+                    right: parseConditionSubtree(right, content, language)
+                };
+            }
+            return leaf();
+        }
+        // `not a`
+        if (node.type === 'not_operator') {
+            const argument = node.childForFieldName('argument');
+            return argument
+                ? { op: 'not', operand: parseConditionSubtree(argument, content, language) }
+                : leaf();
+        }
+        // `a >= b`, `a is None`, `a == b`. Python's grammar exposes the operator tokens through an
+        // `operators` field rather than left/right fields, and allows chains (`a < b < c`); only
+        // the simple three-child form is decomposed, and a chain stays a leaf rather than being
+        // silently mis-associated.
+        if (node.type === 'comparison_operator') {
+            if (node.childCount === 3) {
+                const left = node.child(0);
+                const operator = node.child(1);
+                const right = node.child(2);
+                if (left && operator && right) {
+                    return {
+                        op: nodeText(operator, content).trim(),
+                        left: parseConditionSubtree(left, content, language),
+                        right: parseConditionSubtree(right, content, language)
+                    };
+                }
+            }
+            return leaf();
+        }
+        // Arithmetic inside a comparison (`elapsed + upcoming >= limit`).
+        if (node.type === 'binary_operator') {
+            const left = node.childForFieldName('left');
+            const operator = node.childForFieldName('operator');
+            const right = node.childForFieldName('right');
+            if (left && operator && right) {
+                return {
+                    op: nodeText(operator, content).trim(),
+                    left: parseConditionSubtree(left, content, language),
+                    right: parseConditionSubtree(right, content, language)
+                };
+            }
+            return leaf();
+        }
+        return leaf();
+    }
+
+    // TS/JS. `binary_expression` carries logical (`&&`, `||`, `??`), comparison (`===`, `>=`, ...)
+    // and arithmetic operators alike, which is why this is not restricted to the coalescing pair
+    // `fallback_chain` looks for.
+    if (node.type === 'binary_expression') {
+        const left = node.childForFieldName('left');
+        const operator = node.childForFieldName('operator');
+        const right = node.childForFieldName('right');
+        if (left && operator && right) {
+            return {
+                op: nodeText(operator, content).trim(),
+                left: parseConditionSubtree(left, content, language),
+                right: parseConditionSubtree(right, content, language)
+            };
+        }
+        return leaf();
+    }
+    if (node.type === 'unary_expression') {
+        const operator = node.childForFieldName('operator');
+        const argument = node.childForFieldName('argument');
+        // Only logical negation is decomposed; `-x` / `+x` / `typeof x` stay leaves.
+        if (operator && argument && nodeText(operator, content).trim() === '!') {
+            return { op: 'not', operand: parseConditionSubtree(argument, content, language) };
+        }
+        return leaf();
+    }
+    return leaf();
+}
+
+/**
+ * The name of the function a node sits inside, recovered from the TREE rather than from the
+ * logical unit.
+ *
+ * Needed because `unit.symbol` is undefined for a whole-file fallback unit, and that is not an
+ * edge case: node-retry's `lib/retry_operation.js` is written as
+ * `RetryOperation.prototype.retry = function (err) {...}`, which the unit extractor cannot
+ * decompose, so every condition in that file would otherwise be stored with no symbol at all and
+ * be unreachable by any symbol-keyed lookup. Live-confirmed on that exact file.
+ *
+ * Returns undefined when no enclosing name is recoverable, which leaves the existing
+ * `symbol || unit.symbol` behaviour in `addFact` unchanged.
+ */
+function enclosingFunctionName(node: Parser.SyntaxNode, content: string): string | undefined {
+    const lastSegment = (text: string) => {
+        const name = text.trim().split('.').pop()?.trim();
+        return name && /^[A-Za-z_][\w]*$/.test(name) ? name : undefined;
+    };
+
+    let current: Parser.SyntaxNode | null = node.parent;
+    let hops = 0;
+    while (current && hops++ < 12) {
+        // Directly-named forms (JS/TS `function foo`, a class method, Python `def foo`).
+        if (
+            current.type === 'function_declaration' ||
+            current.type === 'function_definition' ||
+            current.type === 'method_definition' ||
+            current.type === 'generator_function_declaration'
+        ) {
+            const nameNode = current.childForFieldName('name');
+            if (nameNode) {
+                return lastSegment(nodeText(nameNode, content));
+            }
+        }
+        // Anonymous function bound to a name by its parent: `X.y = function () {}`,
+        // `const y = () => {}`, `{ y: function () {} }`.
+        if (
+            current.type === 'function_expression' ||
+            current.type === 'function' ||
+            current.type === 'arrow_function'
+        ) {
+            const parent = current.parent;
+            if (parent) {
+                if (parent.type === 'assignment_expression') {
+                    const left = parent.childForFieldName('left');
+                    if (left) { return lastSegment(nodeText(left, content)); }
+                }
+                if (parent.type === 'variable_declarator') {
+                    const name = parent.childForFieldName('name');
+                    if (name) { return lastSegment(nodeText(name, content)); }
+                }
+                if (parent.type === 'pair') {
+                    const key = parent.childForFieldName('key');
+                    if (key) { return lastSegment(nodeText(key, content)); }
+                }
+            }
+        }
+        current = current.parent;
+    }
+    return undefined;
+}
+
+/** Emits a `parsed_condition` fact when a condition has real boolean structure. Additive: every
+ *  `guard_clause`/`fallback_chain`/`assignment` fact this file already produced is untouched. */
+function addParsedConditionFact(
+    facts: FactRecord[],
+    unit: LogicalUnit,
+    anchorNode: Parser.SyntaxNode,
+    conditionNode: Parser.SyntaxNode,
+    language: string,
+    kind: ParsedConditionValue['kind'],
+    symbol?: string,
+    consequence?: string
+) {
+    if (!PARSED_CONDITION_LANGUAGES.has(language)) {
+        return;
+    }
+    const ast = parseConditionSubtree(conditionNode, unit.content, language);
+    if (!hasOperator(ast)) {
+        return; // a bare `if (x)` adds nothing guard_clause does not already carry
+    }
+    const value: ParsedConditionValue = {
+        kind,
+        ast,
+        raw: nodeText(conditionNode, unit.content).trim(),
+        ...(consequence === undefined ? {} : { consequence })
+    };
+    // For if/return conditions the useful key is the enclosing function; fall back to the tree
+    // when the logical unit has no symbol of its own (whole-file fallback units).
+    const resolvedSymbol = symbol ?? unit.symbol ?? enclosingFunctionName(anchorNode, unit.content);
+    addFact(facts, unit, anchorNode, 'parsed_condition', value, 'ast_node', 'high', resolvedSymbol);
 }
 
 function nodeText(node: Parser.SyntaxNode, content: string): string {

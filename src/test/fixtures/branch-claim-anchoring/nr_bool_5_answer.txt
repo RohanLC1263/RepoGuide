@@ -1,0 +1,35 @@
+To determine if the resulting operation's internal `forever` option is true when calling `require('retry').operation({ retries: Infinity })` with no explicit `forever` key, let's follow the code flow step-by-step:
+
+1. **Function Call**: The function `retry.operation` is called with the options `{ retries: Infinity }`.
+
+2. **Function Definition**: The function `retry.operation` is defined in `lib/retry.js` as follows:
+   ```javascript
+   exports.operation = function(options) {
+     var timeouts = exports.timeouts(options);
+     return new RetryOperation(timeouts, {
+         forever: options && (options.forever || options.retries === Infinity),
+         unref: options && options.unref,
+         maxRetryTime: options && options.maxRetryTime
+     });
+   };
+   ```
+
+3. **Options Handling**: Inside the `operation` function, the `timeouts` are calculated using `exports.timeouts(options)`. This function is also defined in `lib/retry.js` and handles the creation of timeout arrays based on the provided options.
+
+4. **Creating `RetryOperation`**: The `RetryOperation` constructor is called with the calculated `timeouts` and a new options object. The new options object is constructed as follows:
+   ```javascript
+   {
+     forever: options && (options.forever || options.retries === Infinity),
+     unref: options && options.unref,
+     maxRetryTime: options && options.maxRetryTime
+   }
+   ```
+
+5. **Evaluating `forever` Option**:
+   - The `forever` option is set to `options && (options.forever || options.retries === Infinity)`.
+   - Given the input options `{ retries: Infinity }`, `options.forever` is `undefined` and `options.retries === Infinity` is `true`.
+   - Therefore, `options.forever || options.retries === Infinity` evaluates to `true`.
+
+6. **Final `forever` Value**: The `forever` option in the new options object passed to `RetryOperation` is `true`.
+
+Thus, the resulting operation's internal `forever` option is `true`.

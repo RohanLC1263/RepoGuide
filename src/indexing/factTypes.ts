@@ -20,7 +20,11 @@ export type FactType =
     | 'call_site'
     | 'calls_method'
     | 'implements_interface'
-    | 'assignment';
+    | 'assignment'
+    /** A boolean condition parsed into an evaluable tree (`conditionAstTypes.ts`), rather than the
+     *  raw text `guard_clause` stores. Additive alongside `guard_clause`/`fallback_chain`, which are
+     *  unchanged -- see `ParsedConditionValue`. */
+    | 'parsed_condition';
 
 export type FactValueKind = 'number' | 'string' | 'boolean' | 'list' | 'dict' | 'ast_node' | 'null';
 

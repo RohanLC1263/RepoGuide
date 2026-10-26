@@ -1,6 +1,10 @@
 import typescriptEslint from "typescript-eslint";
 
 export default [{
+    // Verbatim third-party source (node-retry, tenacity) used as real-code test fixtures; editing
+    // it to satisfy house style would make it no longer the code the tests claim to replay.
+    ignores: ["src/test/fixtures/branch-claim-anchoring/**"],
+}, {
     files: ["**/*.ts"],
 }, {
     plugins: {
