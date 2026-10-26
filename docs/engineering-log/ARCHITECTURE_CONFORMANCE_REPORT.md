@@ -24,6 +24,110 @@
 > Checks 2, 3 and 6 were NOT re-audited line-by-line. They are marked "spot-check" above and
 > should not be cited as freshly verified.
 
+> ## RE-VERIFIED 2026-09-09, bounded scope — one correction to Check 2, one new fact for Check 5
+>
+> Not a full re-audit. Two direct code findings from the same-day query-intent-routing
+> consolidation change (`ROADMAP.md`/`LIMITATIONS.md` §2.9) directly affect this document's prior
+> claims and are corrected here rather than left to silently drift:
+>
+> **Check 2 (ExecutionPlanner ownership) — factual correction, verdict unchanged.** The Aug 29
+> re-verification stated: "Neither [`StrategyRouter`/`QueryIntentRouter`] is imported by
+> `executionPlanner.ts`; those two modules are only used by the legacy `hybridRetrievalFusion.ts`
+> path." **This is no longer true.** `executionPlanner.ts:8` now imports `StrategyRouter`
+> directly, and `plan()` constructs and calls it (`new StrategyRouter(this.context).route(...)`,
+> line 316) as part of the Sept 9 consolidation. This does **not** re-open the "Conforms" verdict
+> — `StrategyRouter` doesn't touch stores, retrieval, or answer synthesis (the actual ownership
+> rule), it derives a chunk-budget decision from a classification `ExecutionPlanner` already
+> computed. But the specific factual claim about what's imported where was true in July/August and
+> is false now; corrected here rather than left standing as a citation someone could rely on.
+>
+> **Check 5 (RepositoryBrain) — one new mechanical detail, not re-tested for data.** The Sept 9
+> consolidation's provider-union can now set `intelligencePlan.enabled = true` (via
+> `explanation` → `investigation`, since `investigation` includes `repository_brain`) for queries
+> that wouldn't have enabled it before — while `selectKnowledgeTypes()` still derives
+> `knowledgeTypes` from the pre-union category, which can yield `[]`. Disclosed in
+> `LIMITATIONS.md` §2.9 as harmless (the provider runs enabled and fetches nothing, not a crash).
+> Relevant here because it means *more* queries now nominally reach `RepositoryBrainProvider`
+> without necessarily fetching real data — consistent with, not contradicting, Aug 29's finding
+> that a real readiness check returned `EMPTY count=0`. **Not re-tested**: whether that emptiness
+> still holds today. A fresh live readiness check against a real indexed repo is needed, not
+> assumed unchanged.
+>
+> Checks 1, 3, 4, 6, 7 were not touched by this pass — no code changes since Aug 29 are known to
+> affect them, but they were not re-verified either; still last confirmed 2026-08-29.
+
+> ## RE-VERIFIED 2026-09-09, broad pass — Checks 1, 3, 4, 6, 7 re-run; Check 5 materially corrected
+>
+> The deferred deep pass. Each check below was re-run via the same method its own section
+> documents (the greps/reads cited inline), not by re-reading the changelog. Full evidence and
+> the live RepositoryBrain data check: `AUDIT_REFRESH_2026-09-09_RESULTS.md`.
+>
+> | # | Check | Aug 29 verdict | **Sep 9 verdict** | What changed |
+> |---|---|---|---|---|
+> | 1 | One canonical answer path | Conforms (only the legacy/evidence split was re-checked; 2 of 5 originally-cited paths — `InvestigationEngine`, `docReportPanel` — were left as "not re-audited") | **Conforms, fully now** | Both remaining gaps are independently closed. `InvestigationEngine` moved to `src/query/investigationEngine.ts` and now takes `executionPlanner`/`retrievalOrchestrator` in its constructor, calls `this.executionPlanner.plan({..., mode: 'investigation'})`, and runs the result through `AnswerGate.verify()` with a relaxed-but-real policy (`checkFilePaths: true`). `docReportPanel.ts` calls `queryDispatcher.runDocumentationReport(...)` (already closed via P1-5, `LIMITATIONS.md` §2.5, but never reflected in this check's own text). `conversationContext` is now populated (`conversationContextForPlanning()`) and threaded into all 3 real `PlanningRequest` construction sites — closing the multi-turn gap the original "what it would take" list named as item 1. |
+> | 2 | ExecutionPlanner ownership | Conforms (spot-check) | Not re-touched this pass (the same-day bounded pass already corrected its one factual drift — the `StrategyRouter` import claim — see above) | — |
+> | 3 | EvidenceProvider contract | Partially Conforms — LanceStore/BM25 named as the two non-conforming systems | **Conforms.** `lanceStoreProvider.ts`/`bm25Provider.ts` now exist, both `implements EvidenceProvider` (`id: 'lance_store'`/`'bm25_store'`), and both are constructed AND registered in the live `RetrievalOrchestrator` provider list in `extension.ts` and `mcpServer.ts`, alongside the other 6 conforming adapters. All 8 named systems in the frozen taxonomy now have an independent adapter. (Not re-examined: whether `HybridRetrievalFusion` still also queries LanceStore/BM25 internally in parallel to these new standalone providers — a possible redundancy, not a conformance violation, worth a follow-up look but out of scope for this pass.) |
+> | 4 | No provider-specific branching | Conforms | **Still Conforms**, re-confirmed | `ABLATION_MODE` — 4 hits, all still confined to `src/evaluation/run_phase_5{3,4,5}_*` harnesses setting the variable for their own offline studies. No hits in the production hot path. |
+> | 5 | RepositoryBrain API completeness | Partially Conforms — "the query side is now implemented AND wired... what is still missing is data" | **Materially corrected, not just re-confirmed — see below.** | The prior verdict undersold what exists by a wide margin: it did not know the frozen 10-method API had been fully built. |
+> | 6 | MCP as facade | Fixed (spot-check) | **Still Fixed**, re-confirmed | `retrieve_raw_evidence`, `get_dependents`, `get_facts` (4 real call sites) all still route through `queryDispatcher.retrieveRawEvidence(...)`. |
+> | 7 | AnswerGate mandatory | Violates — `HybridQueryPipeline`, `InvestigationEngine`, `docReportPanel` named as bypasses (`HybridQueryPipeline` already known not to exist; the other two, unconfirmed) | **Conforms.** Both remaining named bypasses are the same two closed under Check 1 above — `InvestigationEngine` now calls `AnswerGate.verify()` directly, `docReportPanel` inherits it via `QueryDispatcher.runDocumentationReport()`. No answer-producing surface found anywhere in `src/ui/` that doesn't ultimately reach either `QueryDispatcher.query()`/`runDocumentationReport()` or `InvestigationEngine.investigate()`. |
+>
+> ### Check 5, corrected in full
+>
+> **`RepositoryBrain` (`src/query/repositoryBrain.ts`) implements all 10 frozen methods, under
+> their exact frozen names, with the exact frozen type names.** Direct grep confirms
+> `observe`, `validate`, `promote`, `retrieve`, `query`, `explain`, `invalidate`, `refresh`,
+> `retire`, `forget` all exist as `public async` methods taking `{Verb}KnowledgeRequest` and
+> returning `{Verb}KnowledgeResponse` types imported from `repositoryKnowledgeTypes.ts`. That
+> file also defines the exact frozen 8-state `KnowledgeLifecycleState` enum (`candidate`,
+> `validated`, `promoted`, `active`, `stale`, `contradicted`, `retired`, `archived`) — the prior
+> verdict's claim that "no `RepositoryKnowledge` interface, `KnowledgeLifecycleState`... exists
+> anywhere in `src/` (exhaustive grep, zero hits)" is now flatly false, and has been since
+> **2026-07-03** (`1a6ea593`, "Build RepositoryBrain to the frozen spec"), one day after the
+> *original* July 2 audit — meaning this specific claim was stale in every re-verification pass
+> since, including Aug 23 and Aug 29's own "spot-check"-labeled read of this exact check.
+> `RepositoryBrainProvider.retrieve()` now calls `this.brain.query({...})` — the real frozen
+> `query()` method — not `RepositoryBrainEvidenceStore.execute(plan)`, which **no longer exists
+> as a file at all**. `RepositoryBrainOrchestrator` (also previously believed orphaned, see
+> `REPOGUIDE_AUDIT.md`'s Punch List #5 correction above) wires 12 domain builders into
+> `RepositoryBrain` via both `extension.ts` and `mcpServer.ts`.
+>
+> **What is still real and still missing: DATA in the one table that matters for queries.**
+> Live-queried directly against CraftConnect's real, already-indexed `.repoguide/
+> repository_brain.sqlite` (bypassing the readiness reporter — see why below): the
+> `repository_knowledge` table — the actual table `RepositoryBrain.query()` reads — has **0
+> rows**. Of the 54 real tables in that database, only `author_expertise` (22 rows),
+> `author_expertise_evidence` (19 rows), and git-history plumbing (`commits`: 12,
+> `commit_files`: 2735, `file_change_stats`: 16) hold any real data; every other domain table
+> (causal, decision-outcome, incident, drift, evolution, hotspot, coverage, ADR, intent,
+> validity — 9 of 12 registered builders' entire output) is 0 rows. **A structural reason for
+> part of this**: of the 12 builders `extension.ts`/`mcpServer.ts` register, only 3
+> (`decisionOutcomes`, `causalReasoning`, `incidentIntelligence`) are even given a `RepositoryBrain`
+> reference in their constructor call — the only way any builder could call `.observe()` and
+> promote a finding into the queryable `repository_knowledge` table. The other 9 (including
+> `authorExpertise`, which DID produce real rows in its own table) are structurally unable to
+> reach `repository_knowledge` regardless of what they compute. **A live, real, previously-
+> unknown data point on WHY even the 3 capable builders show zero rows**: the database's own
+> `orchestrator_state` table records the last full-rebuild attempt against this real repo
+> (`last_full_rebuild_start: 2026-09-09T09:43:27Z`) as `status: "RUNNING"`,
+> `last_full_rebuild_end: null`, **`failed_at_step: "KnowledgeHotspots"`** — the pipeline
+> crashed before reaching any of the 3 `repositoryBrain`-wired builders, which run later in
+> registration order. `diagnostics: null` on that row — the orchestrator doesn't record what
+> the failure actually was, only which step it was on.
+>
+> **A second, independent finding: the readiness reporter cannot actually check this.**
+> `repositoryReadiness.ts`'s `inspectRepositoryBrain()` is a hardcoded stub —
+> `countRecords: async () => 0`, unconditionally, never touching the real database. Confirmed
+> against `eval_repos/axios`'s own on-disk `repository_readiness.json`
+> (generated 2026-09-06): `repository_brain` reports `recordCount: 0, status: "EMPTY"` no matter
+> what the real data holds — this specific check would report the identical result whether
+> `repository_knowledge` had 0 rows or 10,000. In this case the stub's constant answer happens
+> to coincide with the real, directly-queried answer, but that is a coincidence of today's data,
+> not evidence the checker works. **Verdict stays Partially Conforms** — the API gap is now
+> closed, but "data" was always the load-bearing half of this check's story, and it still is,
+> now backed by real numbers and a real, specific, previously-unknown failure point instead of a
+> single "EMPTY count=0" line.
+
 
 Audited 2026-07-02 against `ARCHITECTURE_FREEZE.md`, treating Part 5's "Permanently Frozen Decisions" as non-negotiable. Findings are from direct code inspection (file:line cited throughout).
 

@@ -1,0 +1,36 @@
+Implement three small gate fixes in RepoGuide, replay-first, in a fixed order: (1) ledger #74 type D whole-word matching in check 1, (2) ledger #76 RST double-backtick normalization in the quoted-string check (3), (3) ledger #78 confidence badge calibration. Read docs/ISSUE_LEDGER.md rows #74, #76, #78 and docs/engineering-log/STATE_OF_PRODUCT_INVESTIGATION_2026-10-25.md Part 5.3 and THIRD_REPO_CLEAN_RUN_2026-10-22.md first. Do not re-derive them. Do NOT touch anything else: not the packer (#84/#85/#86), not #73, not #75, not 6e, not check 1's nearest-binding logic from the type C fix. No new model runs anywhere in this task; every validation is a replay over stored answers.
+
+RULES THAT APPLY TO ALL THREE
+- Replay BEFORE coding. For each fix, first replay the stored answers through the CURRENT gate and save the baseline outcomes, then implement, then replay again and diff. Stored answers: the 828-answer set (43 runs), the Phase 3 runs, the urllib3 clean run (14), the retained eval_data/runs/2026-10-25_urllib3_77/. Inventory which of these still have drafts on disk and state the denominator for each replay. If a replay needs the original evidence packet and it is gone, say so and use only what is recoverable.
+- Precision, not exemption. A fix may only remove a false block. Every previously blocked answer whose block was a TRUE positive must still be blocked. List every changed outcome individually with the reason. "Newly blocking" must be zero unless you explain each one.
+- Write the true-positive tests first and show they pass before and after the change. Then the regression test for each false positive (must fail on old code).
+- Each fix is its own commit-ready unit with its own tests and ledger update, but DO NOT commit.
+
+FIX 1: TYPE D (ledger #74), src/query/answerGate.ts
+Problem: check 1 pairs an unattached number with a single-word fact whose name only occurs as a SUBSTRING in the window (window.includes('redirect') matches redirects, redirect_location, REDIRECT_STATUSES), so any HTTP status code in a redirect answer is "contradicted" by redirect = 0 (retry.py:254). 10 of the 14 flagged numbers in the urllib3 run.
+Do: find where single-word symbol/fact names are matched against the window (the symbolProximityTokens area and findNearbyNumericFacts; reuse, do not add a parallel path) and require whole-token matching (identifier boundaries, treating snake_case, camelCase and SCREAMING_CASE tokens as single identifiers, so redirect does not match redirects or REDIRECT_STATUSES, but does match `redirect`, "redirect=", and a standalone word "redirect"). Decide and document what to do with plural/inflected forms, with evidence from the replay, not a guess.
+Tests: regression for urllib3 b2, b3, f1 (verbatim drafts are in the retained run or the clean-run doc) and the axios ax_loc_11 (300 vs res.statusCode) instance; true positives that must still block (a wrong value next to the exact whole-word symbol, including the existing #39 instances and the type C true-positive tests in numericNearestBinding.test.ts). Re-run that whole test file; all 20 must still pass.
+Replay: report newly passing, newly blocking, unchanged, with denominators.
+
+FIX 2: #76, quoted-string check (3)
+Problem: a correct docstring quote is rejected because the source uses RST double backticks (``0``) and the model wrote markdown single backticks (`0`). urllib3 n5: the quote "Set to `0` to fail on the first retry of this type." differs from retry.py:89 only in backtick count.
+Do: find check 3's quote-vs-source comparison and normalize backtick runs (1 or 2 backticks on either side) before comparison, and nothing else. Do not loosen whitespace, case, or punctuation handling beyond what exists today.
+Tests: n5 regression; true positives: a fabricated quote still fails; a quote with one changed WORD still fails; a quote with backtick-only differences passes only when the rest is identical.
+Replay: report outcome changes with denominators. If no other stored answer is affected, say so.
+
+FIX 3: #78, confidence badge calibration, src/query/queryDispatcher.ts (MIN_APPLICABLE_CHECKS_FOR_HIGH at :224, confidenceFromGate near :264-294)
+Problem: `high` = >=3 applicable checks, all supported, but check 6d (evidence volume; applicable on 65/65) and check 5 (fallback chain; 54/65) are near-vacuous, so `high` usually rests on ONE substantive check. 15 of 27 high badges on the #49 ship-gate run. Partly wrong nr_bool_5 got `high` via checks 1, 4, 5, 6a2, 6d. urllib3 b1 was wrong and delivered pass/high.
+Constraint: this changes what users see, so design first and justify with data, do not guess.
+1. Inventory every stored answer with a correctness label and a recoverable CheckOutcome list. Report n.
+2. Define "substantive" checks from evidence: for each check, report how often it is applicable and how often it is supported on WRONG answers vs CORRECT answers in the labelled set (denominators; flag cells under 5). A check that is supported on essentially every answer regardless of correctness is non-discriminating.
+3. Propose the smallest rule change: count only substantive applicable checks toward MIN_APPLICABLE_CHECKS_FOR_HIGH (or require at least one substantive, non-vacuous check), and keep the existing medium/low logic unchanged. Predict, before replaying, which labelled answers move from high to medium and which stay.
+4. Replay the labelled set with the new rule. Report: wrong answers that lose `high` (benefit), correct answers that lose `high` (cost), and the net. Report plainly that n is small and the labels were partly produced in the development loop. Do not claim the Spearman correlation improved; do not quote 0.2643 (it was measured against the heuristic composite, not correctness, and is stale).
+5. If the data cannot show that the change separates wrong from right (for example, nearly all labelled answers lose `high` regardless of correctness), say so and do NOT ship the rule: implement only the measurement (a report), leave the ledger row open with the findings, and stop. An honest negative result is an acceptable outcome for this fix.
+Tests: unit tests for confidenceFromGate covering the vacuous-check cases (6d and 5 only plus one real check; all-real checks; mixed; flagged), plus the existing confidenceFromGate tests unchanged and passing.
+
+DEFINITION OF DONE (CLAUDE.md)
+1. npm run compile && npm run lint && npm run test:unit all green; recount test figures with grep -c "^test(" before citing any count.
+2. Each changed function is called from a real production path (trace the import chain from src/extension.ts or src/mcp/mcpServer.ts); no orphaned code, no parallel implementation left running.
+3. docs/ISSUE_LEDGER.md: #74 and #76 updated to Fixed (with the real replay numbers) or honestly left open; #78 updated with the measured discrimination table and whether the rule shipped. Also update LIMITATIONS.md and CHANGELOG.md to match, and any doc that states the badge rule.
+4. One write-up: docs/engineering-log/SAFE_FIXES_BUNDLE_2026-10-25.md with per-fix replay diffs, every changed outcome listed, and an explicit caveat that the stored sets shaped these gates and are not a clean measurement.
+5. No scratch files outside test/ or scripts/. Do not commit.

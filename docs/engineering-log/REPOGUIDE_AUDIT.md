@@ -56,6 +56,116 @@
 > The principle-by-principle analysis below has **not** been re-derived. Treat it as a July
 > snapshot; where it disagrees with `ROADMAP.md`/`CHANGELOG.md`, those are authoritative.
 
+> ## RE-VERIFIED 2026-09-09, bounded scope — direct code checks only, not a full re-audit
+>
+> This pass does **not** redo the 8-principle analysis. It directly re-checked the cheaply-
+> verifiable claims below via current source reads (`grep`/file reads against the real working
+> tree, not live model runs), and explicitly flags what still needs the deeper live-corpus pass
+> this document has always deferred to `ROADMAP.md`.
+>
+> | Item | Aug 29 status | **Sep 9 status** | Evidence |
+> |---|---|---|---|
+> | Punch List #1: hardcoded `level: 'high'` confidence | Open | **Fixed** | `queryDispatcher.ts:248` now computes `let level: 'high' \| 'medium' \| 'low' = 'low'` dynamically; inline comment at line 195 explicitly references the prior hardcoding as resolved. |
+> | Punch List #3: 4 orphaned commands undiscoverable in Command Palette | Open | **Partially fixed** | `showDailyBrief` and `notesPanel` are now registered in `package.json`'s `contributes.commands`. `addNote` and `verifyNoteSystem` are still absent — 2 of 4 fixed, not all 4. |
+> | Punch List #4: `MAX_FILES = 2000` hard cap, not configurable | Open | **Still open** | `fileWalker.ts:42` — `DEFAULT_MAX_FILES = 2000`, unchanged, still a fixed constant not a setting. |
+> | `git status --short` entry count | 18 (per the Aug 29 table above) | **210** | `git status --porcelain \| wc -l` = 210. This is a real regression worth naming plainly, not smoothing over: nearly 12x growth in uncommitted working-tree state since the last check, consistent with roughly two weeks of the CraftConnect investigation thread (Sept 6-9) never having been committed. Commit count itself only grew 180 → 182 in the same window. |
+> | Release process (Punch List context, §7 of the separate production-readiness rubric) | "No release plan ever exercised," version `0.0.1` | **A real release was cut** | `CHANGELOG.md` has a real `## [0.1.0] - 2026-08-29` section (not just `[Unreleased]`), and `package.json` now reads `"version": "0.1.0"`. The "never exercised" finding is stale — it happened, on the same day as this document's prior re-verification pass, and wasn't reflected here until now. |
+>
+> **What changed since Aug 29 that this document still doesn't reflect in its body below**: the
+> full Sept 6-9 CraftConnect chat/MCP answer-quality investigation thread — framework-registration
+> graph edges (route decorators + `lifespan=`, `LIMITATIONS.md` §2.8) and the query-intent-routing
+> consolidation (`LIMITATIONS.md` §2.9) — both real, live-verified, shipped work, documented in
+> `ROADMAP.md` and `CHANGELOG.md`'s `[Unreleased]` section. Neither changes any of the 8
+> principle verdicts below directly, but both are exactly the kind of "roughly seven weeks of
+> work landed after it" gap this document's own Aug 29 header already warned would keep happening.
+>
+> **Not re-verified in this pass** (needs the deeper, live/broader pass, not a doc edit): Punch
+> List items #2, #5, #6, #7, #8; the orphan-module count (was 120/531 on Aug 29 — not recounted);
+> whether RepositoryBrain now has any real ingestion data (Aug 29 found it still `EMPTY count=0`);
+> UI/panel consolidation state. These are scoped to a separate Claude Code pass, not assumed
+> unchanged.
+
+> ## RE-VERIFIED 2026-09-09, broad pass — everything the bounded pass above deferred
+>
+> This is the deferred deeper pass: a real BFS recount, a real git-status triage, a per-module
+> import-graph check for Punch List #5, and direct reads for #6-#8. Full detail, evidence, and
+> before/after tables: `AUDIT_REFRESH_2026-09-09_RESULTS.md`. Summary here, corrected in place:
+>
+> **Orphan-module recount: 121 of 533, not still 120/531.** Same BFS method (from
+> `src/extension.ts` + `src/mcp/mcpServer.ts`, excluding tests and `src/evaluation/`), re-run
+> against current source — total `src/` file count grew from 531 to 791 candidates before
+> exclusion (mostly new tests and the six non-TS semantic-provider language packs), settling to
+> 533 candidates after the same exclusions. **A real bug in the first re-run of this census was
+> caught and fixed before trusting its output**: the resolver didn't strip `.js`-suffixed
+> relative import specifiers (`mcpServer.ts` alone uses 11 of these, ESM-style, resolving to
+> `.ts` sources at compile time), which silently marked everything `mcpServer.ts` imports as
+> unreachable. Fixed, re-run, and the corrected 121/533 is the trustworthy number — a roughly
+> flat orphan count despite +260 total files, consistent with "nothing new was abandoned," not
+> "nothing changed."
+>
+> **Punch List #2 (git status), triaged for real:** current `git status --porcelain` is **86**
+> entries (not the 210 this document's own prior header claimed a few hours earlier the same
+> day — investigated: no commits occurred in between, `git rev-list --all --count` is still 182,
+> so the 210 figure cannot be explained by anything committed away; it is not reconcilable from
+> current state and is flagged as a measurement that shouldn't be trusted going forward without
+> re-running it fresh each time, rather than asserting a specific cause). Of the 86: 35 modified
+> tracked files (this session's own shipped-and-tested work — the query-intent-routing
+> consolidation, plus several files from the Sept 6-9 investigation thread never committed), 51
+> untracked (38 `docs/engineering-log/` reports from that same thread, 10 new test files, 1 new
+> source file — `passageShapeClassifier.ts`, already wired and tested — 2 RAGAS pilot result
+> files). Nothing anomalous, nothing that looks like it doesn't belong. **Recommendation: commit
+> now.** Real, tested, already-shipped work (framework-registration graph edges, the reranker
+> shape-bias fix, the query-intent-routing consolidation) has been sitting in the working tree
+> only, with zero rollback capability, for several real engineering rounds now — exactly the
+> risk Punch List #2 was originally written to close, and it is not closed by a growing
+> untracked pile that keeps getting re-discovered and re-triaged instead of committed.
+>
+> **Punch List #5, per-module, direct import-graph check — status changed for three of six named
+> modules:**
+> | Module | Aug 29 claim | **Sep 9 status** |
+> |---|---|---|
+> | `src/orchestrator` | orphaned, "imported only by test files" | **WRONG, and has been since 2026-07-03** (commit `1a6ea593`, the day after the original July 2 audit). `RepositoryBrainOrchestrator` is imported and constructed in both `extension.ts:88,540` and `mcpServer.ts:62,363`, wiring 12 real domain builders into a live rebuild pipeline. This was missed by every prior re-verification pass (Aug 23, Aug 29, the same-day Sep 9 bounded pass) because none of them re-derived this specific file's reachability from scratch. |
+> | `src/causal` | orphaned chain, reachable only via `npm run mcp`/`canonicalValidation.ts` | **Partially wired.** `causalReasoningBuilder.ts`/`causalReasoningStore.ts`/`causalReasoningTypes.ts` are now reachable (constructed in `extension.ts`/`mcpServer.ts` via `RepositoryBrainOrchestrator`'s `BrainBuilders`). Only `causalReasoningQueryEngine.ts` (the read side) remains orphaned — imported solely by its own test. |
+> | `src/evolution`, `src/drift` | orphaned, test-only | **Same write/read split.** `EvolutionBuilder`/`EvolutionStore`, `LogicalCouplingBuilder`/`LogicalCouplingStore`, `DriftBuilder`/`DriftStore` are all wired via the same orchestrator. `evolutionQueryEngine.ts`, `logicalCouplingQueryEngine.ts`, `driftQueryEngine.ts`, `driftTypes.ts` remain orphaned. |
+> | `src/incident` (singular) | orphaned, near-duplicate of `src/incidents` | **Confirmed still fully orphaned, unchanged** — both its files (`incidentStore.ts`, `incidentTypes.ts`) are dead. The plural `src/incidents/` is now mostly wired (`incidentBuilder.ts`, `incidentEventStore.ts`, `incidentIntelligenceBuilder.ts`, `incidentIntelligenceStore.ts` all reachable via the orchestrator); only `incidentIntelligenceQueryEngine.ts` (read side) remains orphaned. The near-duplicate-naming problem this punch list item named is now sharper, not resolved: one of the two identically-purposed directories is genuinely live, the other is genuinely 100% dead weight, which is a stronger case for deleting `src/incident` (singular) than "keep or delete, undecided." |
+> | `src/intent` | orphaned | **Partially wired**, more than any of the above: `intent/adr/*` (ADR discovery/parsing/storage), `intent/commit/commitStore.ts`/`commitIngestionEngine.ts`/`commitTypes.ts`/`providers/*`, and `intent/extraction/intentQueryEngine.ts`/`intentStore.ts`/`intentTypes.ts` are all reachable (`CommitStore`, `ADRStore`, `ADRCodeLinkStore`, `IntentQueryEngine` are constructed directly in `extension.ts`/`mcpServer.ts`). Still orphaned: the intent GRAPH subsystem (`intent/graph/*`, all 4 files), PR ingestion (`intent/pr/*`, all 6 files), the ADR-code link query engine (`intent/linking/adrCodeQueryEngine.ts`), and the rule-based extraction engine itself (`intent/extraction/intentExtractionEngine.ts`/`intentNormalizer.ts`/`intentRules.ts`) — meaning commit/ADR data gets stored and has a query engine, but the actual intent-linking logic that would populate it with anything beyond raw commits/ADRs never runs. |
+>
+> **Punch List #6 (legacy vs. evidence pipeline retirement) — closed, folded into
+> `ARCHITECTURE_CONFORMANCE_REPORT.md` Check 1, which received the deep pass** (per this
+> prompt's instruction to do this once and feed both documents from the same finding). Summary:
+> `explainSelection` no longer defers to anything legacy (closed 2026-08-04, `LIMITATIONS.md`
+> §2.5), and two paths this punch list didn't even know were still separate at Aug 29 time —
+> `InvestigationEngine` and `docReportPanel.ts` — are now ALSO fully on the canonical
+> `ExecutionPlanner`/`RetrievalOrchestrator`/`AnswerGate` path. See the conformance report for
+> full evidence; not re-derived twice here.
+>
+> **Punch List #7 (UI design-system consolidation) — closed.** Direct read, not assumed:
+> `indexHealthPanel.ts` and `explainPanel.ts` both now call the shared `wrapHtml()` shell
+> (`htmlUtils.ts`) and pass only their own panel-specific extra CSS rules — neither redeclares
+> the `--rg-*` custom properties, which are now defined exactly once, centrally. The old bespoke
+> `webviews/docreport/report.html` static template (previously cited for hardcoding non-VS-Code
+> fonts) no longer exists at all. Seven panels (`dailyBriefPanel`, `docReportPanel`,
+> `explainPanel`, `indexHealthPanel`, `memoryExplorerPanel`, `notesPanel`, `phase10Panels`) all
+> use `wrapHtml()` today. **What's NOT closed**: this fixes the "three competing visual
+> languages" half of the original Principle 5 finding, not the "8-9 separately-invoked panels,
+> no unifying dashboard" half — panel *count* is unchanged; a single coherent entry point still
+> doesn't exist.
+>
+> **Punch List #8 (semantic providers shadow-mode) — confirmed still open, unchanged.** Direct
+> grep for shadow-mode gating logic: the only reference left in `src/` is a diagnostic log
+> string in `extractionCoordinator.ts` ("Semantic Extraction failed in shadow mode for...").
+> No wiring was found anywhere that promotes any of the seven language providers' CALLS/
+> REFERENCES/etc. facts to authoritative status for query answers. Still exactly as Aug 29
+> described it.
+>
+> **A related, unscoped-for-this-pass finding surfaced while checking Punch List #5**:
+> `src/query/repositoryBrainEvidenceStore.ts` — the file this document's own Check 5 history and
+> `ARCHITECTURE_CONFORMANCE_REPORT.md` cite repeatedly as RepositoryBrain's (limited) query
+> surface — **no longer exists**. It was replaced by a fully spec-conformant `RepositoryBrain`
+> class (`src/query/repositoryBrain.ts`) implementing all 10 frozen methods. See the conformance
+> report's Check 5 for the full, load-bearing correction — it changes that check's verdict
+> materially, not just a citation update.
+
 
 Audited 2026-07-02 against the 8 guiding principles in `VISION.md.md`. Findings are drawn from direct code inspection (file:line citations below) plus repo-state facts (git history, file inventory). No root `CLAUDE.md` exists — the only `CLAUDE.md` files in this working tree belong to vendored eval repos (`eval_repos/axios`, `eval_repos/medusa`, `tmp_repos/zod`), not RepoGuide itself.
 
