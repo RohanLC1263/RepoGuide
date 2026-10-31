@@ -6,12 +6,14 @@ import { FactStore } from '../store/factStore';
 import { LogicalUnit, LogicalUnitType } from '../indexing/logicalUnitTypes';
 import { FactRecord } from '../indexing/factTypes';
 import { EntryPoint, EntryPointsIndex } from '../comprehension/entryPointDetector';
+import { ProgramGraphCallResolver } from './programGraphCallResolver';
 import {
     ProgramGraph,
     ProgramGraphNode,
     ProgramGraphEdge,
     ProgramGraphNodeType,
-    ProgramGraphEdgeType
+    ProgramGraphEdgeType,
+    ProgramGraphUnresolvedCall
 } from './programGraphTypes';
 
 /** Single synthetic node representing "the web framework's own request dispatcher" --
@@ -93,10 +95,12 @@ export class ProgramGraphBuilder {
         }
 
         // Step 3: Containment edges from parentUnitId (unit → child unit)
+        const fullUnits: LogicalUnit[] = [];
         for (const unit of allUnits) {
             // Load full unit to get parentUnitId and metadata
             const fullUnit = await unitStore.getUnit(unit.id);
             if (!fullUnit) continue;
+            fullUnits.push(fullUnit);
 
             if (fullUnit.parentUnitId && nodes[fullUnit.parentUnitId]) {
                 edges.push({
@@ -146,10 +150,19 @@ export class ProgramGraphBuilder {
             }
         }
 
-        // Step 4: Build edges from facts
+        // Step 4: Build edges from facts. Call-type facts go through the receiver-aware resolver
+        // (ledger #93); a call it cannot decide becomes an unresolved record, not a guessed edge.
         const edgeFacts = await this.loadEdgeFacts(factStore);
+        const fieldAssignmentFacts = (await factStore.findByType('assignment', { limit: Number.POSITIVE_INFINITY }))
+            .filter(f => typeof f.symbol === 'string' && /^(this|self)\./.test(f.symbol));
+        const callResolver = new ProgramGraphCallResolver(
+            fullUnits,
+            [...edgeFacts, ...fieldAssignmentFacts],
+            candidate => Object.prototype.hasOwnProperty.call(nodes, `file::${candidate}`)
+        );
+        const unresolvedCalls = new Map<string, ProgramGraphUnresolvedCall>();
         for (const fact of edgeFacts) {
-            this.addFactEdge(fact, edges, nodes, symbolCache);
+            this.addFactEdge(fact, edges, nodes, symbolCache, callResolver, unresolvedCalls);
         }
 
         // Step 5: Framework-route edges from entry_points.json (issue #3 sub-capability 1).
@@ -171,7 +184,8 @@ export class ProgramGraphBuilder {
             nodeCount: Object.keys(nodes).length,
             edgeCount: edges.length,
             nodes,
-            edges
+            edges,
+            unresolvedCalls: [...unresolvedCalls.values()]
         };
     }
 
@@ -376,7 +390,9 @@ export class ProgramGraphBuilder {
         fact: FactRecord,
         edges: ProgramGraphEdge[],
         nodes: Record<string, ProgramGraphNode>,
-        symbolCache: Map<string, string[]>
+        symbolCache: Map<string, string[]>,
+        callResolver: ProgramGraphCallResolver,
+        unresolvedCalls: Map<string, ProgramGraphUnresolvedCall>
     ): void {
         const sourceId = fact.unitId;
         if (!nodes[sourceId]) return;
@@ -385,42 +401,56 @@ export class ProgramGraphBuilder {
             ? fact.value
             : (fact.symbol || '');
 
+        // One target per call, chosen by the receiver (self/this, a typed field or variable, an
+        // imported module or class) -- or an unresolved record. This replaced linking every call to
+        // up to 3 same-name definitions with no receiver check (ledger #93), which produced e.g.
+        // `self.incr` in Cache.decr -> Cache/DjangoCache/FanoutCache.incr and `new Error` -> an
+        // `error` getter.
+        const linkCall = (calleeText: string, isConstructor: boolean, edge: (targetId: string, basis: string) => ProgramGraphEdge) => {
+            if (callResolver.isOwnSignatureMisparse(sourceId, fact.startLine, calleeText)) {
+                return;
+            }
+            const resolution = callResolver.resolve(sourceId, calleeText, isConstructor);
+            if (resolution.kind === 'resolved') {
+                if (resolution.targetId !== sourceId) {
+                    edges.push(edge(resolution.targetId, resolution.basis));
+                }
+            } else if (resolution.kind === 'unresolved') {
+                const key = `${sourceId}|${fact.startLine}|${calleeText}`;
+                if (!unresolvedCalls.has(key)) {
+                    unresolvedCalls.set(key, {
+                        from: sourceId,
+                        callee: calleeText,
+                        filePath: fact.filePath,
+                        line: fact.startLine,
+                        candidateCount: resolution.candidateCount
+                    });
+                }
+            }
+        };
+
         switch (fact.factType) {
             case 'call_site': {
-                const calleeSymbol = symbolStr.split('.').pop() || symbolStr;
-                const targetIds = symbolCache.get(calleeSymbol.toLowerCase());
-                if (targetIds) {
-                    for (const targetId of targetIds.slice(0, 3)) {
-                        if (targetId !== sourceId) {
-                            edges.push({
-                                from: sourceId,
-                                to: targetId,
-                                type: 'calls',
-                                weight: 0.8,
-                                metadata: { callee: symbolStr }
-                            });
-                        }
-                    }
-                }
+                const isConstructor = (fact.sourceText ?? '').trimStart().startsWith('new ');
+                linkCall(symbolStr, isConstructor, (targetId, resolution) => ({
+                    from: sourceId,
+                    to: targetId,
+                    type: 'calls',
+                    weight: 0.8,
+                    metadata: { callee: symbolStr, resolution }
+                }));
                 break;
             }
             case 'calls_method': {
-                // symbolStr is Object.method. Let's link to the method symbol.
+                // symbolStr is Object.method.
                 const calleeSymbol = symbolStr.split('.').pop() || symbolStr;
-                const targetIds = symbolCache.get(calleeSymbol.toLowerCase());
-                if (targetIds) {
-                    for (const targetId of targetIds.slice(0, 3)) {
-                        if (targetId !== sourceId) {
-                            edges.push({
-                                from: sourceId,
-                                to: targetId,
-                                type: 'calls_method',
-                                weight: 0.9,
-                                metadata: { method: calleeSymbol, fullCall: symbolStr }
-                            });
-                        }
-                    }
-                }
+                linkCall(symbolStr, false, (targetId, resolution) => ({
+                    from: sourceId,
+                    to: targetId,
+                    type: 'calls_method',
+                    weight: 0.9,
+                    metadata: { method: calleeSymbol, fullCall: symbolStr, resolution }
+                }));
                 break;
             }
             case 'implements_interface': {
@@ -456,21 +486,15 @@ export class ProgramGraphBuilder {
                 const classRef = typeof instantiatedClass === 'string' && instantiatedClass.length > 0
                     ? instantiatedClass
                     : symbolStr;
-                const className = classRef.split('.').pop() || classRef;
-                const targetIds = symbolCache.get(className.toLowerCase());
-                if (targetIds) {
-                    for (const targetId of targetIds.slice(0, 3)) {
-                        if (targetId !== sourceId) {
-                            edges.push({
-                                from: sourceId,
-                                to: targetId,
-                                type: 'instantiates',
-                                weight: 0.85,
-                                metadata: { className: classRef, assignedTo: fact.symbol }
-                            });
-                        }
-                    }
-                }
+                // A constructor: only a class (or JS constructor function) of exactly this name, so
+                // `new Error`/`new Set` no longer reach an `error` getter or a `set` method (#93c).
+                linkCall(classRef, true, (targetId, resolution) => ({
+                    from: sourceId,
+                    to: targetId,
+                    type: 'instantiates',
+                    weight: 0.85,
+                    metadata: { className: classRef, assignedTo: fact.symbol, resolution }
+                }));
                 break;
             }
             case 'import': {

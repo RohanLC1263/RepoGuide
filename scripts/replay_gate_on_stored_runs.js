@@ -14,9 +14,14 @@
  * may differ from the recorded run; both arms of a before/after diff use the same inputs, so the
  * diff still isolates a change to checks 1 and 3.
  *
- * Usage: node scripts/replay_gate_on_stored_runs.js <out.json> <scratchDir> <run.json|run.json.gz>...
+ * Usage: node scripts/replay_gate_on_stored_runs.js <out.json> <scratchDir> [--call-graph <cloneDir>=<graph.json>]... <run.json|run.json.gz>...
  * A run's repo is taken from its `repoPath`; when that repo or its facts.db is gone, the replay runs
  * with no supplemental facts and says so in the output (`factsDb: null`).
+ *
+ * `--call-graph <cloneDir>=<graph.json>` (repeatable) supplies a call_graph_v1 graph (the
+ * FunctionCallGraph JSON, bare or in its artifact envelope) for runs whose repoPath basename is
+ * <cloneDir>, so check 6c2 runs. Added to diff a call-graph change (ledger #93/#94, 2026-10-31):
+ * replay once with the old graph and once with the new one. Without it, 6c2 is skipped as before.
  */
 const fs = require('fs');
 const path = require('path');
@@ -28,7 +33,18 @@ const { FactStore } = require(path.join(root, 'out/store/factStore.js'));
 const { extractSymbolsNearNumbers } = require(path.join(root, 'out/query/numericClaimSymbols.js'));
 
 async function main() {
-    const [outFile, scratchDir, ...runFiles] = process.argv.slice(2);
+    const [outFile, scratchDir, ...rest] = process.argv.slice(2);
+    const callGraphs = new Map();
+    const runFiles = [];
+    for (let i = 0; i < rest.length; i++) {
+        if (rest[i] === '--call-graph') {
+            const [cloneDir, graphFile] = rest[++i].split('=');
+            const parsed = JSON.parse(fs.readFileSync(graphFile, 'utf8'));
+            callGraphs.set(cloneDir, parsed && parsed.data && parsed.data.nodes ? parsed.data : parsed);
+        } else {
+            runFiles.push(rest[i]);
+        }
+    }
     if (!outFile || !scratchDir || runFiles.length === 0) {
         console.error('usage: replay_gate_on_stored_runs.js <out.json> <scratchDir> <run files...>');
         process.exit(2);
@@ -75,11 +91,13 @@ async function main() {
             }
             const vp = plan.verificationPlan;
             const policy = { checkNumericClaims: vp.checkNumericClaims, checkQuotedStrings: vp.checkQuotedStrings, checkFilePaths: vp.checkFilePaths };
-            const g = gate.verify(draft, packet, policy, repoPath, undefined, undefined, supplemental);
+            const callGraph = repoPath ? callGraphs.get(path.basename(repoPath)) : undefined;
+            const g = gate.verify(draft, packet, policy, repoPath, undefined, undefined, supplemental, callGraph);
             rows.push({
                 run: path.basename(runFile),
                 repo: repoPath ? path.basename(repoPath) : null,
                 factsDb: store ? factsDb : null,
+                callGraph: callGraph ? 'supplied' : null,
                 id: r.id,
                 recorded: { outcome: t.answerGate.outcome, unsupported: t.answerGate.unsupported_claims || [], checks: t.answerGate.checks || null, confidence: r.confidence ? r.confidence.level : null },
                 replay: { outcome: g.outcome, unsupported: g.unsupported_claims, diagnostics: g.diagnostics, checks: g.checks }

@@ -43,6 +43,8 @@ export interface FunctionCall {
     resolvedFilePath?: string | null;
     resolvedSymbol?: string | null;
     fullExpression?: string;
+    /** `new X(...)` / `new X` (JS/TS/Java/C#). Absent in file structures built before 2026-10-31. */
+    isConstructor?: boolean;
 }
 
 export interface FunctionSignature {

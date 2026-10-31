@@ -71,6 +71,23 @@ export interface ProgramGraphEdge {
     metadata?: Record<string, unknown>;
 }
 
+/**
+ * A call whose target could not be decided statically (ledger #52/#93). Recorded instead of
+ * guessing: before 2026-10-31 the builder linked such a call to up to 3 same-name definitions.
+ * Kept OUT of `edges` on purpose -- `to` would be a node that does not exist, and the graph's
+ * walkers (`getDependencies`, transitive/impact/risk engines) index edges by real target nodes.
+ */
+export interface ProgramGraphUnresolvedCall {
+    /** Unit that contains the call site. */
+    from: string;
+    /** Callee text as written, e.g. `shard.set`, `this._socket.pause`. */
+    callee: string;
+    filePath: string;
+    line: number;
+    /** Same-name function/method/class definitions in the repo (all rejected as undecidable). */
+    candidateCount: number;
+}
+
 export interface ProgramGraph {
     version: string;
     builtAt: string;
@@ -79,4 +96,6 @@ export interface ProgramGraph {
     edgeCount: number;
     nodes: Record<string, ProgramGraphNode>;
     edges: ProgramGraphEdge[];
+    /** Absent in graphs built before 2026-10-31. */
+    unresolvedCalls?: ProgramGraphUnresolvedCall[];
 }

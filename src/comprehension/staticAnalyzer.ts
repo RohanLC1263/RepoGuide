@@ -4,6 +4,7 @@ import * as crypto from 'crypto';
 import Parser = require('node-tree-sitter');
 import { detectLanguage, getTreeSitterLanguage } from '../indexing/languageDetector';
 import { parseSourceSafely } from '../indexing/treeSitterParse';
+import { parseClassBases } from '../graph/callTargetRules';
 import {
     ClassSignature,
     ExportReference,
@@ -61,6 +62,9 @@ const CALL_TYPES: Record<string, Set<string>> = {
     cpp: new Set(['call_expression']),
     csharp: new Set(['invocation_expression', 'object_creation_expression'])
 };
+
+/** Call node types that construct an object; the call graph must not resolve these to a same-named member. */
+const CONSTRUCTOR_CALL_TYPES = new Set(['new_expression', 'object_creation_expression']);
 
 export function analyzeFileStructure(filePath: string, content: string, workspaceRoot?: string): FileStructure | null {
     const language = detectLanguage(filePath);
@@ -319,7 +323,8 @@ function extractClass(node: Parser.SyntaxNode, content: string, language: string
         startLine: node.startPosition.row + 1,
         endLine: node.endPosition.row + 1,
         docstring: extractDocstring(node, content, language),
-        extendsName: extractExtendsName(classText),
+        // Python bases are written `class X(Base):`, which the extends/implements pattern never matched.
+        extendsName: language === 'python' ? (parseClassBases(classText)[0] ?? null) : extractExtendsName(classText),
         methods
     };
 }
