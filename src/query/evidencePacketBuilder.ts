@@ -14,6 +14,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { isAbsolutePathAnyOs, toWorkspaceRelativePath } from '../store/pathNormalization';
 import { ProgramGraphStore } from '../store/programGraphStore';
+import { buildCallEdgeFactsItem } from './callEdgeFacts';
 import { FileAnnotationEngine } from '../comprehension/fileAnnotationEngine';
 import { CommunityClusteringOutput } from '../comprehension/communityClustering';
 import { SemanticImpactEngine } from './semanticImpactEngine';
@@ -714,6 +715,16 @@ export class EvidencePacketBuilder {
             matchedEvidenceTypes: Array.from(matchedEvidenceTypes),
             impactAssessment: (itemsMap as any)._impactAssessment
         };
+
+        // Call-graph questions get one item naming both ends of every static edge for the
+        // question's subject (ledger #91/#92). Added after coverage/gaps so it changes neither;
+        // null for every other question, which leaves the packet as it was.
+        if (this.stores.programGraphStore?.isLoaded()) {
+            const edgeFacts = buildCallEdgeFactsItem(query, this.stores.programGraphStore);
+            if (edgeFacts) {
+                packet.items.push(edgeFacts);
+            }
+        }
 
         return packet;
     }

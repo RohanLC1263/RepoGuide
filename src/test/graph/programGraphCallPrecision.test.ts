@@ -1,15 +1,6 @@
 import test from 'node:test';
 import * as assert from 'node:assert/strict';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-import { ProgramGraphBuilder } from '../../graph/programGraphBuilder';
-import { ProgramGraph } from '../../graph/programGraphTypes';
-import { extractLogicalUnits } from '../../indexing/logicalUnitExtractor';
-import { extractFacts } from '../../indexing/factExtractor';
-import { LogicalUnit } from '../../indexing/logicalUnitTypes';
-import { FactRecord } from '../../indexing/factTypes';
-import { LogicalUnitStore } from '../../store/logicalUnitStore';
-import { FactStore } from '../../store/factStore';
+import { BuiltFixtureGraph as Built, buildFixtureGraph, DISKCACHE_FIXTURE_FILES as DISKCACHE_FILES, WS_FIXTURE_FILES as WS_FILES } from '../helpers/graphFixtures';
 
 /**
  * Ledger #93 (program graph precision). Every case runs the real unit and fact extractors over
@@ -20,38 +11,6 @@ import { FactStore } from '../../store/factStore';
  * "True positive" cases assert inclusion only, so they hold on the pre-fix builder (which linked
  * every call to up to 3 same-name targets) as well as after it.
  */
-
-const FIXTURES = path.resolve(__dirname, '../../../src/test/fixtures/graph-precision');
-
-interface Built {
-    graph: ProgramGraph;
-    units: LogicalUnit[];
-}
-
-async function buildFixtureGraph(repo: string, files: Array<[string, string]>): Promise<Built> {
-    const units: LogicalUnit[] = [];
-    const facts: FactRecord[] = [];
-    for (const [relPath, language] of files) {
-        const content = fs.readFileSync(path.join(FIXTURES, repo, relPath), 'utf8');
-        const fileUnits = extractLogicalUnits(relPath, content, language);
-        units.push(...fileUnits);
-        for (const unit of fileUnits) {
-            facts.push(...extractFacts(unit));
-        }
-    }
-    const unitStore = {
-        listIndexes: async () => units.map(u => ({
-            id: u.id, type: u.type, symbol: u.symbol, filePath: u.filePath, language: u.language,
-            startLine: u.startLine, endLine: u.endLine, role: u.role, parseStatus: u.parseStatus
-        })),
-        getUnit: async (id: string) => units.find(u => u.id === id)
-    } as unknown as LogicalUnitStore;
-    const factStore = {
-        findByType: async (type: string) => facts.filter(f => f.factType === type)
-    } as unknown as FactStore;
-    const graph = await new ProgramGraphBuilder().build(unitStore, factStore, '/nonexistent-repo');
-    return { graph, units };
-}
 
 function unitId(built: Built, filePath: string, symbol: string, className?: string): string {
     const matches = built.units.filter(u =>
@@ -94,19 +53,6 @@ function callTargetsFromAnyUnit(built: Built, callee: string): string[] {
     }
     return [...ids].sort();
 }
-
-const DISKCACHE_FILES: Array<[string, string]> = [
-    ['diskcache/core.py', 'python'],
-    ['diskcache/fanout.py', 'python'],
-    ['diskcache/djangocache.py', 'python']
-];
-const WS_FILES: Array<[string, string]> = [
-    ['lib/websocket.js', 'javascript'],
-    ['lib/sender.js', 'javascript'],
-    ['lib/websocket-server.js', 'javascript'],
-    ['lib/event-target.js', 'javascript'],
-    ['lib/buffer-util.js', 'javascript']
-];
 
 // ---------------------------------------------------------------------------------------------
 // Regression cases (fail on the pre-fix builder)

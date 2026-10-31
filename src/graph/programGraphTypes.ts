@@ -60,6 +60,8 @@ export interface ProgramGraphNode {
     startLine?: number;
     endLine?: number;
     role: LogicalUnitRole;
+    /** Enclosing class of a method (or branch) unit. Absent in graphs built before 2026-10-31 stage 2. */
+    className?: string;
 }
 
 export interface ProgramGraphEdge {

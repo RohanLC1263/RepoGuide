@@ -101,6 +101,9 @@ export class ProgramGraphBuilder {
             const fullUnit = await unitStore.getUnit(unit.id);
             if (!fullUnit) continue;
             fullUnits.push(fullUnit);
+            if (fullUnit.metadata?.className) {
+                nodes[unit.id].className = fullUnit.metadata.className;
+            }
 
             if (fullUnit.parentUnitId && nodes[fullUnit.parentUnitId]) {
                 edges.push({
@@ -413,7 +416,14 @@ export class ProgramGraphBuilder {
             const resolution = callResolver.resolve(sourceId, calleeText, isConstructor);
             if (resolution.kind === 'resolved') {
                 if (resolution.targetId !== sourceId) {
-                    edges.push(edge(resolution.targetId, resolution.basis));
+                    const built = edge(resolution.targetId, resolution.basis);
+                    // A fact from the extractor's regex fallback (confidence 'medium') is not a
+                    // parsed call site -- it also matches doctest lines such as `>>> deque = Deque()`
+                    // inside docstrings. Kept, but marked, so call-edge facts can leave it out.
+                    if (fact.confidence !== 'high') {
+                        built.metadata = { ...built.metadata, fromRegexFallback: true };
+                    }
+                    edges.push(built);
                 }
             } else if (resolution.kind === 'unresolved') {
                 const key = `${sourceId}|${fact.startLine}|${calleeText}`;
@@ -437,7 +447,7 @@ export class ProgramGraphBuilder {
                     to: targetId,
                     type: 'calls',
                     weight: 0.8,
-                    metadata: { callee: symbolStr, resolution }
+                    metadata: { callee: symbolStr, resolution, line: fact.startLine }
                 }));
                 break;
             }
@@ -449,7 +459,7 @@ export class ProgramGraphBuilder {
                     to: targetId,
                     type: 'calls_method',
                     weight: 0.9,
-                    metadata: { method: calleeSymbol, fullCall: symbolStr, resolution }
+                    metadata: { method: calleeSymbol, fullCall: symbolStr, resolution, line: fact.startLine }
                 }));
                 break;
             }
@@ -493,7 +503,7 @@ export class ProgramGraphBuilder {
                     to: targetId,
                     type: 'instantiates',
                     weight: 0.85,
-                    metadata: { className: classRef, assignedTo: fact.symbol, resolution }
+                    metadata: { className: classRef, assignedTo: fact.symbol, resolution, line: fact.startLine }
                 }));
                 break;
             }

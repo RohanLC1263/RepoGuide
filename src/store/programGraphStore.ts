@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { ProgramGraph, ProgramGraphNode, ProgramGraphEdge } from '../graph/programGraphTypes';
+import { ProgramGraph, ProgramGraphNode, ProgramGraphEdge, ProgramGraphUnresolvedCall } from '../graph/programGraphTypes';
 import { ProgramGraphBuilder } from '../graph/programGraphBuilder';
 import { LogicalUnitStore } from './logicalUnitStore';
 import { FactStore } from './factStore';
@@ -437,6 +437,14 @@ export class ProgramGraphStore {
      */
     getNodesBySymbol(symbol: string): string[] {
         return this.symbolToNodes.get(symbol.toLowerCase()) || [];
+    }
+
+    /**
+     * Calls the builder could not resolve to one target (ledger #52/#93). Empty for graphs
+     * built before 2026-10-31, which recorded none.
+     */
+    getUnresolvedCalls(): ProgramGraphUnresolvedCall[] {
+        return this.graph?.unresolvedCalls ?? [];
     }
 
     // -- Private helpers --

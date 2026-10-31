@@ -1,0 +1,428 @@
+{
+ "_note": "Trimmed from the 2026-10-31 stage-2 BASELINE run, question s2_dc_8 (diskcache @ ebfa37cd): the real query and plan, the first 5 packed items and facts. The baseline draft answered \"Yes, Deque.append calls Cache.set\" (false).",
+ "query": "Does Deque.append call Cache.set?",
+ "plan": {
+  "originalQuery": "Does Deque.append call Cache.set?",
+  "normalizedQuery": "does dequeappend call cacheset",
+  "queryType": "unknown",
+  "requiredEvidence": [
+   "structured gaps"
+  ],
+  "symbolHints": [
+   "Deque",
+   "append",
+   "call",
+   "Cache",
+   "set"
+  ],
+  "fileHints": [],
+  "phrases": [],
+  "factTypes": [],
+  "unitTypes": [],
+  "fileScope": "implementation_only",
+  "retrievalStrategy": "hybrid",
+  "mustExcludeRoles": [
+   "test",
+   "generated"
+  ],
+  "diagnostics": [
+   "Classified query as unknown",
+   "Conservative plan used due to unknown query structure.",
+   "Discarded 1 symbol hint(s) with no match in the real repo: call"
+  ],
+  "confidence_mode": "exact"
+ },
+ "items": [
+  {
+   "id": "diskcache/persistent.py::Deque::class::49",
+   "file": "diskcache/persistent.py",
+   "startLine": 49,
+   "endLine": 672,
+   "role": "implementation",
+   "unitId": "diskcache/persistent.py::Deque::class::49",
+   "symbol": "Deque",
+   "type": "class",
+   "content": "class Deque(Sequence):\r\n    \"\"\"Persistent sequence with double-ended queue semantics.\r\n\r\n    Double-ended queue is an ordered collection with optimized access at its\r\n    endpoints.\r\n\r\n    Items are serialized to disk. Deque may be initialized from directory path\r\n    where items are stored.\r\n\r\n    >>> deque = Deque()\r\n    >>> deque += range(5)\r\n    >>> list(deque)\r\n    [0, 1, 2, 3, 4]\r\n    >>> for value in range(5):\r\n    ...     deque.appendleft(-value)\r\n    >>> len(deque)\r\n    10\r\n    >>> list(deque)\r\n    [-4, -3, -2, -1, 0, 0, 1, 2, 3, 4]\r\n    >>> deque.pop()\r\n    4\r\n    >>> deque.popleft()\r\n    -4\r\n    >>> deque.reverse()\r\n    >>> list(deque)\r\n    [3, 2, 1, 0, 0, -1, -2, -3]\r\n\r\n    \"\"\"\r\n\r\n    def __init__(self, iterable=(), directory=None, maxlen=None):\r\n        \"\"\"Initialize deque instance.\r\n\r\n        If directory is None then temporary directory created. The directory\r\n        will *not* be automatically removed.\r\n\r\n        :param iterable: iterable of items to append to deque\r\n        :param directory: deque directory (default None)\r\n\r\n        \"\"\"\r\n        self._cache = Cache(directory, eviction_policy='none')\r\n        self._maxlen = float('inf') if maxlen is None else maxlen\r\n        self._extend(iterable)\r\n\r\n    @classmethod\r\n    def fromcache(cls, cache, iterable=(), maxlen=None):\r\n        \"\"\"Initialize deque using `cache`.\r\n\r\n        >>> cache = Cache()\r\n        >>> deque = Deque.fromcache(cache, [5, 6, 7, 8])\r\n        >>> deque.cache is cache\r\n        True\r\n        >>> len(deque)\r\n        4\r\n        >>> 7 in deque\r\n        True\r\n        >>> deque.popleft()\r\n        5\r\n\r\n        :param Cache cache: cache to use\r\n        :param iterable: iterable of items\r\n        :return: initialized Deque\r\n\r\n        \"\"\"\r\n        # pylint: disable=no-member,protected-access\r\n        self = cls.__new__(cls)\r\n        self._cache = cache\r\n        self._maxlen = float('inf') if maxlen is None else maxlen\r\n        self._extend(iterable)\r\n        return self\r\n\r\n    @property\r\n    def cache(self):\r\n        \"\"\"Cache used by deque.\"\"\"\r\n        return self._cache\r\n\r\n    @property\r\n    def directory(self):\r\n        \"\"\"Directory path where deque is stored.\"\"\"\r\n        return self._cache.directory\r\n\r\n    @property\r\n    def maxlen(self):\r\n        \"\"\"Max length of the deque.\"\"\"\r\n        return self._maxlen\r\n\r\n    @maxlen.setter\r\n    def maxlen(self, value):\r\n        \"\"\"Set max length of the deque.\r\n\r\n        Pops items from left while length greater than max.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque.extendleft('abcde')\r\n        >>> deque.maxlen = 3\r\n        >>> list(deque)\r\n        ['c', 'd', 'e']\r\n\r\n        :param value: max length\r\n\r\n        \"\"\"\r\n        self._maxlen = value\r\n        with self._cache.transact(retry=True):\r\n            while len(self._cache) > self._maxlen:\r\n                self._popleft()\r\n\r\n    def _index(self, index, func):\r\n        len_self = len(self)\r\n\r\n        if index >= 0:\r\n            if index >= len_self:\r\n                raise IndexError('deque index out of range')\r\n\r\n            for key in self._cache.iterkeys():\r\n                if index == 0:\r\n                    try:\r\n                        return func(key)\r\n                    except KeyError:\r\n                        continue\r\n                index -= 1\r\n        else:\r\n            if index < -len_self:\r\n                raise IndexError('deque index out of range')\r\n\r\n            index += 1\r\n\r\n            for key in self._cache.iterkeys(reverse=True):\r\n                if index == 0:\r\n                    try:\r\n                        return func(key)\r\n                    except KeyError:\r\n                        continue\r\n                index += 1\r\n\r\n        raise IndexError('deque index out of range')\r\n\r\n    def __getitem__(self, index):\r\n        \"\"\"deque.__getitem__(index) <==> deque[index]\r\n\r\n        Return corresponding item for `index` in deque.\r\n\r\n        See also `Deque.peekleft` and `Deque.peek` for indexing deque at index\r\n        ``0`` or ``-1``.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque.extend('abcde')\r\n        >>> deque[1]\r\n        'b'\r\n        >>> deque[-2]\r\n        'd'\r\n\r\n        :param int index: index of item\r\n        :return: corresponding item\r\n        :raises IndexError: if index out of range\r\n\r\n        \"\"\"\r\n        return self._index(index, self._cache.__getitem__)\r\n\r\n    def __setitem__(self, index, value):\r\n        \"\"\"deque.__setitem__(index, value) <==> deque[index] = value\r\n\r\n        Store `value` in deque at `index`.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque.extend([None] * 3)\r\n        >>> deque[0] = 'a'\r\n        >>> deque[1] = 'b'\r\n        >>> deque[-1] = 'c'\r\n        >>> ''.join(deque)\r\n        'abc'\r\n\r\n        :param int index: index of value\r\n        :param value: value to store\r\n        :raises IndexError: if index out of range\r\n\r\n        \"\"\"\r\n\r\n        def _set_value(key):\r\n            return self._cache.__setitem__(key, value)\r\n\r\n        self._index(index, _set_value)\r\n\r\n    def __delitem__(self, index):\r\n        \"\"\"deque.__delitem__(index) <==> del deque[index]\r\n\r\n        Delete item in deque at `index`.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque.extend([None] * 3)\r\n        >>> del deque[0]\r\n        >>> del deque[1]\r\n        >>> del deque[-1]\r\n        >>> len(deque)\r\n        0\r\n\r\n        :param int index: index of item\r\n        :raises IndexError: if index out of range\r\n\r\n        \"\"\"\r\n        self._index(index, self._cache.__delitem__)\r\n\r\n    def __repr__(self):\r\n        \"\"\"deque.__repr__() <==> repr(deque)\r\n\r\n        Return string with printable representation of deque.\r\n\r\n        \"\"\"\r\n        name = type(self).__name__\r\n        return '{0}(directory={1!r})'.format(name, self.directory)\r\n\r\n    __eq__ = _make_compare(op.eq, 'equal to')\r\n    __ne__ = _make_compare(op.ne, 'not equal to')\r\n    __lt__ = _make_compare(op.lt, 'less than')\r\n    __gt__ = _make_compare(op.gt, 'greater than')\r\n    __le__ = _make_compare(op.le, 'less than or equal to')\r\n    __ge__ = _make_compare(op.ge, 'greater than or equal to')\r\n\r\n    def __iadd__(self, iterable):\r\n        \"\"\"deque.__iadd__(iterable) <==> deque += iterable\r\n\r\n        Extend back side of deque with items from iterable.\r\n\r\n        :param iterable: iterable of items to append to deque\r\n        :return: deque with added items\r\n\r\n        \"\"\"\r\n        self._extend(iterable)\r\n        return self\r\n\r\n    def __iter__(self):\r\n        \"\"\"deque.__iter__() <==> iter(deque)\r\n\r\n        Return iterator of deque from front to back.\r\n\r\n        \"\"\"\r\n        _cache = self._cache\r\n\r\n        for key in _cache.iterkeys():\r\n            try:\r\n                yield _cache[key]\r\n            except KeyError:\r\n                pass\r\n\r\n    def __len__(self):\r\n        \"\"\"deque.__len__() <==> len(deque)\r\n\r\n        Return length of deque.\r\n\r\n        \"\"\"\r\n        return len(self._cache)\r\n\r\n    def __reversed__(self):\r\n        \"\"\"deque.__reversed__() <==> reversed(deque)\r\n\r\n        Return iterator of deque from back to front.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque.extend('abcd')\r\n        >>> iterator = reversed(deque)\r\n        >>> next(iterator)\r\n        'd'\r\n        >>> list(iterator)\r\n        ['c', 'b', 'a']\r\n\r\n        \"\"\"\r\n        _cache = self._cache\r\n\r\n        for key in _cache.iterkeys(reverse=True):\r\n            try:\r\n                yield _cache[key]\r\n            except KeyError:\r\n                pass\r\n\r\n    def __getstate__(self):\r\n        return self.directory, self.maxlen\r\n\r\n    def __setstate__(self, state):\r\n        directory, maxlen = state\r\n        self.__init__(directory=directory, maxlen=maxlen)\r\n\r\n    def append(self, value):\r\n        \"\"\"Add `value` to back of deque.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque.append('a')\r\n        >>> deque.append('b')\r\n        >>> deque.append('c')\r\n        >>> list(deque)\r\n        ['a', 'b', 'c']\r\n\r\n        :param value: value to add to back of deque\r\n\r\n        \"\"\"\r\n        with self._cache.transact(retry=True):\r\n            self._cache.push(value, retry=True)\r\n            if len(self._cache) > self._maxlen:\r\n                self._popleft()\r\n\r\n    _append = append\r\n\r\n    def appendleft(self, value):\r\n        \"\"\"Add `value` to front of deque.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque.appendleft('a')\r\n        >>> deque.appendleft('b')\r\n        >>> deque.appendleft('c')\r\n        >>> list(deque)\r\n        ['c', 'b', 'a']\r\n\r\n        :param value: value to add to front of deque\r\n\r\n        \"\"\"\r\n        with self._cache.transact(retry=True):\r\n            self._cache.push(value, side='front', retry=True)\r\n            if len(self._cache) > self._maxlen:\r\n                self._pop()\r\n\r\n    _appendleft = appendleft\r\n\r\n    def clear(self):\r\n        \"\"\"Remove all elements from deque.\r\n\r\n        >>> deque = Deque('abc')\r\n        >>> len(deque)\r\n        3\r\n        >>> deque.clear()\r\n        >>> list(deque)\r\n        []\r\n\r\n        \"\"\"\r\n        self._cache.clear(retry=True)\r\n\r\n    _clear = clear\r\n\r\n    def copy(self):\r\n        \"\"\"Copy deque with same directory and max length.\"\"\"\r\n        TypeSelf = type(self)\r\n        return TypeSelf(directory=self.directory, maxlen=self.maxlen)\r\n\r\n    def count(self, value):\r\n        \"\"\"Return number of occurrences of `value` in deque.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque += [num for num in range(1, 5) for _ in range(num)]\r\n        >>> deque.count(0)\r\n        0\r\n        >>> deque.count(1)\r\n        1\r\n        >>> deque.count(4)\r\n        4\r\n\r\n        :param value: value to count in deque\r\n        :return: count of items equal to value in deque\r\n\r\n        \"\"\"\r\n        return sum(1 for item in self if value == item)\r\n\r\n    def extend(self, iterable):\r\n        \"\"\"Extend back side of deque with values from `iterable`.\r\n\r\n        :param iterable: iterable of values\r\n\r\n        \"\"\"\r\n        for value in iterable:\r\n            self._append(value)\r\n\r\n    _extend = extend\r\n\r\n    def extendleft(self, iterable):\r\n        \"\"\"Extend front side of deque with value from `iterable`.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque.extendleft('abc')\r\n        >>> list(deque)\r\n        ['c', 'b', 'a']\r\n\r\n        :param iterable: iterable of values\r\n\r\n        \"\"\"\r\n        for value in iterable:\r\n            self._appendleft(value)\r\n\r\n    def peek(self):\r\n        \"\"\"Peek at value at back of deque.\r\n\r\n        Faster than indexing deque at -1.\r\n\r\n        If deque is empty then raise IndexError.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque.peek()\r\n        Traceback (most recent call last):\r\n            ...\r\n        IndexError: peek from an empty deque\r\n        >>> deque += 'abc'\r\n        >>> deque.peek()\r\n        'c'\r\n\r\n        :return: value at back of deque\r\n        :raises IndexError: if deque is empty\r\n\r\n        \"\"\"\r\n        default = None, ENOVAL\r\n        _, value = self._cache.peek(default=default, side='back', retry=True)\r\n        if value is ENOVAL:\r\n            raise IndexError('peek from an empty deque')\r\n        return value\r\n\r\n    def peekleft(self):\r\n        \"\"\"Peek at value at front of deque.\r\n\r\n        Faster than indexing deque at 0.\r\n\r\n        If deque is empty then raise IndexError.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque.peekleft()\r\n        Traceback (most recent call last):\r\n            ...\r\n        IndexError: peek from an empty deque\r\n        >>> deque += 'abc'\r\n        >>> deque.peekleft()\r\n        'a'\r\n\r\n        :return: value at front of deque\r\n        :raises IndexError: if deque is empty\r\n\r\n        \"\"\"\r\n        default = None, ENOVAL\r\n        _, value = self._cache.peek(default=default, side='front', retry=True)\r\n        if value is ENOVAL:\r\n            raise IndexError('peek from an empty deque')\r\n        return value\r\n\r\n    def pop(self):\r\n        \"\"\"Remove and return value at back of deque.\r\n\r\n        If deque is empty then raise IndexError.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque += 'ab'\r\n        >>> deque.pop()\r\n        'b'\r\n        >>> deque.pop()\r\n        'a'\r\n        >>> deque.pop()\r\n        Traceback (most recent call last):\r\n            ...\r\n        IndexError: pop from an empty deque\r\n\r\n        :return: value at back of deque\r\n        :raises IndexError: if deque is empty\r\n\r\n        \"\"\"\r\n        default = None, ENOVAL\r\n        _, value = self._cache.pull(default=default, side='back', retry=True)\r\n        if value is ENOVAL:\r\n            raise IndexError('pop from an empty deque')\r\n        return value\r\n\r\n    _pop = pop\r\n\r\n    def popleft(self):\r\n        \"\"\"Remove and return value at front of deque.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque += 'ab'\r\n        >>> deque.popleft()\r\n        'a'\r\n        >>> deque.popleft()\r\n        'b'\r\n        >>> deque.popleft()\r\n        Traceback (most recent call last):\r\n            ...\r\n        IndexError: pop from an empty deque\r\n\r\n        :return: value at front of deque\r\n        :raises IndexError: if deque is empty\r\n\r\n        \"\"\"\r\n        default = None, ENOVAL\r\n        _, value = self._cache.pull(default=default, retry=True)\r\n        if value is ENOVAL:\r\n            raise IndexError('pop from an empty deque')\r\n        return value\r\n\r\n    _popleft = popleft\r\n\r\n    def remove(self, value):\r\n        \"\"\"Remove first occurrence of `value` in deque.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque += 'aab'\r\n        >>> deque.remove('a')\r\n        >>> list(deque)\r\n        ['a', 'b']\r\n        >>> deque.remove('b')\r\n        >>> list(deque)\r\n        ['a']\r\n        >>> deque.remove('c')\r\n        Traceback (most recent call last):\r\n            ...\r\n        ValueError: deque.remove(value): value not in deque\r\n\r\n        :param value: value to remove\r\n        :raises ValueError: if value not in deque\r\n\r\n        \"\"\"\r\n        _cache = self._cache\r\n\r\n        for key in _cache.iterkeys():\r\n            try:\r\n                item = _cache[key]\r\n            except KeyError:\r\n                continue\r\n            else:\r\n                if value == item:\r\n                    try:\r\n                        del _cache[key]\r\n                    except KeyError:\r\n                        continue\r\n                    return\r\n\r\n        raise ValueError('deque.remove(value): value not in deque')\r\n\r\n    def reverse(self):\r\n        \"\"\"Reverse deque in place.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque += 'abc'\r\n        >>> deque.reverse()\r\n        >>> list(deque)\r\n        ['c', 'b', 'a']\r\n\r\n        \"\"\"\r\n        # pylint: disable=protected-access\r\n        # GrantJ 2019-03-22 Consider using an algorithm that swaps the values\r\n        # at two keys. Like self._cache.swap(key1, key2, retry=True) The swap\r\n        # method would exchange the values at two given keys. Then, using a\r\n        # forward iterator and a reverse iterator, the reverse method could\r\n        # avoid making copies of the values.\r\n        temp = Deque(iterable=reversed(self))\r\n        self._clear()\r\n        self._extend(temp)\r\n        directory = temp.directory\r\n        temp._cache.close()\r\n        del temp\r\n        rmtree(directory)\r\n\r\n    def rotate(self, steps=1):\r\n        \"\"\"Rotate deque right by `steps`.\r\n\r\n        If steps is negative then rotate left.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque += range(5)\r\n        >>> deque.rotate(2)\r\n        >>> list(deque)\r\n        [3, 4, 0, 1, 2]\r\n        >>> deque.rotate(-1)\r\n        >>> list(deque)\r\n        [4, 0, 1, 2, 3]\r\n\r\n        :param int steps: number of steps to rotate (default 1)\r\n\r\n        \"\"\"\r\n        if not isinstance(steps, int):\r\n            type_name = type(steps).__name__\r\n            raise TypeError('integer argument expected, got %s' % type_name)\r\n\r\n        len_self = len(self)\r\n\r\n        if not len_self:\r\n            return\r\n\r\n        if steps >= 0:\r\n            steps %= len_self\r\n\r\n            for _ in range(steps):\r\n                try:\r\n                    value = self._pop()\r\n                except IndexError:\r\n                    return\r\n                else:\r\n                    self._appendleft(value)\r\n        else:\r\n            steps *= -1\r\n            steps %= len_self\r\n\r\n            for _ in range(steps):\r\n                try:\r\n                    value = self._popleft()\r\n                except IndexError:\r\n                    return\r\n                else:\r\n                    self._append(value)\r\n\r\n    __hash__ = None  # type: ignore\r\n\r\n    @contextmanager\r\n    def transact(self):\r\n        \"\"\"Context manager to perform a transaction by locking the deque.\r\n\r\n        While the deque is locked, no other write operation is permitted.\r\n        Transactions should therefore be as short as possible. Read and write\r\n        operations performed in a transaction are atomic. Read operations may\r\n        occur concurrent to a transaction.\r\n\r\n        Transactions may be nested and may not be shared between threads.\r\n\r\n        >>> from diskcache import Deque\r\n        >>> deque = Deque()\r\n        >>> deque += range(5)\r\n        >>> with deque.transact():  # Atomically rotate elements.\r\n        ...     value = deque.pop()\r\n        ...     deque.appendleft(value)\r\n        >>> list(deque)\r\n        [4, 0, 1, 2, 3]\r\n\r\n        :return: context manager for use in `with` statement\r\n\r\n        \"\"\"\r\n        with self._cache.transact(retry=True):\r\n            yield",
+   "retrieval_signal": "logical_unit_store",
+   "semanticCategory": "GENERAL",
+   "score": 0.8140151114428689,
+   "confidence": "high",
+   "extractionMethod": "tree_sitter",
+   "providerId": "logical_unit_store",
+   "evidenceType": "logical_unit",
+   "provenance": {
+    "providerId": "logical_unit_store",
+    "source": "LogicalUnitStore",
+    "sourceId": "diskcache/persistent.py::Deque::class::49",
+    "sourceType": "class",
+    "confidence": "high",
+    "metadata": {
+     "uuid": "4322004e-23fc-478c-ba19-7b98f1c218c0",
+     "language": "python",
+     "parseStatus": "complete",
+     "extractionMethod": "tree_sitter",
+     "ownerRole": "implementation"
+    }
+   },
+   "freshness": "unknown",
+   "canonicalSource": {
+    "providerId": "logical_unit_store",
+    "file": "diskcache/persistent.py",
+    "startLine": 49,
+    "endLine": 672,
+    "symbol": "Deque",
+    "sourceId": "diskcache/persistent.py::Deque::class::49",
+    "sourceType": "class"
+   },
+   "isOrientationContainer": false
+  },
+  {
+   "id": "diskcache/persistent.py::append::method::328",
+   "file": "diskcache/persistent.py",
+   "startLine": 328,
+   "endLine": 344,
+   "role": "implementation",
+   "unitId": "diskcache/persistent.py::append::method::328",
+   "symbol": "append",
+   "type": "method",
+   "content": "def append(self, value):\r\n        \"\"\"Add `value` to back of deque.\r\n\r\n        >>> deque = Deque()\r\n        >>> deque.append('a')\r\n        >>> deque.append('b')\r\n        >>> deque.append('c')\r\n        >>> list(deque)\r\n        ['a', 'b', 'c']\r\n\r\n        :param value: value to add to back of deque\r\n\r\n        \"\"\"\r\n        with self._cache.transact(retry=True):\r\n            self._cache.push(value, retry=True)\r\n            if len(self._cache) > self._maxlen:\r\n                self._popleft()",
+   "retrieval_signal": "logical_unit_store",
+   "semanticCategory": "GENERAL",
+   "score": 1,
+   "confidence": "high",
+   "extractionMethod": "tree_sitter",
+   "providerId": "logical_unit_store",
+   "evidenceType": "logical_unit",
+   "provenance": {
+    "providerId": "logical_unit_store",
+    "source": "LogicalUnitStore",
+    "sourceId": "diskcache/persistent.py::append::method::328",
+    "sourceType": "method",
+    "confidence": "high",
+    "metadata": {
+     "uuid": "0433fa9c-deb8-41df-893c-9af0131f9d2a",
+     "language": "python",
+     "parentSymbol": "Deque",
+     "parseStatus": "complete",
+     "extractionMethod": "tree_sitter",
+     "ownerRole": "implementation"
+    }
+   },
+   "freshness": "unknown",
+   "canonicalSource": {
+    "providerId": "logical_unit_store",
+    "file": "diskcache/persistent.py",
+    "startLine": 328,
+    "endLine": 344,
+    "symbol": "append",
+    "sourceId": "diskcache/persistent.py::append::method::328",
+    "sourceType": "method"
+   },
+   "isOrientationContainer": false
+  },
+  {
+   "id": "diskcache/djangocache.py::DjangoCache::class::17",
+   "file": "diskcache/djangocache.py",
+   "startLine": 17,
+   "endLine": 456,
+   "role": "implementation",
+   "unitId": "diskcache/djangocache.py::DjangoCache::class::17",
+   "symbol": "DjangoCache",
+   "type": "class",
+   "content": "class DjangoCache(BaseCache):\r\n    \"\"\"Django-compatible disk and file backed cache.\"\"\"\r\n\r\n    def __init__(self, directory, params):\r\n        \"\"\"Initialize DjangoCache instance.\r\n\r\n        :param str directory: cache directory\r\n        :param dict params: cache parameters\r\n\r\n        \"\"\"\r\n        super().__init__(params)\r\n        shards = params.get('SHARDS', 8)\r\n        timeout = params.get('DATABASE_TIMEOUT', 0.010)\r\n        options = params.get('OPTIONS', {})\r\n        self._cache = FanoutCache(directory, shards, timeout, **options)\r\n\r\n    @property\r\n    def directory(self):\r\n        \"\"\"Cache directory.\"\"\"\r\n        return self._cache.directory\r\n\r\n    def cache(self, name):\r\n        \"\"\"Return Cache with given `name` in subdirectory.\r\n\r\n        :param str name: subdirectory name for Cache\r\n        :return: Cache with given name\r\n\r\n        \"\"\"\r\n        return self._cache.cache(name)\r\n\r\n    def deque(self, name, maxlen=None):\r\n        \"\"\"Return Deque with given `name` in subdirectory.\r\n\r\n        :param str name: subdirectory name for Deque\r\n        :param maxlen: max length (default None, no max)\r\n        :return: Deque with given name\r\n\r\n        \"\"\"\r\n        return self._cache.deque(name, maxlen=maxlen)\r\n\r\n    def index(self, name):\r\n        \"\"\"Return Index with given `name` in subdirectory.\r\n\r\n        :param str name: subdirectory name for Index\r\n        :return: Index with given name\r\n\r\n        \"\"\"\r\n        return self._cache.index(name)\r\n\r\n    def add(\r\n        self,\r\n        key,\r\n        value,\r\n        timeout=DEFAULT_TIMEOUT,\r\n        version=None,\r\n        read=False,\r\n        tag=None,\r\n        retry=True,\r\n    ):\r\n        \"\"\"Set a value in the cache if the key does not already exist. If\r\n        timeout is given, that timeout will be used for the key; otherwise the\r\n        default cache timeout will be used.\r\n\r\n        Return True if the value was stored, False otherwise.\r\n\r\n        :param key: key for item\r\n        :param value: value for item\r\n        :param float timeout: seconds until the item expires\r\n            (default 300 seconds)\r\n        :param int version: key version number (default None, cache parameter)\r\n        :param bool read: read value as bytes from file (default False)\r\n        :param str tag: text to associate with key (default None)\r\n        :param bool retry: retry if database timeout occurs (default True)\r\n        :return: True if item was added\r\n\r\n        \"\"\"\r\n        # pylint: disable=arguments-differ\r\n        key = self.make_key(key, version=version)\r\n        timeout = self.get_backend_timeout(timeout=timeout)\r\n        return self._cache.add(key, value, timeout, read, tag, retry)\r\n\r\n    def get(\r\n        self,\r\n        key,\r\n        default=None,\r\n        version=None,\r\n        read=False,\r\n        expire_time=False,\r\n        tag=False,\r\n        retry=False,\r\n    ):\r\n        \"\"\"Fetch a given key from the cache. If the key does not exist, return\r\n        default, which itself defaults to None.\r\n\r\n        :param key: key for item\r\n        :param default: return value if key is missing (default None)\r\n        :param int version: key version number (default None, cache parameter)\r\n        :param bool read: if True, return file handle to value\r\n            (default False)\r\n        :param float expire_time: if True, return expire_time in tuple\r\n            (default False)\r\n        :param tag: if True, return tag in tuple (default False)\r\n        :param bool retry: retry if database timeout occurs (default False)\r\n        :return: value for item if key is found else default\r\n\r\n        \"\"\"\r\n        # pylint: disable=arguments-differ\r\n        key = self.make_key(key, version=version)\r\n        return self._cache.get(key, default, read, expire_time, tag, retry)\r\n\r\n    def read(self, key, version=None):\r\n        \"\"\"Return file handle corresponding to `key` from Cache.\r\n\r\n        :param key: Python key to retrieve\r\n        :param int version: key version number (default None, cache parameter)\r\n        :return: file open for reading in binary mode\r\n        :raises KeyError: if key is not found\r\n\r\n        \"\"\"\r\n        key = self.make_key(key, version=version)\r\n        return self._cache.read(key)\r\n\r\n    def set(\r\n        self,\r\n        key,\r\n        value,\r\n        timeout=DEFAULT_TIMEOUT,\r\n        version=None,\r\n        read=False,\r\n        tag=None,\r\n        retry=True,\r\n    ):\r\n        \"\"\"Set a value in the cache. If timeout is given, that timeout will be\r\n        used for the key; otherwise the default cache timeout will be used.\r\n\r\n        :param key: key for item\r\n        :param value: value for item\r\n        :param float timeout: seconds until the item expires\r\n            (default 300 seconds)\r\n        :param int version: key version number (default None, cache parameter)\r\n        :param bool read: read value as bytes from file (default False)\r\n        :param str tag: text to associate with key (default None)\r\n        :param bool retry: retry if database timeout occurs (default True)\r\n        :return: True if item was set\r\n\r\n        \"\"\"\r\n        # pylint: disable=arguments-differ\r\n        key = self.make_key(key, version=version)\r\n        timeout = self.get_backend_timeout(timeout=timeout)\r\n        return self._cache.set(key, value, timeout, read, tag, retry)\r\n\r\n    def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None, retry=True):\r\n        \"\"\"Touch a key in the cache. If timeout is given, that timeout will be\r\n        used for the key; otherwise the default cache timeout will be used.\r\n\r\n        :param key: key for item\r\n        :param float timeout: seconds until the item expires\r\n            (default 300 seconds)\r\n        :param int version: key version number (default None, cache parameter)\r\n        :param bool retry: retry if database timeout occurs (default True)\r\n        :return: True if key was touched\r\n\r\n        \"\"\"\r\n        # pylint: disable=arguments-differ\r\n        key = self.make_key(key, version=version)\r\n        timeout = self.get_backend_timeout(timeout=timeout)\r\n        return self._cache.touch(key, timeout, retry)\r\n\r\n    def pop(\r\n        self,\r\n        key,\r\n        default=None,\r\n        version=None,\r\n        expire_time=False,\r\n        tag=False,\r\n        retry=True,\r\n    ):\r\n        \"\"\"Remove corresponding item for `key` from cache and return value.\r\n\r\n        If `key` is missing, return `default`.\r\n\r\n        Operation is atomic. Concurrent operations will be serialized.\r\n\r\n        :param key: key for item\r\n        :param default: return value if key is missing (default None)\r\n        :param int version: key version number (default None, cache parameter)\r\n        :param float expire_time: if True, return expire_time in tuple\r\n            (default False)\r\n        :param tag: if True, return tag in tuple (default False)\r\n        :param bool retry: retry if database timeout occurs (default True)\r\n        :return: value for item if key is found else default\r\n\r\n        \"\"\"\r\n        key = self.make_key(key, version=version)\r\n        return self._cache.pop(key, default, expire_time, tag, retry)\r\n\r\n    def delete(self, key, version=None, retry=True):\r\n        \"\"\"Delete a key from the cache, failing silently.\r\n\r\n        :param key: key for item\r\n        :param int version: key version number (default None, cache parameter)\r\n        :param bool retry: retry if database timeout occurs (default True)\r\n        :return: True if item was deleted\r\n\r\n        \"\"\"\r\n        # pylint: disable=arguments-differ\r\n        key = self.make_key(key, version=version)\r\n        return self._cache.delete(key, retry)\r\n\r\n    def incr(self, key, delta=1, version=None, default=None, retry=True):\r\n        \"\"\"Increment value by delta for item with key.\r\n\r\n        If key is missing and default is None then raise KeyError. Else if key\r\n        is missing and default is not None then use default for value.\r\n\r\n        Operation is atomic. All concurrent increment operations will be\r\n        counted individually.\r\n\r\n        Assumes value may be stored in a SQLite column. Most builds that target\r\n        machines with 64-bit pointer widths will support 64-bit signed\r\n        integers.\r\n\r\n        :param key: key for item\r\n        :param int delta: amount to increment (default 1)\r\n        :param int version: key version number (default None, cache parameter)\r\n        :param int default: value if key is missing (default None)\r\n        :param bool retry: retry if database timeout occurs (default True)\r\n        :return: new value for item on success else None\r\n        :raises ValueError: if key is not found and default is None\r\n\r\n        \"\"\"\r\n        # pylint: disable=arguments-differ\r\n        key = self.make_key(key, version=version)\r\n        try:\r\n            return self._cache.incr(key, delta, default, retry)\r\n        except KeyError:\r\n            raise ValueError(\"Key '%s' not found\" % key) from None\r\n\r\n    def decr(self, key, delta=1, version=None, default=None, retry=True):\r\n        \"\"\"Decrement value by delta for item with key.\r\n\r\n        If key is missing and default is None then raise KeyError. Else if key\r\n        is missing and default is not None then use default for value.\r\n\r\n        Operation is atomic. All concurrent decrement operations will be\r\n        counted individually.\r\n\r\n        Unlike Memcached, negative values are supported. Value may be\r\n        decremented below zero.\r\n\r\n        Assumes value may be stored in a SQLite column. Most builds that target\r\n        machines with 64-bit pointer widths will support 64-bit signed\r\n        integers.\r\n\r\n        :param key: key for item\r\n        :param int delta: amount to decrement (default 1)\r\n        :param int version: key version number (default None, cache parameter)\r\n        :param int default: value if key is missing (default None)\r\n        :param bool retry: retry if database timeout occurs (default True)\r\n        :return: new value for item on success else None\r\n        :raises ValueError: if key is not found and default is None\r\n\r\n        \"\"\"\r\n        # pylint: disable=arguments-differ\r\n        return self.incr(key, -delta, version, default, retry)\r\n\r\n    def has_key(self, key, version=None):\r\n        \"\"\"Returns True if the key is in the cache and has not expired.\r\n\r\n        :param key: key for item\r\n        :param int version: key version number (default None, cache parameter)\r\n        :return: True if key is found\r\n\r\n        \"\"\"\r\n        key = self.make_key(key, version=version)\r\n        return key in self._cache\r\n\r\n    def expire(self):\r\n        \"\"\"Remove expired items from cache.\r\n\r\n        :return: count of items removed\r\n\r\n        \"\"\"\r\n        return self._cache.expire()\r\n\r\n    def stats(self, enable=True, reset=False):\r\n        \"\"\"Return cache statistics hits and misses.\r\n\r\n        :param bool enable: enable collecting statistics (default True)\r\n        :param bool reset: reset hits and misses to 0 (default False)\r\n        :return: (hits, misses)\r\n\r\n        \"\"\"\r\n        return self._cache.stats(enable=enable, reset=reset)\r\n\r\n    def create_tag_index(self):\r\n        \"\"\"Create tag index on cache database.\r\n\r\n        Better to initialize cache with `tag_index=True` than use this.\r\n\r\n        :raises Timeout: if database timeout occurs\r\n\r\n        \"\"\"\r\n        self._cache.create_tag_index()\r\n\r\n    def drop_tag_index(self):\r\n        \"\"\"Drop tag index on cache database.\r\n\r\n        :raises Timeout: if database timeout occurs\r\n\r\n        \"\"\"\r\n        self._cache.drop_tag_index()\r\n\r\n    def evict(self, tag):\r\n        \"\"\"Remove items with matching `tag` from cache.\r\n\r\n        :param str tag: tag identifying items\r\n        :return: count of items removed\r\n\r\n        \"\"\"\r\n        return self._cache.evict(tag)\r\n\r\n    def cull(self):\r\n        \"\"\"Cull items from cache until volume is less than size limit.\r\n\r\n        :return: count of items removed\r\n\r\n        \"\"\"\r\n        return self._cache.cull()\r\n\r\n    def clear(self):\r\n        \"\"\"Remove *all* values from the cache at once.\"\"\"\r\n        return self._cache.clear()\r\n\r\n    def close(self, **kwargs):\r\n        \"\"\"Close the cache connection.\"\"\"\r\n        # pylint: disable=unused-argument\r\n        self._cache.close()\r\n\r\n    def get_backend_timeout(self, timeout=DEFAULT_TIMEOUT):\r\n        \"\"\"Return seconds to expiration.\r\n\r\n        :param float timeout: seconds until the item expires\r\n            (default 300 seconds)\r\n\r\n        \"\"\"\r\n        if timeout == DEFAULT_TIMEOUT:\r\n            timeout = self.default_timeout\r\n        elif timeout == 0:\r\n            # ticket 21147 - avoid time.time() related precision issues\r\n            timeout = -1\r\n        return None if timeout is None else timeout\r\n\r\n    def memoize(\r\n        self,\r\n        name=None,\r\n        timeout=DEFAULT_TIMEOUT,\r\n        version=None,\r\n        typed=False,\r\n        tag=None,\r\n        ignore=(),\r\n    ):\r\n        \"\"\"Memoizing cache decorator.\r\n\r\n        Decorator to wrap callable with memoizing function using cache.\r\n        Repeated calls with the same arguments will lookup result in cache and\r\n        avoid function evaluation.\r\n\r\n        If name is set to None (default), the callable name will be determined\r\n        automatically.\r\n\r\n        When timeout is set to zero, function results will not be set in the\r\n        cache. Cache lookups still occur, however. Read\r\n        :doc:`case-study-landing-page-caching` for example usage.\r\n\r\n        If typed is set to True, function arguments of different types will be\r\n        cached separately. For example, f(3) and f(3.0) will be treated as\r\n        distinct calls with distinct results.\r\n\r\n        The original underlying function is accessible through the __wrapped__\r\n        attribute. This is useful for introspection, for bypassing the cache,\r\n        or for rewrapping the function with a different cache.\r\n\r\n        An additional `__cache_key__` attribute can be used to generate the\r\n        cache key used for the given arguments.\r\n\r\n        Remember to call memoize when decorating a callable. If you forget,\r\n        then a TypeError will occur.\r\n\r\n        :param str name: name given for callable (default None, automatic)\r\n        :param float timeout: seconds until the item expires\r\n            (default 300 seconds)\r\n        :param int version: key version number (default None, cache parameter)\r\n        :param bool typed: cache different types separately (default False)\r\n        :param str tag: text to associate with arguments (default None)\r\n        :param set ignore: positional or keyword args to ignore (default ())\r\n        :return: callable decorator\r\n\r\n        \"\"\"\r\n        # Caution: Nearly identical code exists in Cache.memoize\r\n        if callable(name):\r\n            raise TypeError('name cannot be callable')\r\n\r\n        def decorator(func):\r\n            \"\"\"Decorator created by memoize() for callable `func`.\"\"\"\r\n            base = (full_name(func),) if name is None else (name,)\r\n\r\n            @wraps(func)\r\n            def wrapper(*args, **kwargs):\r\n                \"\"\"Wrapper for callable to cache arguments and return values.\"\"\"\r\n                key = wrapper.__cache_key__(*args, **kwargs)\r\n                result = self.get(key, ENOVAL, version, retry=True)\r\n\r\n                if result is ENOVAL:\r\n                    result = func(*args, **kwargs)\r\n                    valid_timeout = (\r\n                        timeout is None\r\n                        or timeout == DEFAULT_TIMEOUT\r\n                        or timeout > 0\r\n                    )\r\n                    if valid_timeout:\r\n                        self.set(\r\n                            key,\r\n                            result,\r\n                            timeout,\r\n                            version,\r\n                            tag=tag,\r\n                            retry=True,\r\n                        )\r\n\r\n                return result\r\n\r\n            def __cache_key__(*args, **kwargs):\r\n                \"\"\"Make key for cache given function arguments.\"\"\"\r\n                return args_to_key(base, args, kwargs, typed, ignore)\r\n\r\n            wrapper.__cache_key__ = __cache_key__\r\n            return wrapper\r\n\r\n        return decorator",
+   "retrieval_signal": "logical_unit_store",
+   "semanticCategory": "GENERAL",
+   "score": 0.5180437308209859,
+   "confidence": "high",
+   "extractionMethod": "tree_sitter",
+   "providerId": "logical_unit_store",
+   "evidenceType": "logical_unit",
+   "provenance": {
+    "providerId": "logical_unit_store",
+    "source": "LogicalUnitStore",
+    "sourceId": "diskcache/djangocache.py::DjangoCache::class::17",
+    "sourceType": "class",
+    "confidence": "high",
+    "metadata": {
+     "uuid": "a0d60941-f613-4331-815c-c81257ac19ec",
+     "language": "python",
+     "parseStatus": "complete",
+     "extractionMethod": "tree_sitter",
+     "ownerRole": "implementation"
+    }
+   },
+   "freshness": "unknown",
+   "canonicalSource": {
+    "providerId": "logical_unit_store",
+    "file": "diskcache/djangocache.py",
+    "startLine": 17,
+    "endLine": 456,
+    "symbol": "DjangoCache",
+    "sourceId": "diskcache/djangocache.py::DjangoCache::class::17",
+    "sourceType": "class"
+   },
+   "isOrientationContainer": false
+  },
+  {
+   "id": "hybrid_annotation_diskcache/core.py",
+   "file": "diskcache/core.py",
+   "startLine": 1,
+   "endLine": 1,
+   "role": "implementation",
+   "type": "annotation",
+   "content": "Provides core disk and file backed cache API for diskcache project",
+   "retrieval_signal": "hybrid_annotation",
+   "semanticCategory": "ARCHITECTURE",
+   "score": 0.2565,
+   "confidence": "high",
+   "extractionMethod": "hybrid_retrieval",
+   "providerId": "hybrid_retrieval",
+   "evidenceType": "annotation",
+   "provenance": {
+    "providerId": "hybrid_retrieval",
+    "source": "HybridRetrievalFusion",
+    "sourceId": "diskcache/core.py",
+    "sourceType": "file_annotation",
+    "confidence": "high",
+    "metadata": {
+     "generatedAt": "2026-10-31T07:51:55.371Z",
+     "hash": "db14bf451b268dff269a6daa1671b69111f54dfb4570b0735ec64e1da5fa23a4",
+     "role": "service",
+     "keySymbols": [
+      "Disk",
+      "full_name",
+      "Constant",
+      "DBNAME",
+      "ENOVAL",
+      "UNKNOWN",
+      "MODE_NONE",
+      "MODE_RAW"
+     ],
+     "dependsOn": [
+      "codecs",
+      "contextlib",
+      "errno",
+      "functools",
+      "io",
+      "json",
+      "os",
+      "os.path",
+      "pickle",
+      "pickletools",
+      "sqlite3",
+      "struct"
+     ],
+     "signals": [
+      "performance_critical",
+      "configuration"
+     ]
+    }
+   },
+   "freshness": "unknown",
+   "canonicalSource": {
+    "providerId": "hybrid_retrieval",
+    "file": "diskcache/core.py",
+    "startLine": 1,
+    "endLine": 1,
+    "sourceId": "diskcache/core.py",
+    "sourceType": "file_annotation"
+   },
+   "isOrientationContainer": false
+  },
+  {
+   "id": "hybrid_annotation_tests/stress_test_deque_mp.py",
+   "file": "tests/stress_test_deque_mp.py",
+   "startLine": 1,
+   "endLine": 1,
+   "role": "test",
+   "type": "annotation",
+   "content": "Stress tests diskcache.Deque with multiple processes.",
+   "retrieval_signal": "hybrid_annotation",
+   "semanticCategory": "ARCHITECTURE",
+   "score": 0.2565,
+   "confidence": "high",
+   "extractionMethod": "hybrid_retrieval",
+   "providerId": "hybrid_retrieval",
+   "evidenceType": "annotation",
+   "provenance": {
+    "providerId": "hybrid_retrieval",
+    "source": "HybridRetrievalFusion",
+    "sourceId": "tests/stress_test_deque_mp.py",
+    "sourceType": "file_annotation",
+    "confidence": "high",
+    "metadata": {
+     "generatedAt": "2026-10-31T07:54:42.744Z",
+     "hash": "dd316dbfd3a86b0ddc2007de6c4169ecdd7401ba0684dad4607123db3771ec57",
+     "role": "test",
+     "keySymbols": [
+      "stress",
+      "test"
+     ],
+     "dependsOn": [
+      "diskcache",
+      "multiprocessing",
+      "random"
+     ],
+     "signals": [
+      "performance_critical"
+     ]
+    }
+   },
+   "freshness": "unknown",
+   "canonicalSource": {
+    "providerId": "hybrid_retrieval",
+    "file": "tests/stress_test_deque_mp.py",
+    "startLine": 1,
+    "endLine": 1,
+    "sourceId": "tests/stress_test_deque_mp.py",
+    "sourceType": "file_annotation"
+   },
+   "isOrientationContainer": false
+  }
+ ],
+ "facts": [
+  {
+   "id": "adb8b85d967a1beb548d8359f26228f4",
+   "file": "diskcache/persistent.py",
+   "startLine": 226,
+   "endLine": 226,
+   "role": "implementation",
+   "factId": "adb8b85d967a1beb548d8359f26228f4",
+   "unitId": "diskcache/persistent.py::Deque::class::49",
+   "symbol": "Deque",
+   "type": "call_site",
+   "content": "self._cache.__setitem__(key, value)",
+   "retrieval_signal": "fact_store_direct",
+   "semanticCategory": "BEHAVIOR",
+   "score": 1,
+   "confidence": "high",
+   "extractionMethod": "tree_sitter",
+   "providerId": "fact_store",
+   "evidenceType": "call_site",
+   "provenance": {
+    "providerId": "fact_store",
+    "source": "FactStore",
+    "sourceId": "adb8b85d967a1beb548d8359f26228f4",
+    "sourceType": "call_site",
+    "confidence": "high",
+    "metadata": {
+     "unitId": "diskcache/persistent.py::Deque::class::49",
+     "subjectUuid": "4322004e-23fc-478c-ba19-7b98f1c218c0",
+     "valueKind": "string"
+    }
+   },
+   "freshness": "unknown",
+   "canonicalSource": {
+    "providerId": "fact_store",
+    "file": "diskcache/persistent.py",
+    "startLine": 226,
+    "endLine": 226,
+    "symbol": "Deque",
+    "sourceId": "adb8b85d967a1beb548d8359f26228f4",
+    "sourceType": "call_site"
+   },
+   "isOrientationContainer": false
+  },
+  {
+   "id": "172492b538348af19f555174306706ff",
+   "file": "diskcache/persistent.py",
+   "startLine": 226,
+   "endLine": 226,
+   "role": "implementation",
+   "factId": "172492b538348af19f555174306706ff",
+   "unitId": "diskcache/persistent.py::Deque::class::49",
+   "symbol": "Deque",
+   "type": "calls_method",
+   "content": "self._cache.__setitem__(key, value)",
+   "retrieval_signal": "fact_store_direct",
+   "semanticCategory": "BEHAVIOR",
+   "score": 1,
+   "confidence": "high",
+   "extractionMethod": "tree_sitter",
+   "providerId": "fact_store",
+   "evidenceType": "calls_method",
+   "provenance": {
+    "providerId": "fact_store",
+    "source": "FactStore",
+    "sourceId": "172492b538348af19f555174306706ff",
+    "sourceType": "calls_method",
+    "confidence": "high",
+    "metadata": {
+     "unitId": "diskcache/persistent.py::Deque::class::49",
+     "subjectUuid": "4322004e-23fc-478c-ba19-7b98f1c218c0",
+     "valueKind": "string"
+    }
+   },
+   "freshness": "unknown",
+   "canonicalSource": {
+    "providerId": "fact_store",
+    "file": "diskcache/persistent.py",
+    "startLine": 226,
+    "endLine": 226,
+    "symbol": "Deque",
+    "sourceId": "172492b538348af19f555174306706ff",
+    "sourceType": "calls_method"
+   },
+   "isOrientationContainer": false
+  },
+  {
+   "id": "89527444937957637012cb8c1e56c91e",
+   "file": "diskcache/persistent.py",
+   "startLine": 624,
+   "endLine": 644,
+   "role": "implementation",
+   "factId": "89527444937957637012cb8c1e56c91e",
+   "unitId": "diskcache/persistent.py::Deque::class::49",
+   "symbol": "Deque",
+   "type": "guard_clause",
+   "content": "if steps >= 0:\r\n            steps %= len_self\r\n\r\n            for _ in range(steps):\r\n                try:\r\n                    value = self._pop()\r\n                except IndexError:\r\n                    return\r\n                else:\r\n                    self._appendleft(value)\r\n        else:\r\n            steps *= -1\r\n            steps %= len_self\r\n\r\n            for _ in range(steps):\r\n                try:\r\n                    value = self._popleft()\r\n                except IndexError:\r\n                    return\r\n                else:\r\n                    self._append(value)",
+   "retrieval_signal": "fact_match",
+   "semanticCategory": "BEHAVIOR",
+   "score": 1,
+   "confidence": "high",
+   "extractionMethod": "tree_sitter",
+   "isOrientationContainer": false
+  },
+  {
+   "id": "44d478ba815b34e3b5fa348deff89f7d",
+   "file": "diskcache/persistent.py",
+   "startLine": 624,
+   "endLine": 644,
+   "role": "implementation",
+   "factId": "44d478ba815b34e3b5fa348deff89f7d",
+   "unitId": "diskcache/persistent.py::Deque::class::49",
+   "symbol": "Deque",
+   "type": "parsed_condition",
+   "content": "if steps >= 0:\r\n            steps %= len_self\r\n\r\n            for _ in range(steps):\r\n                try:\r\n                    value = self._pop()\r\n                except IndexError:\r\n                    return\r\n                else:\r\n                    self._appendleft(value)\r\n        else:\r\n            steps *= -1\r\n            steps %= len_self\r\n\r\n            for _ in range(steps):\r\n                try:\r\n                    value = self._popleft()\r\n                except IndexError:\r\n                    return\r\n                else:\r\n                    self._append(value)",
+   "retrieval_signal": "fact_match",
+   "semanticCategory": "BEHAVIOR",
+   "score": 1,
+   "confidence": "high",
+   "extractionMethod": "tree_sitter",
+   "isOrientationContainer": false
+  },
+  {
+   "id": "0cde65420459f856eb87831933bdf88e",
+   "file": "diskcache/persistent.py",
+   "startLine": 644,
+   "endLine": 644,
+   "role": "implementation",
+   "factId": "0cde65420459f856eb87831933bdf88e",
+   "unitId": "diskcache/persistent.py::Deque::class::49",
+   "symbol": "Deque",
+   "type": "call_site",
+   "content": "self._append(value)",
+   "retrieval_signal": "fact_match",
+   "semanticCategory": "BEHAVIOR",
+   "score": 1,
+   "confidence": "high",
+   "extractionMethod": "tree_sitter",
+   "isOrientationContainer": false
+  }
+ ],
+ "coverage": [],
+ "gaps": [],
+ "diagnostics": [],
+ "coverageScore": 0,
+ "matchedEvidenceTypes": []
+}
