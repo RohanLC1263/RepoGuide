@@ -1,0 +1,1276 @@
+{
+ "diskcache programGraph": {
+  "baseline": {
+   "all": {
+    "TRUE": 9,
+    "FALSE": 28,
+    "UNDECIDABLE": 3,
+    "precision": 0.243,
+    "wilson95": [
+     0.134,
+     0.401
+    ]
+   },
+   "S1": {
+    "TRUE": 5,
+    "FALSE": 26,
+    "UNDECIDABLE": 3,
+    "precision": 0.161,
+    "wilson95": [
+     0.071,
+     0.326
+    ]
+   },
+   "S2": {
+    "TRUE": 4,
+    "FALSE": 18,
+    "UNDECIDABLE": 3,
+    "precision": 0.182,
+    "wilson95": [
+     0.073,
+     0.385
+    ]
+   }
+  },
+  "after": {
+   "all": {
+    "TRUE": 40,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.912,
+     1
+    ]
+   },
+   "S1": {
+    "TRUE": 25,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.867,
+     1
+    ]
+   },
+   "S2": {
+    "TRUE": 8,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.676,
+     1
+    ]
+   },
+   "population": 286
+  },
+  "paired": {
+   "outcomes": {
+    "kept": 8,
+    "retargeted": 12,
+    "nowUnresolved": 19,
+    "dropped": 1
+   },
+   "score": {
+    "TRUE": 20,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.839,
+     1
+    ]
+   },
+   "lostTrue": 1,
+   "removedFalse": 16,
+   "removedUndecidable": 3,
+   "changes": [
+    {
+     "from": "diskcache/core.py|274|reader.read|diskcache/core.py::read@1237",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/persistent.py|961|self._cache.push|diskcache/persistent.py::push@932",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tests/stress_test_deque.py|142|co.deque|diskcache/persistent.py::Deque@49",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "diskcache/djangocache.py|125|self._cache.get|diskcache/core.py::get@358",
+     "verdict": "FALSE",
+     "now": [
+      "diskcache/djangocache.py|125|self._cache.get|diskcache/fanout.py::get@257"
+     ]
+    },
+    {
+     "from": "tests/benchmark_djangocache.py|50|obj.get|diskcache/core.py::get@358",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/fanout.py|311|self.get|diskcache/core.py::get@165",
+     "verdict": "FALSE",
+     "now": [
+      "diskcache/fanout.py|311|self.get|diskcache/fanout.py::get@257"
+     ]
+    },
+    {
+     "from": "diskcache/fanout.py|371|shard.delete|diskcache/fanout.py::delete@355",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/core.py|1044|self._disk.put|diskcache/core.py::put@353",
+     "verdict": "UNDECIDABLE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/persistent.py|1065|Index|diskcache/djangocache.py::index@57",
+     "verdict": "FALSE",
+     "now": [
+      "diskcache/persistent.py|1065|Index|diskcache/persistent.py::Index@675"
+     ]
+    },
+    {
+     "from": "diskcache/persistent.py|853|Index|diskcache/djangocache.py::index@57",
+     "verdict": "FALSE",
+     "now": [
+      "diskcache/persistent.py|853|Index|diskcache/persistent.py::Index@675"
+     ]
+    },
+    {
+     "from": "diskcache/fanout.py|677|Cache|diskcache/fanout.py::cache@577",
+     "verdict": "FALSE",
+     "now": [
+      "diskcache/fanout.py|677|Cache|diskcache/core.py::Cache@417"
+     ]
+    },
+    {
+     "from": "tests/issue_85.py|112|values.append|diskcache/persistent.py::append@328",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/persistent.py|361|self._cache.transact|diskcache/fanout.py::transact@69",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tests/stress_test_fanout.py|110|make_keys|tests/stress_test_core.py::make_keys@26",
+     "verdict": "FALSE",
+     "now": [
+      "tests/stress_test_fanout.py|110|make_keys|tests/stress_test_fanout.py::make_keys@25"
+     ]
+    },
+    {
+     "from": "diskcache/djangocache.py|345|self._cache.cull|diskcache/core.py::cull@2101",
+     "verdict": "FALSE",
+     "now": [
+      "diskcache/djangocache.py|345|self._cache.cull|diskcache/fanout.py::cull@456"
+     ]
+    },
+    {
+     "from": "diskcache/recipes.py|293|cache.transact|diskcache/core.py::transact@677",
+     "verdict": "UNDECIDABLE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/fanout.py|641|Cache|diskcache/fanout.py::cache@577",
+     "verdict": "FALSE",
+     "now": [
+      "diskcache/fanout.py|641|Cache|diskcache/core.py::Cache@417"
+     ]
+    },
+    {
+     "from": "tests/stress_test_deque.py|144|stress|tests/stress_test_index.py::stress@75",
+     "verdict": "FALSE",
+     "now": [
+      "tests/stress_test_deque.py|144|stress|tests/stress_test_deque.py::stress@129"
+     ]
+    },
+    {
+     "from": "diskcache/recipes.py|50|self._cache.set|diskcache/core.py::set@749",
+     "verdict": "UNDECIDABLE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/persistent.py|452|self._cache.peek|diskcache/persistent.py::peek@431",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/fanout.py|533|self.__init__|diskcache/core.py::__init__@106",
+     "verdict": "FALSE",
+     "now": [
+      "diskcache/fanout.py|533|self.__init__|diskcache/fanout.py::__init__@19"
+     ]
+    },
+    {
+     "from": "diskcache/persistent.py|96|Cache|diskcache/djangocache.py::cache@38",
+     "verdict": "FALSE",
+     "now": [
+      "diskcache/persistent.py|96|Cache|diskcache/core.py::Cache@417"
+     ]
+    },
+    {
+     "from": "diskcache/recipes.py|478|cache.set|diskcache/djangocache.py::set@139",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/djangocache.py|29|params.get|diskcache/core.py::get@358",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tests/stress_test_deque_mp.py|74|deque.pop|diskcache/djangocache.py::pop@185",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tests/benchmark_core.py|116|obj.get|diskcache/core.py::get@165",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tests/stress_test_index.py|17|functions.append|diskcache/persistent.py::append@328",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/core.py|1777|self._disk.get|diskcache/core.py::get@165",
+     "verdict": "TRUE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/persistent.py|540|Deque|diskcache/djangocache.py::deque@47",
+     "verdict": "FALSE",
+     "now": [
+      "diskcache/persistent.py|540|Deque|diskcache/persistent.py::Deque@49"
+     ]
+    },
+    {
+     "from": "diskcache/recipes.py|433|cache.get|diskcache/core.py::get@358",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/fanout.py|219|shard.incr|diskcache/djangocache.py::incr@226",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "diskcache/recipes.py|176|self._cache.set|diskcache/djangocache.py::set@139",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    }
+   ]
+  }
+ },
+ "diskcache callGraphV1": {
+  "baseline": {
+   "all": {
+    "TRUE": 24,
+    "FALSE": 16,
+    "UNDECIDABLE": 0,
+    "precision": 0.6,
+    "wilson95": [
+     0.446,
+     0.737
+    ]
+   },
+   "S1": {
+    "TRUE": 9,
+    "FALSE": 7,
+    "UNDECIDABLE": 0,
+    "precision": 0.563,
+    "wilson95": [
+     0.332,
+     0.769
+    ]
+   },
+   "S2": {
+    "TRUE": 6,
+    "FALSE": 15,
+    "UNDECIDABLE": 0,
+    "precision": 0.286,
+    "wilson95": [
+     0.138,
+     0.5
+    ]
+   }
+  },
+  "after": {
+   "all": {
+    "TRUE": 39,
+    "FALSE": 1,
+    "UNDECIDABLE": 0,
+    "precision": 0.975,
+    "wilson95": [
+     0.871,
+     0.996
+    ]
+   },
+   "S1": {
+    "TRUE": 19,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.832,
+     1
+    ]
+   },
+   "S2": {
+    "TRUE": 4,
+    "FALSE": 1,
+    "UNDECIDABLE": 0,
+    "precision": 0.8,
+    "wilson95": [
+     0.376,
+     0.964
+    ]
+   },
+   "population": 197
+  },
+  "paired": {
+   "outcomes": {
+    "kept": 21,
+    "retargeted": 1,
+    "nowUnresolved": 18,
+    "dropped": 0
+   },
+   "score": {
+    "TRUE": 21,
+    "FALSE": 1,
+    "UNDECIDABLE": 0,
+    "precision": 0.955,
+    "wilson95": [
+     0.782,
+     0.992
+    ]
+   },
+   "lostTrue": 4,
+   "removedFalse": 14,
+   "removedUndecidable": 0,
+   "changes": [
+    {
+     "from": "diskcache/fanout.py|641|Cache|diskcache/fanout.py::FanoutCache.cache@577",
+     "verdict": "FALSE",
+     "now": [
+      "diskcache/fanout.py|641|Cache|diskcache/core.py::Cache@417"
+     ]
+    },
+    {
+     "from": "diskcache/djangocache.py|224|self._cache.delete|diskcache/core.py::Cache.delete@1367",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "diskcache/fanout.py|408|shard.check|diskcache/fanout.py::FanoutCache.check@388",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "diskcache/persistent.py|1209|self._cache.memoize|diskcache/core.py::Cache.memoize@1795",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "diskcache/djangocache.py|137|self._cache.read|diskcache/core.py::Cache.read@1237",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "diskcache/persistent.py|361|self._cache.transact|diskcache/core.py::Cache.transact@678",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "diskcache/persistent.py|866|self._cache.peekitem|diskcache/core.py::Cache.peekitem@1717",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "diskcache/core.py|274|reader.read|diskcache/core.py::Cache.read@1237",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "diskcache/recipes.py|59|self._cache.get|diskcache/core.py::Disk.get@165",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "diskcache/fanout.py|38|settings.pop|diskcache/fanout.py::FanoutCache.pop@327",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "diskcache/core.py|467|DEFAULT_SETTINGS.copy|diskcache/persistent.py::Deque.copy@383",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tests/stress_test_deque.py|81|sequence.append|diskcache/persistent.py::Deque.append@328",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tests/stress_test_deque_mp.py|118|it.count|diskcache/persistent.py::Deque.count@388",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tests/stress_test_index_mp.py|60|index.popitem|diskcache/persistent.py::Index.popitem@898",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tests/benchmark_core.py|137|timings[action + '-miss'].append|diskcache/persistent.py::Deque.append@328",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tests/issue_85.py|112|values.append|diskcache/persistent.py::Deque.append@328",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tests/stress_test_index_mp.py|18|functions.append|diskcache/persistent.py::Deque.append@328",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tests/stress_test_deque.py|114|sequence.reverse|diskcache/persistent.py::Deque.reverse@574",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tests/stress_test_core.py|165|timings[action].append|diskcache/persistent.py::Deque.append@328",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    }
+   ]
+  }
+ },
+ "ws programGraph": {
+  "baseline": {
+   "all": {
+    "TRUE": 19,
+    "FALSE": 21,
+    "UNDECIDABLE": 0,
+    "precision": 0.475,
+    "wilson95": [
+     0.329,
+     0.625
+    ]
+   },
+   "S1": {
+    "TRUE": 3,
+    "FALSE": 13,
+    "UNDECIDABLE": 0,
+    "precision": 0.188,
+    "wilson95": [
+     0.066,
+     0.43
+    ]
+   },
+   "S2": {
+    "TRUE": 4,
+    "FALSE": 7,
+    "UNDECIDABLE": 0,
+    "precision": 0.364,
+    "wilson95": [
+     0.152,
+     0.646
+    ]
+   }
+  },
+  "after": {
+   "all": {
+    "TRUE": 39,
+    "FALSE": 1,
+    "UNDECIDABLE": 0,
+    "precision": 0.975,
+    "wilson95": [
+     0.871,
+     0.996
+    ]
+   },
+   "S1": {
+    "TRUE": 13,
+    "FALSE": 1,
+    "UNDECIDABLE": 0,
+    "precision": 0.929,
+    "wilson95": [
+     0.685,
+     0.987
+    ]
+   },
+   "S2": {
+    "TRUE": 7,
+    "FALSE": 1,
+    "UNDECIDABLE": 0,
+    "precision": 0.875,
+    "wilson95": [
+     0.529,
+     0.978
+    ]
+   },
+   "population": 193
+  },
+  "paired": {
+   "outcomes": {
+    "kept": 18,
+    "retargeted": 4,
+    "nowUnresolved": 6,
+    "dropped": 12
+   },
+   "score": {
+    "TRUE": 21,
+    "FALSE": 1,
+    "UNDECIDABLE": 0,
+    "precision": 0.955,
+    "wilson95": [
+     0.782,
+     0.992
+    ]
+   },
+   "lostTrue": 1,
+   "removedFalse": 17,
+   "removedUndecidable": 0,
+   "changes": [
+    {
+     "from": "lib/websocket-server.js|287|subprotocol.parse|lib/extension.js::parse@27",
+     "verdict": "FALSE",
+     "now": [
+      "lib/websocket-server.js|287|subprotocol.parse|lib/subprotocol.js::parse@12"
+     ]
+    },
+    {
+     "from": "lib/websocket.js|54|constructor|lib/event-target.js::constructor@66",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "lib/websocket.js|1199|websocket.close|lib/websocket.js::close@315",
+     "verdict": "TRUE",
+     "now": "unresolved"
+    },
+    {
+     "from": "lib/websocket-server.js|169|close|lib/websocket.js::close@315",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "lib/websocket.js|441|resume|lib/websocket.js::resume@1290",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "lib/receiver.js|51|constructor|lib/event-target.js::constructor@24",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "lib/event-target.js|66|constructor|lib/event-target.js::constructor@115",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "lib/permessage-deflate.js|383|this._inflate.close|lib/websocket.js::close@315",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "lib/websocket.js|1021|abortHandshake|lib/websocket-server.js::abortHandshake@505",
+     "verdict": "FALSE",
+     "now": [
+      "lib/websocket.js|1021|abortHandshake|lib/websocket.js::abortHandshake@1121"
+     ]
+    },
+    {
+     "from": "lib/websocket.js|119|binaryType|lib/websocket.js::binaryType@115",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "lib/websocket.js|1080|websocket.emitClose|lib/stream.js::emitClose@13",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "test/duplex-pair.js|48|_write|lib/receiver.js::_write@96",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "examples/express-session-parse/index.js|14|express|examples/server-stats/index.js::express@3",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "lib/sender.js|450|Error|lib/event-target.js::error@125",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "lib/websocket.js|369|this._socket.pause|lib/websocket.js::pause@360",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "lib/websocket.js|382|Error|lib/event-target.js::error@125",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "examples/express-session-parse/public/app.js|45|WebSocket|test/autobahn-server.js::WebSocket@3",
+     "verdict": "FALSE",
+     "now": [
+      "examples/express-session-parse/public/app.js|45|WebSocket|lib/websocket.js::WebSocket@46"
+     ]
+    },
+    {
+     "from": "lib/websocket-server.js|66|constructor|lib/event-target.js::constructor@115",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "lib/websocket.js|401|this._sender.ping|lib/websocket.js::ping@380",
+     "verdict": "FALSE",
+     "now": [
+      "lib/websocket.js|401|this._sender.ping|lib/sender.js::ping@242"
+     ]
+    },
+    {
+     "from": "lib/limiter.js|34|this.jobs.push|lib/extension.js::push@15",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "lib/websocket.js|1366|websocket._receiver.write|test/sender.test.js::write@19",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "lib/websocket.js|414|Error|lib/event-target.js::error@125",
+     "verdict": "FALSE",
+     "now": "dropped"
+    }
+   ]
+  }
+ },
+ "ws callGraphV1": {
+  "baseline": {
+   "all": {
+    "TRUE": 16,
+    "FALSE": 24,
+    "UNDECIDABLE": 0,
+    "precision": 0.4,
+    "wilson95": [
+     0.263,
+     0.554
+    ]
+   },
+   "S1": {
+    "TRUE": 2,
+    "FALSE": 12,
+    "UNDECIDABLE": 0,
+    "precision": 0.143,
+    "wilson95": [
+     0.04,
+     0.399
+    ]
+   },
+   "S2": {
+    "TRUE": 7,
+    "FALSE": 22,
+    "UNDECIDABLE": 0,
+    "precision": 0.241,
+    "wilson95": [
+     0.122,
+     0.421
+    ]
+   }
+  },
+  "after": {
+   "all": {
+    "TRUE": 40,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.912,
+     1
+    ]
+   },
+   "S1": {
+    "TRUE": 14,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.785,
+     1
+    ]
+   },
+   "S2": {
+    "TRUE": 7,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.646,
+     1
+    ]
+   },
+   "population": 773
+  },
+  "paired": {
+   "outcomes": {
+    "kept": 12,
+    "retargeted": 0,
+    "nowUnresolved": 28,
+    "dropped": 0
+   },
+   "score": {
+    "TRUE": 12,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.757,
+     1
+    ]
+   },
+   "lostTrue": 4,
+   "removedFalse": 24,
+   "removedUndecidable": 0,
+   "changes": [
+    {
+     "from": "test/websocket.test.js|4655|ws.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|2868|wss.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|2459|ws.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|1962|redirectedServer.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|2914|wss.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|4632|ws.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|1903|ws.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|5055|serverWs.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|3465|ws.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|3115|wss.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|628|wss.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|3180|ws.close|test/websocket.test.js::close@4055",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/receiver.test.js|1184|Buffer.concat|lib/buffer-util.js::concat@15",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket-server.test.js|1358|wss.address|lib/websocket-server.js::WebSocketServer.address@153",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|4793|wss.address|lib/websocket-server.js::WebSocketServer.address@153",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|5110|Buffer.concat|lib/buffer-util.js::concat@15",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|2801|wss.address|lib/websocket-server.js::WebSocketServer.address@153",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/create-websocket-stream.test.js|411|duplex.write|test/sender.test.js::MockSocket.write@19",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|1629|server.address|lib/websocket-server.js::WebSocketServer.address@153",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "lib/websocket.js|369|this._socket.pause|lib/websocket.js::WebSocket.pause@360",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "lib/websocket.js|382|Error|lib/event-target.js::ErrorEvent.error@125",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket-server.test.js|1089|http.get|lib/websocket.js::get@611",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/receiver.test.js|100|Buffer.concat|lib/buffer-util.js::concat@15",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "lib/sender.js|573|this._socket.write|test/sender.test.js::MockSocket.write@19",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "lib/websocket.js|470|Error|lib/event-target.js::ErrorEvent.error@125",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|2239|server.address|lib/websocket-server.js::WebSocketServer.address@153",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/websocket.test.js|3899|ws.addEventListener|lib/event-target.js::addEventListener@189",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "test/receiver.test.js|921|receiver.write|test/sender.test.js::MockSocket.write@19",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    }
+   ]
+  }
+ },
+ "tinydb programGraph": {
+  "baseline": {
+   "all": {
+    "TRUE": 18,
+    "FALSE": 16,
+    "UNDECIDABLE": 6,
+    "precision": 0.529,
+    "wilson95": [
+     0.367,
+     0.685
+    ]
+   },
+   "S1": {
+    "TRUE": 4,
+    "FALSE": 11,
+    "UNDECIDABLE": 6,
+    "precision": 0.267,
+    "wilson95": [
+     0.109,
+     0.52
+    ]
+   },
+   "S2": {
+    "TRUE": 2,
+    "FALSE": 11,
+    "UNDECIDABLE": 6,
+    "precision": 0.154,
+    "wilson95": [
+     0.043,
+     0.422
+    ]
+   }
+  },
+  "after": {
+   "all": {
+    "TRUE": 38,
+    "FALSE": 2,
+    "UNDECIDABLE": 0,
+    "precision": 0.95,
+    "wilson95": [
+     0.835,
+     0.986
+    ]
+   },
+   "S1": {
+    "TRUE": 12,
+    "FALSE": 2,
+    "UNDECIDABLE": 0,
+    "precision": 0.857,
+    "wilson95": [
+     0.601,
+     0.96
+    ]
+   },
+   "S2": {
+    "TRUE": 5,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.566,
+     1
+    ]
+   },
+   "population": 89
+  },
+  "paired": {
+   "outcomes": {
+    "kept": 17,
+    "retargeted": 5,
+    "nowUnresolved": 14,
+    "dropped": 4
+   },
+   "score": {
+    "TRUE": 22,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.851,
+     1
+    ]
+   },
+   "lostTrue": 1,
+   "removedFalse": 11,
+   "removedUndecidable": 6,
+   "changes": [
+    {
+     "from": "tinydb/middlewares.py|140|self.storage.close|tinydb/middlewares.py::close@132",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/database.py|249|self.close|tinydb/storages.py::close@71",
+     "verdict": "FALSE",
+     "now": [
+      "tinydb/database.py|249|self.close|tinydb/database.py::close@214"
+     ]
+    },
+    {
+     "from": "tinydb/middlewares.py|140|self.storage.close|tinydb/storages.py::close@71",
+     "verdict": "UNDECIDABLE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/table.py|552|table[doc_id].update|tinydb/table.py::update@427",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/table.py|818|self._storage.read|tinydb/middlewares.py::read@97",
+     "verdict": "UNDECIDABLE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/database.py|105|self.__len__|tinydb/utils.py::__len__@72",
+     "verdict": "FALSE",
+     "now": [
+      "tinydb/database.py|105|self.__len__|tinydb/database.py::__len__@260"
+     ]
+    },
+    {
+     "from": "tinydb/table.py|851|self._storage.write|tinydb/middlewares.py::write@108",
+     "verdict": "UNDECIDABLE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/storages.py|174|super().__init__|tinydb/middlewares.py::__init__@88",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/database.py|274|self.table|tinydb/table.py::Table@35",
+     "verdict": "FALSE",
+     "now": [
+      "tinydb/database.py|274|self.table|tinydb/database.py::table@111"
+     ]
+    },
+    {
+     "from": "tinydb/queries.py|182|super().__init__|tinydb/middlewares.py::__init__@21",
+     "verdict": "FALSE",
+     "now": [
+      "tinydb/queries.py|182|super().__init__|tinydb/queries.py::__init__@76"
+     ]
+    },
+    {
+     "from": "tinydb/queries.py|191|super().__hash__|tinydb/queries.py::__hash__@56",
+     "verdict": "FALSE",
+     "now": [
+      "tinydb/queries.py|191|super().__hash__|tinydb/queries.py::__hash__@99"
+     ]
+    },
+    {
+     "from": "tinydb/middlewares.py|129|self.storage.write|tinydb/storages.py::write@142",
+     "verdict": "UNDECIDABLE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/storages.py|116|any|tinydb/queries.py::any@408",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "tinydb/storages.py|27|os.path.exists|tinydb/queries.py::exists@332",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "tinydb/table.py|704|table.clear|tinydb/utils.py::clear@69",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/queries.py|432|any|tinydb/queries.py::any@408",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "tinydb/database.py|202|self.storage.write|tinydb/storages.py::write@59",
+     "verdict": "TRUE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/table.py|31|super().__init__|tinydb/middlewares.py::__init__@21",
+     "verdict": "FALSE",
+     "now": "dropped"
+    },
+    {
+     "from": "tinydb/table.py|789|self._storage.read|tinydb/storages.py::read@125",
+     "verdict": "UNDECIDABLE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/middlewares.py|103|self.storage.read|tinydb/storages.py::read@125",
+     "verdict": "UNDECIDABLE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/database.py|230|self.storage.close|tinydb/database.py::close@214",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/table.py|689|table.pop|tinydb/utils.py::pop@146",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    },
+    {
+     "from": "tinydb/utils.py|85|self.cache.get|tinydb/table.py::get@302",
+     "verdict": "FALSE",
+     "now": "unresolved"
+    }
+   ]
+  }
+ },
+ "tinydb callGraphV1": {
+  "baseline": {
+   "all": {
+    "TRUE": 30,
+    "FALSE": 8,
+    "UNDECIDABLE": 2,
+    "precision": 0.789,
+    "wilson95": [
+     0.637,
+     0.889
+    ]
+   },
+   "S1": {
+    "TRUE": 9,
+    "FALSE": 3,
+    "UNDECIDABLE": 2,
+    "precision": 0.75,
+    "wilson95": [
+     0.468,
+     0.911
+    ]
+   },
+   "S2": {
+    "TRUE": 3,
+    "FALSE": 3,
+    "UNDECIDABLE": 2,
+    "precision": 0.5,
+    "wilson95": [
+     0.188,
+     0.812
+    ]
+   }
+  },
+  "after": {
+   "all": {
+    "TRUE": 39,
+    "FALSE": 1,
+    "UNDECIDABLE": 0,
+    "precision": 0.975,
+    "wilson95": [
+     0.871,
+     0.996
+    ]
+   },
+   "S1": {
+    "TRUE": 14,
+    "FALSE": 1,
+    "UNDECIDABLE": 0,
+    "precision": 0.933,
+    "wilson95": [
+     0.702,
+     0.988
+    ]
+   },
+   "S2": {
+    "TRUE": 5,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.566,
+     1
+    ]
+   },
+   "population": 88
+  },
+  "paired": {
+   "outcomes": {
+    "kept": 26,
+    "retargeted": 0,
+    "nowUnresolved": 14,
+    "dropped": 0
+   },
+   "score": {
+    "TRUE": 26,
+    "FALSE": 0,
+    "UNDECIDABLE": 0,
+    "precision": 1,
+    "wilson95": [
+     0.871,
+     1
+    ]
+   },
+   "lostTrue": 4,
+   "removedFalse": 8,
+   "removedUndecidable": 2,
+   "changes": [
+    {
+     "from": "tinydb/storages.py|123|self._handle.close|tinydb/database.py::TinyDB.close@214",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/middlewares.py|129|self.storage.write|tinydb/storages.py::Storage.write@60",
+     "verdict": "UNDECIDABLE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/queries.py|469|all|tinydb/queries.py::Query.all@443",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/database.py|202|self.storage.write|tinydb/storages.py::Storage.write@60",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/database.py|161|self.storage.read|tinydb/storages.py::Storage.read@48",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/table.py|552|table[doc_id].update|tinydb/table.py::Table.update@427",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/database.py|188|self.storage.read|tinydb/storages.py::Storage.read@48",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/middlewares.py|103|self.storage.read|tinydb/storages.py::Storage.read@48",
+     "verdict": "UNDECIDABLE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/table.py|505|perform_update|tinydb/table.py::Table.perform_update@544",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/queries.py|498|test|tinydb/queries.py::Query.test@490",
+     "verdict": "TRUE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/queries.py|432|any|tinydb/queries.py::Query.any@408",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/storages.py|156|self._handle.flush|tinydb/middlewares.py::CachingMiddleware.flush@120",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/table.py|524|perform_update|tinydb/table.py::Table.perform_update@544",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    },
+    {
+     "from": "tinydb/queries.py|472|test|tinydb/queries.py::Query.test@490",
+     "verdict": "FALSE",
+     "now": "unresolved (v1 keeps every non-edge in unresolvedCalls)"
+    }
+   ]
+  }
+ }
+}

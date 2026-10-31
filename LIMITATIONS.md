@@ -537,6 +537,26 @@ See `ROADMAP.md`, 2026-08-04.
   language's answers. A staged rollout state, not a failure; listed so nobody mistakes the
   capability as load-bearing. **Adversarial-only** as a user-visible issue. Re-confirmed
   2026-09-09 via direct grep for shadow-mode gating logic — unchanged.
+- **Call graphs: precise on the edges they keep, silent on the calls they cannot decide
+  (2026-10-31, ledger #93/#94/#96).** Both graphs (the program graph and `call_graph_v1`) now pick
+  a call's target from its receiver: `self`/`this`, a typed field or variable, an imported module
+  or class. A call the receiver does not decide is left unresolved (the program graph records it
+  in `graph.unresolvedCalls`); before, the program graph linked it to up to 3 same-name
+  definitions, and `call_graph_v1` resolved `this._sender.send()` to the enclosing class's own
+  `send`. Measured on pre-registered 40-edge samples: sampled precision 95-100% after the fix, vs
+  24-79% before (held-out tinydb: 53% -> 95% and 79% -> 98%).
+
+  What remains, by design or still open:
+  - **Silence is not absence.** About 1 in 8 sampled true edges is now unresolved: receivers typed
+    only by a parameter default or an annotation, or untyped receivers with method names that
+    builtin types also have (`close`, `get`).
+  - **Not modelled at all:** callbacks and option functions (`this.options.verifyClient(...)`),
+    dynamic dispatch through an abstract type, and calls made inside nested functions. The
+    program graph has no nodes for nested functions, so those calls are attributed to the outer
+    function (#93b).
+  - **Residual false targets** (#96): a local variable named like the only repo definition of
+    that name; Python `@overload` stubs; a repo class named like a platform global (the browser's
+    `WebSocket`).
 
 ### 2.7 MCP raw-evidence items don't carry staleness flags
 `retrieve_raw_evidence`/`get_dependents`/`get_facts` return `RetrievalOrchestrator` items

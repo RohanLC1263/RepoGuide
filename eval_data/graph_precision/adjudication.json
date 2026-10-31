@@ -1,0 +1,1745 @@
+{
+ "diskcache|callGraphV1|diskcache/core.py|1061|self._row_insert|diskcache/core.py::Cache._row_insert@854": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|1165|self._sql|diskcache/core.py::Cache._sql@647": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|1458|self._transact|diskcache/core.py::Cache._transact@709": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|2072|self._select_delete|diskcache/core.py::Cache._select_delete@2182": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|2136|self._transact|diskcache/core.py::Cache._transact@709": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|2180|self._select_delete|diskcache/core.py::Cache._select_delete@2182": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|2301|self._iter|diskcache/core.py::Cache._iter@2266": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|2320|self.reset|diskcache/core.py::Cache.reset@2373": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|2323|self.reset|diskcache/core.py::Cache.reset@2373": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|2324|self.reset|diskcache/core.py::Cache.reset@2373": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|2361|self.close|diskcache/core.py::Cache.close@2340": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|274|reader.read|diskcache/core.py::Cache.read@1237": {
+  "verdict": "FALSE",
+  "note": "file object read",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|369|super().fetch|diskcache/core.py::Disk.fetch@254": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|467|DEFAULT_SETTINGS.copy|diskcache/persistent.py::Deque.copy@383": {
+  "verdict": "FALSE",
+  "note": "dict.copy -> Deque.copy",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|478|self.reset|diskcache/core.py::Cache.reset@2373": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|585|self.drop_tag_index|diskcache/core.py::Cache.drop_tag_index@2037": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|705|self._transact|diskcache/core.py::Cache._transact@709": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/core.py|945|self._transact|diskcache/core.py::Cache._transact@709": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/djangocache.py|137|self._cache.read|diskcache/core.py::Cache.read@1237": {
+  "verdict": "FALSE",
+  "note": "DjangoCache._cache is FanoutCache (has read); target Cache.read",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/djangocache.py|224|self._cache.delete|diskcache/core.py::Cache.delete@1367": {
+  "verdict": "FALSE",
+  "note": "DjangoCache._cache is FanoutCache; target Cache.delete",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/djangocache.py|438|self.set|diskcache/djangocache.py::DjangoCache.set@139": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/djangocache.py|95|self.get_backend_timeout|diskcache/djangocache.py::DjangoCache.get_backend_timeout@356": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/fanout.py|311|self.get|diskcache/fanout.py::FanoutCache.get@257": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/fanout.py|38|settings.pop|diskcache/fanout.py::FanoutCache.pop@327": {
+  "verdict": "FALSE",
+  "note": "dict.pop",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/fanout.py|408|shard.check|diskcache/fanout.py::FanoutCache.check@388": {
+  "verdict": "FALSE",
+  "note": "shard is Cache; target FanoutCache.check itself",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/fanout.py|421|self._remove|diskcache/fanout.py::FanoutCache._remove@480": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/fanout.py|641|Cache|diskcache/core.py::Cache@417": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/fanout.py|641|Cache|diskcache/fanout.py::FanoutCache.cache@577": {
+  "verdict": "FALSE",
+  "note": "Cache( -> FanoutCache.cache (case-insensitive)",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/fanout.py|646|Deque.fromcache|diskcache/persistent.py::Deque.fromcache@93": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/persistent.py|1096|self.__init__|diskcache/persistent.py::Index.__init__@698": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/persistent.py|1209|self._cache.memoize|diskcache/core.py::Cache.memoize@1795": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/persistent.py|361|self._cache.transact|diskcache/core.py::Cache.transact@678": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/persistent.py|559|_cache.iterkeys|diskcache/core.py::Cache.iterkeys@2208": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/persistent.py|866|self._cache.peekitem|diskcache/core.py::Cache.peekitem@1717": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|diskcache/recipes.py|113|self.acquire|diskcache/recipes.py::Lock.acquire@90": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/recipes.py|251|self.release|diskcache/recipes.py::BoundedSemaphore.release@234": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/recipes.py|420|full_name|diskcache/core.py::full_name@23": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|diskcache/recipes.py|59|self._cache.get|diskcache/core.py::Disk.get@165": {
+  "verdict": "FALSE",
+  "note": "cache -> Disk.get",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/benchmark_core.py|137|timings[action + '-miss'].append|diskcache/persistent.py::Deque.append@328": {
+  "verdict": "FALSE",
+  "note": "list.append",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/issue_85.py|112|values.append|diskcache/persistent.py::Deque.append@328": {
+  "verdict": "FALSE",
+  "note": "list.append",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/issue_85.py|47|shard._sql|diskcache/core.py::Cache._sql@647": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/plot.py|147|parse_data|tests/plot.py::parse_data@32": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/plot.py|150|make_plot|tests/plot.py::make_plot@84": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/plot_early_recompute.py|159|make_worker|tests/plot_early_recompute.py::make_worker@34": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/plot_early_recompute.py|161|decorator|diskcache/recipes.py::decorator@418": {
+  "verdict": "FALSE",
+  "note": "decorator is a loop variable -> a nested function in another file",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|tests/plot_early_recompute.py|40|make_timer|tests/plot_early_recompute.py::make_timer@13": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/plot_early_recompute.py|87|frange|tests/plot_early_recompute.py::frange@62": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/stress_test_core.py|135|Cache|diskcache/core.py::Cache@417": {
+  "verdict": "TRUE",
+  "note": "from diskcache import Cache",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|tests/stress_test_core.py|165|timings[action].append|diskcache/persistent.py::Deque.append@328": {
+  "verdict": "FALSE",
+  "note": "list.append",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/stress_test_core.py|292|stress_test|tests/stress_test_core.py::stress_test@229": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|tests/stress_test_core.py|302|stress_test|tests/stress_test_core.py::stress_test@229": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/stress_test_deque.py|114|sequence.reverse|diskcache/persistent.py::Deque.reverse@574": {
+  "verdict": "FALSE",
+  "note": "collections.deque.reverse",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/stress_test_deque.py|124|sequence.rotate|diskcache/persistent.py::Deque.rotate@598": {
+  "verdict": "FALSE",
+  "note": "collections.deque.rotate",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/stress_test_deque.py|81|sequence.append|diskcache/persistent.py::Deque.append@328": {
+  "verdict": "FALSE",
+  "note": "collections.deque.append",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/stress_test_deque_mp.py|118|it.count|diskcache/persistent.py::Deque.count@388": {
+  "verdict": "FALSE",
+  "note": "itertools.count",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/stress_test_fanout.py|111|make_vals|tests/stress_test_fanout.py::make_vals@67": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|callGraphV1|tests/stress_test_fanout.py|283|stress_test|tests/stress_test_fanout.py::stress_test@220": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/stress_test_index_mp.py|18|functions.append|diskcache/persistent.py::Deque.append@328": {
+  "verdict": "FALSE",
+  "note": "list.append",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/stress_test_index_mp.py|60|index.popitem|diskcache/persistent.py::Index.popitem@898": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/utils.py|50|run|tests/utils.py::run@34": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|callGraphV1|tests/utils.py|89|secs|tests/utils.py::secs@19": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/core.py|1044|self._disk.put|diskcache/core.py::put@353": {
+  "verdict": "UNDECIDABLE",
+  "note": "_disk is the disk param (default Disk); JSONDisk.put is a possible subclass",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/core.py|1061|self._row_insert|diskcache/core.py::_row_insert@854": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/core.py|126|self.put|diskcache/core.py::put@139": {
+  "verdict": "TRUE",
+  "note": "Disk.hash self.put -> Disk.put (JSONDisk overrides)",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/core.py|1482|self._row_insert|diskcache/core.py::_row_insert@854": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/core.py|1634|Cache|diskcache/core.py::Cache@417": {
+  "verdict": "TRUE",
+  "note": "doctest Cache() -> Cache class (call is in a docstring)",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/core.py|1777|self._disk.get|diskcache/core.py::get@165": {
+  "verdict": "TRUE",
+  "note": "default disk Disk",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/core.py|2035|self.reset|diskcache/core.py::reset@2373": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/core.py|211|self._write|diskcache/core.py::_write@230": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/core.py|2123|self.expire|diskcache/core.py::expire@2074": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/core.py|2361|self.close|diskcache/core.py::close@2340": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/core.py|274|reader.read|diskcache/core.py::read@1237": {
+  "verdict": "FALSE",
+  "note": "file object read -> Cache.read",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/core.py|369|super().fetch|diskcache/core.py::fetch@254": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/core.py|478|self.reset|diskcache/core.py::reset@2373": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/core.py|617|self.close|diskcache/core.py::close@2340": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/core.py|808|self._row_insert|diskcache/core.py::_row_insert@854": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/djangocache.py|125|self._cache.get|diskcache/core.py::get@358": {
+  "verdict": "FALSE",
+  "note": "DjangoCache._cache is FanoutCache; target JSONDisk.get",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/djangocache.py|125|self._cache.get|diskcache/fanout.py::get@257": {
+  "verdict": "TRUE",
+  "note": "DjangoCache._cache is FanoutCache",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/djangocache.py|182|self.get_backend_timeout|diskcache/djangocache.py::get_backend_timeout@356": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/djangocache.py|281|self.incr|diskcache/djangocache.py::incr@226": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/djangocache.py|29|params.get|diskcache/core.py::get@358": {
+  "verdict": "FALSE",
+  "note": "dict.get -> JSONDisk.get",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/djangocache.py|345|self._cache.cull|diskcache/core.py::cull@2101": {
+  "verdict": "FALSE",
+  "note": "DjangoCache._cache is FanoutCache, which has cull",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/djangocache.py|345|self._cache.cull|diskcache/fanout.py::cull@456": {
+  "verdict": "TRUE",
+  "note": "FanoutCache.cull",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/djangocache.py|354|self._cache.close|diskcache/fanout.py::close@515": {
+  "verdict": "TRUE",
+  "note": "DjangoCache._cache is FanoutCache",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/djangocache.py|64|self._cache.index|diskcache/fanout.py::index@650": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|219|shard.incr|diskcache/djangocache.py::incr@226": {
+  "verdict": "FALSE",
+  "note": "shard is Cache; target DjangoCache.incr",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|311|self.get|diskcache/core.py::get@165": {
+  "verdict": "FALSE",
+  "note": "FanoutCache.read self.get -> Disk.get",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|311|self.get|diskcache/fanout.py::get@257": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|371|shard.delete|diskcache/fanout.py::delete@355": {
+  "verdict": "FALSE",
+  "note": "shard is a Cache; target FanoutCache.delete itself",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|533|self.__init__|diskcache/core.py::__init__@106": {
+  "verdict": "FALSE",
+  "note": "FanoutCache self.__init__ -> Disk.__init__",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|533|self.__init__|diskcache/fanout.py::__init__@19": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|607|Cache|diskcache/core.py::Cache@417": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|641|Cache|diskcache/core.py::Cache@417": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|641|Cache|diskcache/fanout.py::cache@577": {
+  "verdict": "FALSE",
+  "note": "Cache( -> FanoutCache.cache",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|677|Cache|diskcache/core.py::Cache@417": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|677|Cache|diskcache/fanout.py::cache@577": {
+  "verdict": "FALSE",
+  "note": "Cache( -> FanoutCache.cache method (case-insensitive)",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/fanout.py|682|Index.fromcache|diskcache/persistent.py::fromcache@727": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|1065|Index|diskcache/djangocache.py::index@57": {
+  "verdict": "FALSE",
+  "note": "docstring doctest; Index() -> DjangoCache.index (case-insensitive)",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|1065|Index|diskcache/persistent.py::Index@675": {
+  "verdict": "TRUE",
+  "note": "docstring doctest Index() -> Index class",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|1079|Index|diskcache/persistent.py::Index@675": {
+  "verdict": "TRUE",
+  "note": "docstring doctest",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|1106|Index|diskcache/persistent.py::Index@675": {
+  "verdict": "TRUE",
+  "note": "docstring doctest",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|361|self._cache.transact|diskcache/fanout.py::transact@69": {
+  "verdict": "FALSE",
+  "note": "Deque._cache is Cache; target FanoutCache.transact",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|371|Deque|diskcache/persistent.py::Deque@49": {
+  "verdict": "TRUE",
+  "note": "docstring doctest",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|452|self._cache.peek|diskcache/persistent.py::peek@431": {
+  "verdict": "FALSE",
+  "note": "Deque._cache is Cache; target Deque.peek",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|540|Deque|diskcache/djangocache.py::deque@47": {
+  "verdict": "FALSE",
+  "note": "docstring; Deque() -> DjangoCache.deque",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|540|Deque|diskcache/persistent.py::Deque@49": {
+  "verdict": "TRUE",
+  "note": "docstring doctest",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|559|_cache.iterkeys|diskcache/core.py::iterkeys@2208": {
+  "verdict": "TRUE",
+  "note": "_cache = self._cache (Deque._cache is Cache)",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|708|Index|diskcache/persistent.py::Index@675": {
+  "verdict": "TRUE",
+  "note": "docstring doctest",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|722|Cache|diskcache/core.py::Cache@417": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|853|Index|diskcache/djangocache.py::index@57": {
+  "verdict": "FALSE",
+  "note": "docstring; Index() -> DjangoCache.index",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|853|Index|diskcache/persistent.py::Index@675": {
+  "verdict": "TRUE",
+  "note": "docstring doctest",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|961|self._cache.push|diskcache/persistent.py::push@932": {
+  "verdict": "FALSE",
+  "note": "Index._cache is a Cache; target is Index.push itself",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|96|Cache|diskcache/core.py::Cache@417": {
+  "verdict": "TRUE",
+  "note": "docstring doctest",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/persistent.py|96|Cache|diskcache/djangocache.py::cache@38": {
+  "verdict": "FALSE",
+  "note": "docstring; Cache() -> DjangoCache.cache",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/recipes.py|176|self._cache.set|diskcache/djangocache.py::set@139": {
+  "verdict": "FALSE",
+  "note": "expire= kw rules out DjangoCache.set",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/recipes.py|251|self.release|diskcache/recipes.py::release@234": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/recipes.py|293|cache.transact|diskcache/core.py::transact@677": {
+  "verdict": "UNDECIDABLE",
+  "note": "cache param, Cache or FanoutCache",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/recipes.py|387|Cache|diskcache/core.py::Cache@417": {
+  "verdict": "TRUE",
+  "note": "docstring doctest",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/recipes.py|433|cache.get|diskcache/core.py::get@358": {
+  "verdict": "FALSE",
+  "note": "cache -> JSONDisk.get",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/recipes.py|478|cache.set|diskcache/djangocache.py::set@139": {
+  "verdict": "FALSE",
+  "note": "expire= kw rules out DjangoCache.set",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|diskcache/recipes.py|483|args_to_key|diskcache/core.py::args_to_key@387": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|diskcache/recipes.py|50|self._cache.set|diskcache/core.py::set@749": {
+  "verdict": "UNDECIDABLE",
+  "note": "cache param, Cache or FanoutCache",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/benchmark_core.py|116|obj.get|diskcache/core.py::get@165": {
+  "verdict": "FALSE",
+  "note": "cache object -> Disk.get",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/benchmark_djangocache.py|31|setup|tests/benchmark_djangocache.py::setup@23": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|tests/benchmark_djangocache.py|50|obj.get|diskcache/core.py::get@358": {
+  "verdict": "FALSE",
+  "note": "Django cache object -> JSONDisk.get",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/benchmark_djangocache.py|78|setup|tests/benchmark_djangocache.py::setup@23": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|tests/benchmark_incr.py|26|cache.incr|diskcache/core.py::incr@1018": {
+  "verdict": "TRUE",
+  "note": "cache = dc.Cache('tmp')",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|tests/issue_85.py|112|values.append|diskcache/persistent.py::append@328": {
+  "verdict": "FALSE",
+  "note": "list.append -> Deque.append",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/issue_85.py|47|shard._sql|diskcache/core.py::_sql@646": {
+  "verdict": "TRUE",
+  "note": "shard is a Cache shard",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/plot_early_recompute.py|159|make_worker|tests/plot_early_recompute.py::make_worker@34": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|tests/plot_early_recompute.py|96|frange|tests/plot_early_recompute.py::frange@62": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|tests/stress_test_core.py|302|stress_test|tests/stress_test_core.py::stress_test@229": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/stress_test_deque.py|125|deque.rotate|diskcache/persistent.py::rotate@598": {
+  "verdict": "TRUE",
+  "note": "deque is dc.Deque (same-file caller)",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/stress_test_deque.py|142|co.deque|diskcache/persistent.py::Deque@49": {
+  "verdict": "FALSE",
+  "note": "collections.deque -> Deque (case-insensitive)",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/stress_test_deque.py|144|stress|tests/stress_test_deque.py::stress@129": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|tests/stress_test_deque.py|144|stress|tests/stress_test_index.py::stress@75": {
+  "verdict": "FALSE",
+  "note": "stress_test_deque.py defines its own stress",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/stress_test_deque_mp.py|74|deque.pop|diskcache/djangocache.py::pop@185": {
+  "verdict": "FALSE",
+  "note": "deque is a Deque; target DjangoCache.pop",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/stress_test_fanout.py|110|make_keys|tests/stress_test_core.py::make_keys@26": {
+  "verdict": "FALSE",
+  "note": "stress_test_fanout.py defines its own make_keys",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/stress_test_fanout.py|110|make_keys|tests/stress_test_fanout.py::make_keys@25": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|tests/stress_test_index.py|17|functions.append|diskcache/persistent.py::append@328": {
+  "verdict": "FALSE",
+  "note": "list.append",
+  "adjudicatedOn": "baseline"
+ },
+ "diskcache|programGraph|tests/utils.py|86|percentile|tests/utils.py::percentile@5": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|tests/utils.py|86|secs|tests/utils.py::secs@19": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|tests/utils.py|88|percentile|tests/utils.py::percentile@5": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "diskcache|programGraph|tests/utils.py|89|secs|tests/utils.py::secs@19": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tests/conftest.py|15|TinyDB|tinydb/database.py::TinyDB@17": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tests/conftest.py|19|db_.drop_tables|tinydb/database.py::TinyDB.drop_tables@163": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tests/conftest.py|20|db_.insert_multiple|tinydb/table.py::Table.insert_multiple@179": {
+  "verdict": "TRUE",
+  "note": "db_ = TinyDB(...); TinyDB inherits Table",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/database.py|103|self.tables|tinydb/database.py::TinyDB.tables@135": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/database.py|105|self.__len__|tinydb/database.py::TinyDB.__len__@260": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/database.py|106|self.table|tinydb/database.py::TinyDB.table@111": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/database.py|161|self.storage.read|tinydb/storages.py::Storage.read@48": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/database.py|188|self.storage.read|tinydb/storages.py::Storage.read@48": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/database.py|202|self.storage.write|tinydb/storages.py::Storage.write@60": {
+  "verdict": "TRUE",
+  "note": "TinyDB.storage is declared -> Storage",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/database.py|249|self.close|tinydb/database.py::TinyDB.close@214": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/database.py|255|self.table|tinydb/database.py::TinyDB.table@111": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/database.py|268|self.table|tinydb/database.py::TinyDB.table@111": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/database.py|95|storage|tests/conftest.py::storage@26": {
+  "verdict": "FALSE",
+  "note": "storage is a local (kwargs.pop) -> a pytest fixture in tests/conftest.py (unique name)",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/middlewares.py|103|self.storage.read|tinydb/storages.py::Storage.read@48": {
+  "verdict": "UNDECIDABLE",
+  "note": "Middleware.storage is any storage",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/middlewares.py|118|self.flush|tinydb/middlewares.py::CachingMiddleware.flush@120": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/middlewares.py|129|self.storage.write|tinydb/storages.py::Storage.write@60": {
+  "verdict": "UNDECIDABLE",
+  "note": "Middleware.storage is any storage",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/middlewares.py|137|self.flush|tinydb/middlewares.py::CachingMiddleware.flush@120": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/middlewares.py|90|super().__init__|tinydb/middlewares.py::Middleware.__init__@21": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|130|self.is_cacheable|tinydb/queries.py::QueryInstance.is_cacheable@87": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|182|super().__init__|tinydb/queries.py::QueryInstance.__init__@76": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|191|super().__hash__|tinydb/queries.py::QueryInstance.__hash__@99": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|216|self.__getattr__|tinydb/queries.py::Query.__getattr__@193": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|251|self.is_cacheable|tinydb/queries.py::QueryInstance.is_cacheable@87": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|264|freeze|tinydb/utils.py::freeze@150": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|327|self._generate_test|tinydb/queries.py::Query._generate_test@218": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|338|self._generate_test|tinydb/queries.py::Query._generate_test@218": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|403|self._generate_test|tinydb/queries.py::Query._generate_test@218": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|405|freeze|tinydb/utils.py::freeze@150": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|432|any|tinydb/queries.py::Query.any@408": {
+  "verdict": "FALSE",
+  "note": "builtin any -> Query.any",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|438|self._generate_test|tinydb/queries.py::Query._generate_test@218": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|469|all|tinydb/queries.py::Query.all@443": {
+  "verdict": "FALSE",
+  "note": "builtin all -> Query.all",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|469|is_sequence|tinydb/queries.py::is_sequence@28": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|472|test|tinydb/queries.py::Query.test@490": {
+  "verdict": "FALSE",
+  "note": "local test in all(), not the one in fragment()",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|497|self._generate_test|tinydb/queries.py::Query._generate_test@218": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|498|test|tinydb/queries.py::Query.test@490": {
+  "verdict": "TRUE",
+  "note": "the local def test at line 490",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/queries.py|535|Query|tinydb/queries.py::Query@141": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/storages.py|117|touch|tinydb/storages.py::touch@16": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/storages.py|123|self._handle.close|tinydb/database.py::TinyDB.close@214": {
+  "verdict": "FALSE",
+  "note": "file handle close -> TinyDB.close",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/storages.py|156|self._handle.flush|tinydb/middlewares.py::CachingMiddleware.flush@120": {
+  "verdict": "FALSE",
+  "note": "file handle flush -> CachingMiddleware.flush",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|113|self._read_table|tinydb/table.py::Table._read_table@779": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|114|self._update_table|tinydb/table.py::Table._update_table@804": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|175|self._update_table|tinydb/table.py::Table._update_table@804": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|392|self._read_table|tinydb/table.py::Table._read_table@779": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|419|self.get|tinydb/table.py::Table.get@337": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|423|self.get|tinydb/table.py::Table.get@337": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|505|perform_update|tinydb/table.py::Table.perform_update@544": {
+  "verdict": "FALSE",
+  "note": "local perform_update in update(), not the one in update_multiple",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|524|perform_update|tinydb/table.py::Table.perform_update@544": {
+  "verdict": "FALSE",
+  "note": "local perform_update in update(), not update_multiple's",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|527|self._update_table|tinydb/table.py::Table._update_table@804": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|552|table[doc_id].update|tinydb/table.py::Table.update@427": {
+  "verdict": "FALSE",
+  "note": "Document is a dict; dict.update -> Table.update",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|615|self.update|tinydb/table.py::Table.update@427": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|704|self._update_table|tinydb/table.py::Table._update_table@804": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/table.py|716|self.search|tinydb/table.py::Table.search@249": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/utils.py|159|freeze|tinydb/utils.py::freeze@150": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|callGraphV1|tinydb/utils.py|79|self.set|tinydb/utils.py::LRUCache.set@106": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tests/conftest.py|15|TinyDB|tinydb/database.py::TinyDB@17": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tests/conftest.py|19|db_.drop_tables|tinydb/database.py::drop_tables@163": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tests/conftest.py|27|CachingMiddleware|tinydb/middlewares.py::CachingMiddleware@76": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/database.py|104|self.tables|tinydb/database.py::tables@135": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/database.py|105|self.__len__|tinydb/database.py::__len__@260": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/database.py|105|self.__len__|tinydb/utils.py::__len__@72": {
+  "verdict": "FALSE",
+  "note": "TinyDB self.__len__ -> LRUCache.__len__",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/database.py|106|self.table|tinydb/database.py::table@111": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/database.py|202|self.storage.write|tinydb/storages.py::write@59": {
+  "verdict": "TRUE",
+  "note": "TinyDB.storage is declared -> Storage",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/database.py|230|self.storage.close|tinydb/database.py::close@214": {
+  "verdict": "FALSE",
+  "note": "self.storage.close -> TinyDB.close (self-loop)",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/database.py|249|self.close|tinydb/database.py::close@214": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/database.py|249|self.close|tinydb/storages.py::close@71": {
+  "verdict": "FALSE",
+  "note": "TinyDB self.close -> Storage.close",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/database.py|255|self.table|tinydb/database.py::table@111": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/database.py|268|self.table|tinydb/database.py::table@111": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/database.py|274|self.table|tinydb/database.py::table@111": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/database.py|274|self.table|tinydb/table.py::Table@35": {
+  "verdict": "FALSE",
+  "note": "self.table -> Table class (case-insensitive)",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/database.py|95|storage|tests/conftest.py::storage@25": {
+  "verdict": "FALSE",
+  "note": "storage is a local (kwargs.pop) -> a pytest fixture in tests/conftest.py (unique name)",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/middlewares.py|103|self.storage.read|tinydb/storages.py::read@125": {
+  "verdict": "UNDECIDABLE",
+  "note": "Middleware.storage is any storage",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/middlewares.py|129|self.storage.write|tinydb/storages.py::write@142": {
+  "verdict": "UNDECIDABLE",
+  "note": "Middleware.storage is any storage",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/middlewares.py|137|self.flush|tinydb/middlewares.py::flush@120": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/middlewares.py|140|self.storage.close|tinydb/middlewares.py::close@132": {
+  "verdict": "FALSE",
+  "note": "self.storage is the wrapped storage; target CachingMiddleware.close itself",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/middlewares.py|140|self.storage.close|tinydb/storages.py::close@71": {
+  "verdict": "UNDECIDABLE",
+  "note": "Middleware.storage is any storage_cls instance; Storage.close plausible",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/middlewares.py|45|Middleware|tinydb/middlewares.py::Middleware@10": {
+  "verdict": "TRUE",
+  "note": "docstring doctest",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/middlewares.py|90|super().__init__|tinydb/middlewares.py::__init__@21": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|120|other.is_cacheable|tinydb/queries.py::is_cacheable@87": {
+  "verdict": "TRUE",
+  "note": "other is a QueryInstance",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/queries.py|120|self.is_cacheable|tinydb/queries.py::is_cacheable@87": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/queries.py|137|self.is_cacheable|tinydb/queries.py::is_cacheable@87": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|182|super().__init__|tinydb/middlewares.py::__init__@21": {
+  "verdict": "FALSE",
+  "note": "Query super().__init__ -> Middleware.__init__",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|182|super().__init__|tinydb/queries.py::__init__@76": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/queries.py|191|super().__hash__|tinydb/queries.py::__hash__@56": {
+  "verdict": "FALSE",
+  "note": "Query super().__hash__ -> QueryLike protocol stub, not QueryInstance.__hash__",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|191|super().__hash__|tinydb/queries.py::__hash__@99": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/queries.py|216|self.__getattr__|tinydb/queries.py::__getattr__@193": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/queries.py|249|QueryInstance|tinydb/queries.py::QueryInstance@59": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|275|self._generate_test|tinydb/queries.py::_generate_test@218": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|314|self._generate_test|tinydb/queries.py::_generate_test@218": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|403|self._generate_test|tinydb/queries.py::_generate_test@218": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|432|any|tinydb/queries.py::any@408": {
+  "verdict": "FALSE",
+  "note": "builtin any -> Query.any",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|432|is_sequence|tinydb/queries.py::is_sequence@28": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|436|is_sequence|tinydb/queries.py::is_sequence@28": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|440|freeze|tinydb/utils.py::freeze@150": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/queries.py|471|self._generate_test|tinydb/queries.py::_generate_test@218": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/queries.py|484|self._generate_test|tinydb/queries.py::_generate_test@218": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/storages.py|116|any|tinydb/queries.py::any@408": {
+  "verdict": "FALSE",
+  "note": "builtin any -> Query.any",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/storages.py|174|super().__init__|tinydb/middlewares.py::__init__@88": {
+  "verdict": "FALSE",
+  "note": "MemoryStorage super().__init__ -> CachingMiddleware.__init__",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/storages.py|27|os.path.exists|tinydb/queries.py::exists@332": {
+  "verdict": "FALSE",
+  "note": "os.path.exists -> Query.exists",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|226|self._get_next_id|tinydb/table.py::_get_next_id@744": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|231|self._update_table|tinydb/table.py::_update_table@804": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|31|super().__init__|tinydb/middlewares.py::__init__@21": {
+  "verdict": "FALSE",
+  "note": "Document(dict) super().__init__ -> Middleware.__init__",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|359|self._read_table|tinydb/table.py::_read_table@779": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|423|self.get|tinydb/table.py::get@299": {
+  "verdict": "FALSE",
+  "note": "@overload stub (line 299); the runtime definition is the last get (line 337)",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/table.py|479|self._update_table|tinydb/table.py::_update_table@804": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|508|self._update_table|tinydb/table.py::_update_table@804": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/table.py|552|table[doc_id].update|tinydb/table.py::update@427": {
+  "verdict": "FALSE",
+  "note": "Document is a dict; dict.update -> Table.update",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|615|self.update|tinydb/table.py::update@427": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|623|self.insert|tinydb/table.py::insert@139": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|689|table.pop|tinydb/utils.py::pop@146": {
+  "verdict": "FALSE",
+  "note": "dict.pop -> LRUCache.pop",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|704|table.clear|tinydb/utils.py::clear@69": {
+  "verdict": "FALSE",
+  "note": "dict.clear -> LRUCache.clear",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|716|self.search|tinydb/table.py::search@249": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/table.py|760|self._read_table|tinydb/table.py::_read_table@779": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/table.py|789|self._storage.read|tinydb/storages.py::read@125": {
+  "verdict": "UNDECIDABLE",
+  "note": "Table._storage may be any Storage or a middleware",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|818|self._storage.read|tinydb/middlewares.py::read@97": {
+  "verdict": "UNDECIDABLE",
+  "note": "Table._storage may be any Storage or a middleware",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|851|self._storage.write|tinydb/middlewares.py::write@108": {
+  "verdict": "UNDECIDABLE",
+  "note": "Table._storage may be any Storage or a middleware",
+  "adjudicatedOn": "baseline"
+ },
+ "tinydb|programGraph|tinydb/table.py|854|self.clear_cache|tinydb/table.py::clear_cache@718": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/utils.py|79|self.set|tinydb/utils.py::set@106": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "tinydb|programGraph|tinydb/utils.py|85|self.cache.get|tinydb/table.py::get@302": {
+  "verdict": "FALSE",
+  "note": "OrderedDict.get -> Table.get",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|bench/sender.benchmark.js|38|Sender.frame|lib/sender.js::Sender.frame@79": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/receiver.js|178|this.getInfo|lib/receiver.js::Receiver.getInfo@208": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/receiver.js|470|this.consume|lib/receiver.js::Receiver.consume@127": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/receiver.js|519|this.decompress|lib/receiver.js::Receiver.decompress@542": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/sender.js|529|Sender.frame|lib/sender.js::Sender.frame@79": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/sender.js|573|this._socket.write|test/sender.test.js::MockSocket.write@19": {
+  "verdict": "FALSE",
+  "note": "net socket write -> test MockSocket.write",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|lib/websocket-server.js|212|emitClose|lib/websocket-server.js::emitClose@482": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/websocket-server.js|337|abortHandshake|lib/websocket-server.js::abortHandshake@505": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/websocket.js|1011|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|lib/websocket.js|1021|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/websocket.js|1032|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/websocket.js|1040|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/websocket.js|319|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/websocket.js|369|this._socket.pause|lib/websocket.js::WebSocket.pause@360": {
+  "verdict": "FALSE",
+  "note": "net socket pause -> WebSocket.pause (self-loop)",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|lib/websocket.js|382|Error|lib/event-target.js::ErrorEvent.error@125": {
+  "verdict": "FALSE",
+  "note": "new Error -> error getter",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|lib/websocket.js|470|Error|lib/event-target.js::ErrorEvent.error@125": {
+  "verdict": "FALSE",
+  "note": "new Error -> error getter",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|lib/websocket.js|509|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/websocket.js|931|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/websocket.js|949|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/websocket.js|971|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|lib/websocket.js|980|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/create-websocket-stream.test.js|411|duplex.write|test/sender.test.js::MockSocket.write@19": {
+  "verdict": "FALSE",
+  "note": "Duplex stream write -> test MockSocket.write",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/permessage-deflate.test.js|49|PerMessageDeflate|lib/permessage-deflate.js::PerMessageDeflate@29": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/permessage-deflate.test.js|580|perMessageDeflate.compress|lib/permessage-deflate.js::PerMessageDeflate.compress@324": {
+  "verdict": "TRUE",
+  "note": "perMessageDeflate = new PerMessageDeflate in the test",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/permessage-deflate.test.js|630|PerMessageDeflate|lib/permessage-deflate.js::PerMessageDeflate@29": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/permessage-deflate.test.js|636|perMessageDeflate.accept|lib/permessage-deflate.js::PerMessageDeflate.accept@115": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/permessage-deflate.test.js|652|perMessageDeflate.accept|lib/permessage-deflate.js::PerMessageDeflate.accept@115": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/receiver.test.js|100|Buffer.concat|lib/buffer-util.js::concat@15": {
+  "verdict": "FALSE",
+  "note": "Node Buffer.concat",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/receiver.test.js|1184|Buffer.concat|lib/buffer-util.js::concat@15": {
+  "verdict": "FALSE",
+  "note": "Node Buffer.concat -> buffer-util concat",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/receiver.test.js|14|Receiver|lib/receiver.js::Receiver@30": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/receiver.test.js|239|Sender.frame|lib/sender.js::Sender.frame@79": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/receiver.test.js|312|Receiver|lib/receiver.js::Receiver@30": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/receiver.test.js|580|Receiver|lib/receiver.js::Receiver@30": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/receiver.test.js|921|receiver.write|test/sender.test.js::MockSocket.write@19": {
+  "verdict": "FALSE",
+  "note": "Receiver.write is stream.Writable's -> test MockSocket.write",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/sender.test.js|343|MockSocket|test/sender.test.js::MockSocket@10": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/sender.test.js|40|Sender.frame|lib/sender.js::Sender.frame@79": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/sender.test.js|454|Sender|lib/sender.js::Sender@29": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/websocket-server.test.js|1089|http.get|lib/websocket.js::get@611": {
+  "verdict": "FALSE",
+  "note": "http.get -> WebSocket getter",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket-server.test.js|131|WebSocket|lib/websocket.js::WebSocket@46": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket-server.test.js|1358|wss.address|lib/websocket-server.js::WebSocketServer.address@153": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket-server.test.js|183|WebSocket|lib/websocket.js::WebSocket@46": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/websocket.test.js|1629|server.address|lib/websocket-server.js::WebSocketServer.address@153": {
+  "verdict": "FALSE",
+  "note": "http server address -> WebSocketServer.address",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|1903|ws.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "WebSocket close -> local test function",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|1962|redirectedServer.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "http server close -> local test function",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|2239|server.address|lib/websocket-server.js::WebSocketServer.address@153": {
+  "verdict": "FALSE",
+  "note": "http server address -> WebSocketServer.address",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|2434|WebSocket|lib/websocket.js::WebSocket@46": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/websocket.test.js|2459|ws.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "WebSocket close -> local test function",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|2742|WebSocket|lib/websocket.js::WebSocket@46": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|2801|wss.address|lib/websocket-server.js::WebSocketServer.address@153": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|2868|wss.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "server close -> a local test function close",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|2914|wss.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "server close -> local test function",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|3115|wss.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "server close -> local test function",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|3180|ws.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "WebSocket close -> local test function",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|3380|WebSocket|lib/websocket.js::WebSocket@46": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|callGraphV1|test/websocket.test.js|3465|ws.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "WebSocket close -> local test function",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|3820|WebSocket|lib/websocket.js::WebSocket@46": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|3841|WebSocket|lib/websocket.js::WebSocket@46": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|3899|ws.addEventListener|lib/event-target.js::addEventListener@189": {
+  "verdict": "TRUE",
+  "note": "WebSocket.prototype.addEventListener = addEventListener",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|4065|close|test/websocket.test.js::close@4055": {
+  "verdict": "TRUE",
+  "note": "bare close() inside the scope of the local function close",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|4632|ws.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "WebSocket close -> local test function",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|4655|ws.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "WebSocket close -> a local test function close",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|4793|wss.address|lib/websocket-server.js::WebSocketServer.address@153": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|4906|WebSocket|lib/websocket.js::WebSocket@46": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|5055|serverWs.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "WebSocket close -> local test function",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|5110|Buffer.concat|lib/buffer-util.js::concat@15": {
+  "verdict": "FALSE",
+  "note": "Node Buffer.concat",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|628|wss.close|test/websocket.test.js::close@4055": {
+  "verdict": "FALSE",
+  "note": "server close -> local test function",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|63|WebSocket|lib/websocket.js::WebSocket@46": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|callGraphV1|test/websocket.test.js|672|WebSocket|lib/websocket.js::WebSocket@46": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|bench/parser.benchmark.js|28|Sender.frame|lib/sender.js::frame@79": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|bench/parser.benchmark.js|35|createBinaryFrame|bench/parser.benchmark.js::createBinaryFrame@18": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|examples/express-session-parse/index.js|14|express|examples/server-stats/index.js::express@3": {
+  "verdict": "FALSE",
+  "note": "third-party express -> a const in another example",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|examples/express-session-parse/public/app.js|42|ws.close|lib/websocket.js::close@315": {
+  "verdict": "FALSE",
+  "note": "browser WebSocket close -> lib WebSocket.close (typed from the false P3 instantiation)",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|examples/express-session-parse/public/app.js|45|WebSocket|lib/websocket.js::WebSocket@46": {
+  "verdict": "FALSE",
+  "note": "browser example; new WebSocket is the browser global -> lib WebSocket class (unique name)",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|examples/express-session-parse/public/app.js|45|WebSocket|test/autobahn-server.js::WebSocket@3": {
+  "verdict": "FALSE",
+  "note": "browser WebSocket global -> a const in a test file",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/event-target.js|220|callListener|lib/event-target.js::callListener@286": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/event-target.js|224|ErrorEvent|lib/event-target.js::ErrorEvent@105": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/event-target.js|66|constructor|lib/event-target.js::constructor@115": {
+  "verdict": "FALSE",
+  "note": "method signature parsed as a call",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/extension.js|160|push|lib/extension.js::push@15": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/extension.js|166|push|lib/extension.js::push@15": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/limiter.js|34|this.jobs.push|lib/extension.js::push@15": {
+  "verdict": "FALSE",
+  "note": "Array push -> extension.js push",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/permessage-deflate.js|325|zlibLimiter.add|lib/limiter.js::add@33": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/permessage-deflate.js|383|this._inflate.close|lib/websocket.js::close@315": {
+  "verdict": "FALSE",
+  "note": "zlib stream close -> WebSocket.close",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/receiver.js|104|this.createError|lib/receiver.js::createError@728": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/receiver.js|217|this.createError|lib/receiver.js::createError@728": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/receiver.js|232|this.createError|lib/receiver.js::createError@728": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/receiver.js|306|this.createError|lib/receiver.js::createError@728": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/receiver.js|351|this.createError|lib/receiver.js::createError@728": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/receiver.js|408|this.consume|lib/receiver.js::consume@127": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/receiver.js|51|constructor|lib/event-target.js::constructor@24": {
+  "verdict": "FALSE",
+  "note": "method signature parsed as a call",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/sender.js|230|this.sendFrame|lib/sender.js::sendFrame@566": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/sender.js|327|this.enqueue|lib/sender.js::enqueue@554": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/sender.js|450|Error|lib/event-target.js::error@125": {
+  "verdict": "FALSE",
+  "note": "new Error -> error getter",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/sender.js|464|toBuffer|lib/buffer-util.js::toBuffer@87": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/sender.js|522|callCallbacks|lib/sender.js::callCallbacks@588": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/sender.js|529|Sender.frame|lib/sender.js::frame@79": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket-server.js|129|this.handleUpgrade|lib/websocket-server.js::handleUpgrade@244": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket-server.js|169|close|lib/websocket.js::close@315": {
+  "verdict": "FALSE",
+  "note": "method signature parsed as a call",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket-server.js|212|emitClose|lib/websocket-server.js::emitClose@482": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket-server.js|259|abortHandshakeOrEmitwsClientError|lib/websocket-server.js::abortHandshakeOrEmitwsClientError@546": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket-server.js|278|abortHandshake|lib/websocket-server.js::abortHandshake@505": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket-server.js|287|subprotocol.parse|lib/extension.js::parse@27": {
+  "verdict": "FALSE",
+  "note": "subprotocol module parse -> extension.js parse",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket-server.js|287|subprotocol.parse|lib/subprotocol.js::parse@12": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket-server.js|337|abortHandshake|lib/websocket-server.js::abortHandshake@505": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket-server.js|353|abortHandshake|lib/websocket-server.js::abortHandshake@505": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket-server.js|385|abortHandshake|lib/websocket-server.js::abortHandshake@505": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket-server.js|416|extension.format|lib/extension.js::format@179": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket-server.js|560|abortHandshake|lib/websocket-server.js::abortHandshake@505": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket-server.js|66|constructor|lib/event-target.js::constructor@115": {
+  "verdict": "FALSE",
+  "note": "method signature parsed as a call",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|1011|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket.js|1021|abortHandshake|lib/websocket-server.js::abortHandshake@505": {
+  "verdict": "FALSE",
+  "note": "websocket.js has its own abortHandshake",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|1021|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket.js|1032|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket.js|1048|websocket.setSocket|lib/websocket.js::setSocket@226": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|1080|websocket.emitClose|lib/stream.js::emitClose@13": {
+  "verdict": "FALSE",
+  "note": "WebSocket.emitClose method -> stream.js emitClose function",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|1159|isBlob|lib/validation.js::isBlob@119": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket.js|1199|websocket.close|lib/websocket.js::close@315": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|119|binaryType|lib/websocket.js::binaryType@115": {
+  "verdict": "FALSE",
+  "note": "setter signature parsed as a call",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|1366|websocket._receiver.write|test/sender.test.js::write@19": {
+  "verdict": "FALSE",
+  "note": "Receiver write is stream.Writable's -> test MockSocket.write",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|319|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket.js|369|this._socket.pause|lib/websocket.js::pause@360": {
+  "verdict": "FALSE",
+  "note": "net socket pause -> WebSocket.pause",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|382|Error|lib/event-target.js::error@125": {
+  "verdict": "FALSE",
+  "note": "new Error -> error getter",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|396|sendAfterClose|lib/websocket.js::sendAfterClose@1157": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket.js|401|this._sender.ping|lib/sender.js::ping@242": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket.js|401|this._sender.ping|lib/websocket.js::ping@380": {
+  "verdict": "FALSE",
+  "note": "this._sender.ping -> WebSocket.ping (self-loop)",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|414|Error|lib/event-target.js::error@125": {
+  "verdict": "FALSE",
+  "note": "new Error -> error getter",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|428|sendAfterClose|lib/websocket.js::sendAfterClose@1157": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket.js|433|this._sender.pong|lib/sender.js::pong@294": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket.js|441|resume|lib/websocket.js::resume@1290": {
+  "verdict": "FALSE",
+  "note": "method signature parsed as a call",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|497|this._sender.send|lib/sender.js::send@354": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket.js|54|constructor|lib/event-target.js::constructor@66": {
+  "verdict": "FALSE",
+  "note": "method signature parsed as a call",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|lib/websocket.js|949|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|lib/websocket.js|980|abortHandshake|lib/websocket.js::abortHandshake@1121": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "after"
+ },
+ "ws|programGraph|test/duplex-pair.js|48|_write|lib/receiver.js::_write@96": {
+  "verdict": "FALSE",
+  "note": "method signature parsed as a call",
+  "adjudicatedOn": "baseline"
+ },
+ "ws|programGraph|test/duplex-pair.js|67|DuplexSocket|test/duplex-pair.js::DuplexSocket@33": {
+  "verdict": "TRUE",
+  "adjudicatedOn": "baseline"
+ }
+}

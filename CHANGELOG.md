@@ -19,6 +19,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **Call graphs no longer guess call targets by name (ledger #93a, #93c, #94).**
+  - **Program graph:** it used to link each call to up to 3 definitions with the same lowercased name. `self.incr` in `Cache.decr` reached three classes, `new Error` reached an `error` getter, and `Cache(` reached `FanoutCache.cache`. Now each call gets one target, chosen by its receiver: `self`/`this`, a field or variable typed by an instantiation, or an imported module or class. A call the receiver does not decide becomes one record in the new optional `graph.unresolvedCalls`, not an edge. Call edges carry `metadata.resolution`.
+  - **`call_graph_v1`:** it used to resolve `this._sender.send()` to the enclosing `WebSocket.send` (a self-loop marked `isResolved: true`), and matched `self.<obj>` against file names. It now leaves a `this.<field>.<method>()` call unresolved and applies the same receiver rules (shared in `src/graph/callTargetRules.ts`).
+  - **Both graphs:** names are now case-sensitive, and a constructor only reaches a class of exactly that name. JS method signature lines are no longer read as calls (#95).
+  - **Measured on pre-registered 40-edge samples** (`docs/engineering-log/GRAPH_PRECISION_2026-10-31.md`):
+    - sampled precision rose from 24-79% to 95-100% in both graphs on 3 repos (held-out tinydb: 53% -> 95% and 79% -> 98%);
+    - recall on the 15 benchmark call-graph edges went 14 -> 14 (program graph) and 12 -> 13 (`call_graph_v1`);
+    - about 1 in 8 sampled true edges is now unresolved instead of resolved.
+  - **Gate replay:** no change in check 6c2 on 36 stored answers. `scripts/replay_gate_on_stored_runs.js` gained `--call-graph` to make that replay possible.
+  - **Behaviour change:** MCP `get_dependents`/`get_dependencies`, program-graph evidence items, impact/blast-radius walks and `flow_trace` items now see fewer edges.
+  - **Pinned by** `programGraphCallPrecision.test.ts` (15 tests) and `callGraphEdgePrecision.test.ts` (14 tests).
 - **Gate check 1 no longer pairs a number with a fact whose name only occurs inside another word
   (ledger #74 type D).** `findNearbyNumericFacts` matched a fact's name as a substring of the 150-char
   window, so urllib3's `redirect = 0` "contradicted" every status code in an answer that said

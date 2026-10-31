@@ -1,0 +1,2866 @@
+{
+ "diskcache": {
+  "programGraph": {
+   "population": 1095,
+   "popS1": 896,
+   "popS2": 613,
+   "sample": [
+    {
+     "id": "diskcache/core.py|274|reader.read|diskcache/core.py::read@1237",
+     "rank": "00d0c1e0",
+     "file": "diskcache/core.py",
+     "line": 274,
+     "callee": "reader.read",
+     "target": "diskcache/core.py::read@1237",
+     "caller": "fetch@254",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/persistent.py|961|self._cache.push|diskcache/persistent.py::push@932",
+     "rank": "018ae6ad",
+     "file": "diskcache/persistent.py",
+     "line": 961,
+     "callee": "self._cache.push",
+     "target": "diskcache/persistent.py::push@932",
+     "caller": "Index@675",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tests/stress_test_deque.py|142|co.deque|diskcache/persistent.py::Deque@49",
+     "rank": "01bcc4ec",
+     "file": "tests/stress_test_deque.py",
+     "line": 142,
+     "callee": "co.deque",
+     "target": "diskcache/persistent.py::Deque@49",
+     "caller": "test@140",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/djangocache.py|125|self._cache.get|diskcache/core.py::get@358",
+     "rank": "01ec090b",
+     "file": "diskcache/djangocache.py",
+     "line": 125,
+     "callee": "self._cache.get",
+     "target": "diskcache/core.py::get@358",
+     "caller": "get@98",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/djangocache.py|354|self._cache.close|diskcache/fanout.py::close@515",
+     "rank": "0217e1dd",
+     "file": "diskcache/djangocache.py",
+     "line": 354,
+     "callee": "self._cache.close",
+     "target": "diskcache/fanout.py::close@515",
+     "caller": "close@351",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tests/benchmark_djangocache.py|50|obj.get|diskcache/core.py::get@358",
+     "rank": "02542da1",
+     "file": "tests/benchmark_djangocache.py",
+     "line": 50,
+     "callee": "obj.get",
+     "target": "diskcache/core.py::get@358",
+     "caller": "worker@30",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/fanout.py|311|self.get|diskcache/core.py::get@165",
+     "rank": "02cea3b2",
+     "file": "diskcache/fanout.py",
+     "line": 311,
+     "callee": "self.get",
+     "target": "diskcache/core.py::get@165",
+     "caller": "read@303",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/fanout.py|371|shard.delete|diskcache/fanout.py::delete@355",
+     "rank": "02ead9d3",
+     "file": "diskcache/fanout.py",
+     "line": 371,
+     "callee": "shard.delete",
+     "target": "diskcache/fanout.py::delete@355",
+     "caller": "FanoutCache@16",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tests/stress_test_core.py|302|stress_test|tests/stress_test_core.py::stress_test@229",
+     "rank": "03216662",
+     "file": "tests/stress_test_core.py",
+     "line": 302,
+     "callee": "stress_test",
+     "target": "tests/stress_test_core.py::stress_test@229",
+     "caller": "stress_test_none@300",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/core.py|1044|self._disk.put|diskcache/core.py::put@353",
+     "rank": "03641a54",
+     "file": "diskcache/core.py",
+     "line": 1044,
+     "callee": "self._disk.put",
+     "target": "diskcache/core.py::put@353",
+     "caller": "incr@1018",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/persistent.py|1065|Index|diskcache/djangocache.py::index@57",
+     "rank": "03ab4643",
+     "file": "diskcache/persistent.py",
+     "line": 1065,
+     "callee": "Index",
+     "target": "diskcache/djangocache.py::index@57",
+     "caller": "values@1062",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/persistent.py|853|Index|diskcache/djangocache.py::index@57",
+     "rank": "03b99e74",
+     "file": "diskcache/persistent.py",
+     "line": 853,
+     "callee": "Index",
+     "target": "diskcache/djangocache.py::index@57",
+     "caller": "peekitem@850",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/fanout.py|677|Cache|diskcache/fanout.py::cache@577",
+     "rank": "0469a83a",
+     "file": "diskcache/fanout.py",
+     "line": 677,
+     "callee": "Cache",
+     "target": "diskcache/fanout.py::cache@577",
+     "caller": "index@650",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/djangocache.py|281|self.incr|diskcache/djangocache.py::incr@226",
+     "rank": "046d1c7e",
+     "file": "diskcache/djangocache.py",
+     "line": 281,
+     "callee": "self.incr",
+     "target": "diskcache/djangocache.py::incr@226",
+     "caller": "decr@255",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tests/stress_test_deque.py|125|deque.rotate|diskcache/persistent.py::rotate@598",
+     "rank": "000b1788",
+     "file": "tests/stress_test_deque.py",
+     "line": 125,
+     "callee": "deque.rotate",
+     "target": "diskcache/persistent.py::rotate@598",
+     "caller": "stress_rotate@119",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "diskcache/core.py|808|self._row_insert|diskcache/core.py::_row_insert@854",
+     "rank": "02e9680c",
+     "file": "diskcache/core.py",
+     "line": 808,
+     "callee": "self._row_insert",
+     "target": "diskcache/core.py::_row_insert@854",
+     "caller": "set@749",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tests/issue_85.py|112|values.append|diskcache/persistent.py::append@328",
+     "rank": "0367043b",
+     "file": "tests/issue_85.py",
+     "line": 112,
+     "callee": "values.append",
+     "target": "diskcache/persistent.py::append@328",
+     "caller": "run@101",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "diskcache/persistent.py|361|self._cache.transact|diskcache/fanout.py::transact@69",
+     "rank": "047cddf0",
+     "file": "diskcache/persistent.py",
+     "line": 361,
+     "callee": "self._cache.transact",
+     "target": "diskcache/fanout.py::transact@69",
+     "caller": "appendleft@348",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tests/stress_test_fanout.py|110|make_keys|tests/stress_test_core.py::make_keys@26",
+     "rank": "047e4c77",
+     "file": "tests/stress_test_fanout.py",
+     "line": 110,
+     "callee": "make_keys",
+     "target": "tests/stress_test_core.py::make_keys@26",
+     "caller": "key_ops@109",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/djangocache.py|345|self._cache.cull|diskcache/core.py::cull@2101",
+     "rank": "04aaf3d1",
+     "file": "diskcache/djangocache.py",
+     "line": 345,
+     "callee": "self._cache.cull",
+     "target": "diskcache/core.py::cull@2101",
+     "caller": "cull@339",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tests/issue_85.py|47|shard._sql|diskcache/core.py::_sql@646",
+     "rank": "04e13def",
+     "file": "tests/issue_85.py",
+     "line": 47,
+     "callee": "shard._sql",
+     "target": "diskcache/core.py::_sql@646",
+     "caller": "show_sqlite_compile_options@45",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "diskcache/recipes.py|293|cache.transact|diskcache/core.py::transact@677",
+     "rank": "053fa819",
+     "file": "diskcache/recipes.py",
+     "line": 293,
+     "callee": "cache.transact",
+     "target": "diskcache/core.py::transact@677",
+     "caller": "throttle@254",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/fanout.py|641|Cache|diskcache/fanout.py::cache@577",
+     "rank": "05d1e7a2",
+     "file": "diskcache/fanout.py",
+     "line": 641,
+     "callee": "Cache",
+     "target": "diskcache/fanout.py::cache@577",
+     "caller": "deque@616",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tests/stress_test_deque.py|144|stress|tests/stress_test_index.py::stress@75",
+     "rank": "0631d00e",
+     "file": "tests/stress_test_deque.py",
+     "line": 144,
+     "callee": "stress",
+     "target": "tests/stress_test_index.py::stress@75",
+     "caller": "test@140",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/recipes.py|50|self._cache.set|diskcache/core.py::set@749",
+     "rank": "065802e8",
+     "file": "diskcache/recipes.py",
+     "line": 50,
+     "callee": "self._cache.set",
+     "target": "diskcache/core.py::set@749",
+     "caller": "add@44",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/persistent.py|452|self._cache.peek|diskcache/persistent.py::peek@431",
+     "rank": "068b10eb",
+     "file": "diskcache/persistent.py",
+     "line": 452,
+     "callee": "self._cache.peek",
+     "target": "diskcache/persistent.py::peek@431",
+     "caller": "Deque@49",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/fanout.py|533|self.__init__|diskcache/core.py::__init__@106",
+     "rank": "06ae4d83",
+     "file": "diskcache/fanout.py",
+     "line": 533,
+     "callee": "self.__init__",
+     "target": "diskcache/core.py::__init__@106",
+     "caller": "__setstate__@532",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/persistent.py|96|Cache|diskcache/djangocache.py::cache@38",
+     "rank": "06bdea4e",
+     "file": "diskcache/persistent.py",
+     "line": 96,
+     "callee": "Cache",
+     "target": "diskcache/djangocache.py::cache@38",
+     "caller": "fromcache@92",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/recipes.py|478|cache.set|diskcache/djangocache.py::set@139",
+     "rank": "06c58279",
+     "file": "diskcache/recipes.py",
+     "line": 478,
+     "callee": "cache.set",
+     "target": "diskcache/djangocache.py::set@139",
+     "caller": "memoize_stampede@358",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/djangocache.py|29|params.get|diskcache/core.py::get@358",
+     "rank": "06ca8a0d",
+     "file": "diskcache/djangocache.py",
+     "line": 29,
+     "callee": "params.get",
+     "target": "diskcache/core.py::get@358",
+     "caller": "__init__@20",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tests/stress_test_deque_mp.py|74|deque.pop|diskcache/djangocache.py::pop@185",
+     "rank": "06d80347",
+     "file": "tests/stress_test_deque_mp.py",
+     "line": 74,
+     "callee": "deque.pop",
+     "target": "diskcache/djangocache.py::pop@185",
+     "caller": "stress_pop@71",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tests/benchmark_core.py|116|obj.get|diskcache/core.py::get@165",
+     "rank": "0703f99d",
+     "file": "tests/benchmark_core.py",
+     "line": 116,
+     "callee": "obj.get",
+     "target": "diskcache/core.py::get@165",
+     "caller": "worker@100",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tests/stress_test_index.py|17|functions.append|diskcache/persistent.py::append@328",
+     "rank": "0803e1d9",
+     "file": "tests/stress_test_index.py",
+     "line": 17,
+     "callee": "functions.append",
+     "target": "diskcache/persistent.py::append@328",
+     "caller": "register@16",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "diskcache/core.py|1777|self._disk.get|diskcache/core.py::get@165",
+     "rank": "08148fd1",
+     "file": "diskcache/core.py",
+     "line": 1777,
+     "callee": "self._disk.get",
+     "target": "diskcache/core.py::get@165",
+     "caller": "peekitem@1717",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/core.py|1634|Cache|diskcache/core.py::Cache@417",
+     "rank": "0844128d",
+     "file": "diskcache/core.py",
+     "line": 1634,
+     "callee": "Cache",
+     "target": "diskcache/core.py::Cache@417",
+     "caller": "peek@1606",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/persistent.py|540|Deque|diskcache/djangocache.py::deque@47",
+     "rank": "08df4070",
+     "file": "diskcache/persistent.py",
+     "line": 540,
+     "callee": "Deque",
+     "target": "diskcache/djangocache.py::deque@47",
+     "caller": "remove@537",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/core.py|1482|self._row_insert|diskcache/core.py::_row_insert@854",
+     "rank": "093ab783",
+     "file": "diskcache/core.py",
+     "line": 1482,
+     "callee": "self._row_insert",
+     "target": "diskcache/core.py::_row_insert@854",
+     "caller": "push@1387",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "diskcache/recipes.py|433|cache.get|diskcache/core.py::get@358",
+     "rank": "0965fb32",
+     "file": "diskcache/recipes.py",
+     "line": 433,
+     "callee": "cache.get",
+     "target": "diskcache/core.py::get@358",
+     "caller": "memoize_stampede@358",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/fanout.py|219|shard.incr|diskcache/djangocache.py::incr@226",
+     "rank": "098511c0",
+     "file": "diskcache/fanout.py",
+     "line": 219,
+     "callee": "shard.incr",
+     "target": "diskcache/djangocache.py::incr@226",
+     "caller": "incr@192",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/recipes.py|176|self._cache.set|diskcache/djangocache.py::set@139",
+     "rank": "09c90cdb",
+     "file": "diskcache/recipes.py",
+     "line": 176,
+     "callee": "self._cache.set",
+     "target": "diskcache/djangocache.py::set@139",
+     "caller": "release@166",
+     "S1": true,
+     "S2": true
+    }
+   ]
+  },
+  "callGraphV1": {
+   "population": 351,
+   "popS1": 194,
+   "popS2": 196,
+   "sample": [
+    {
+     "id": "diskcache/core.py|585|self.drop_tag_index|diskcache/core.py::Cache.drop_tag_index@2037",
+     "rank": "0051e180",
+     "file": "diskcache/core.py",
+     "line": 585,
+     "callee": "self.drop_tag_index",
+     "target": "diskcache/core.py::Cache.drop_tag_index@2037",
+     "caller": "Cache.__init__@420",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/fanout.py|641|Cache|diskcache/fanout.py::FanoutCache.cache@577",
+     "rank": "00caaf6e",
+     "file": "diskcache/fanout.py",
+     "line": 641,
+     "callee": "Cache",
+     "target": "diskcache/fanout.py::FanoutCache.cache@577",
+     "caller": "FanoutCache.deque@616",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/djangocache.py|224|self._cache.delete|diskcache/core.py::Cache.delete@1367",
+     "rank": "018014bc",
+     "file": "diskcache/djangocache.py",
+     "line": 224,
+     "callee": "self._cache.delete",
+     "target": "diskcache/core.py::Cache.delete@1367",
+     "caller": "DjangoCache.delete@213",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/fanout.py|408|shard.check|diskcache/fanout.py::FanoutCache.check@388",
+     "rank": "0200ad35",
+     "file": "diskcache/fanout.py",
+     "line": 408,
+     "callee": "shard.check",
+     "target": "diskcache/fanout.py::FanoutCache.check@388",
+     "caller": "FanoutCache.check@388",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/persistent.py|1209|self._cache.memoize|diskcache/core.py::Cache.memoize@1795",
+     "rank": "0514af2b",
+     "file": "diskcache/persistent.py",
+     "line": 1209,
+     "callee": "self._cache.memoize",
+     "target": "diskcache/core.py::Cache.memoize@1795",
+     "caller": "Index.memoize@1154",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/djangocache.py|137|self._cache.read|diskcache/core.py::Cache.read@1237",
+     "rank": "066f15d6",
+     "file": "diskcache/djangocache.py",
+     "line": 137,
+     "callee": "self._cache.read",
+     "target": "diskcache/core.py::Cache.read@1237",
+     "caller": "DjangoCache.read@127",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/persistent.py|361|self._cache.transact|diskcache/core.py::Cache.transact@678",
+     "rank": "0819c35a",
+     "file": "diskcache/persistent.py",
+     "line": 361,
+     "callee": "self._cache.transact",
+     "target": "diskcache/core.py::Cache.transact@678",
+     "caller": "Deque.appendleft@348",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/core.py|478|self.reset|diskcache/core.py::Cache.reset@2373",
+     "rank": "08900482",
+     "file": "diskcache/core.py",
+     "line": 478,
+     "callee": "self.reset",
+     "target": "diskcache/core.py::Cache.reset@2373",
+     "caller": "Cache.__init__@420",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/persistent.py|866|self._cache.peekitem|diskcache/core.py::Cache.peekitem@1717",
+     "rank": "0cfa7550",
+     "file": "diskcache/persistent.py",
+     "line": 866,
+     "callee": "self._cache.peekitem",
+     "target": "diskcache/core.py::Cache.peekitem@1717",
+     "caller": "Index.peekitem@850",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tests/stress_test_fanout.py|283|stress_test|tests/stress_test_fanout.py::stress_test@220",
+     "rank": "0d9a5f95",
+     "file": "tests/stress_test_fanout.py",
+     "line": 283,
+     "callee": "stress_test",
+     "target": "tests/stress_test_fanout.py::stress_test@220",
+     "caller": "stress_test_lru@281",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tests/stress_test_core.py|302|stress_test|tests/stress_test_core.py::stress_test@229",
+     "rank": "0e64a657",
+     "file": "tests/stress_test_core.py",
+     "line": 302,
+     "callee": "stress_test",
+     "target": "tests/stress_test_core.py::stress_test@229",
+     "caller": "stress_test_none@300",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/core.py|274|reader.read|diskcache/core.py::Cache.read@1237",
+     "rank": "13230d01",
+     "file": "diskcache/core.py",
+     "line": 274,
+     "callee": "reader.read",
+     "target": "diskcache/core.py::Cache.read@1237",
+     "caller": "Disk.fetch@254",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/recipes.py|59|self._cache.get|diskcache/core.py::Disk.get@165",
+     "rank": "135bcd63",
+     "file": "diskcache/recipes.py",
+     "line": 59,
+     "callee": "self._cache.get",
+     "target": "diskcache/core.py::Disk.get@165",
+     "caller": "Averager.get@57",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "diskcache/fanout.py|38|settings.pop|diskcache/fanout.py::FanoutCache.pop@327",
+     "rank": "14613953",
+     "file": "diskcache/fanout.py",
+     "line": 38,
+     "callee": "settings.pop",
+     "target": "diskcache/fanout.py::FanoutCache.pop@327",
+     "caller": "FanoutCache.__init__@19",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tests/utils.py|89|secs|tests/utils.py::secs@19",
+     "rank": "00658d90",
+     "file": "tests/utils.py",
+     "line": 89,
+     "callee": "secs",
+     "target": "tests/utils.py::secs@19",
+     "caller": "display@62",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tests/plot_early_recompute.py|40|make_timer|tests/plot_early_recompute.py::make_timer@13",
+     "rank": "01022131",
+     "file": "tests/plot_early_recompute.py",
+     "line": 40,
+     "callee": "make_timer",
+     "target": "tests/plot_early_recompute.py::make_timer@13",
+     "caller": "make_worker@34",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "diskcache/core.py|467|DEFAULT_SETTINGS.copy|diskcache/persistent.py::Deque.copy@383",
+     "rank": "010d89c3",
+     "file": "diskcache/core.py",
+     "line": 467,
+     "callee": "DEFAULT_SETTINGS.copy",
+     "target": "diskcache/persistent.py::Deque.copy@383",
+     "caller": "Cache.__init__@420",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "tests/stress_test_deque.py|81|sequence.append|diskcache/persistent.py::Deque.append@328",
+     "rank": "01e8a5db",
+     "file": "tests/stress_test_deque.py",
+     "line": 81,
+     "callee": "sequence.append",
+     "target": "diskcache/persistent.py::Deque.append@328",
+     "caller": "stress_append@79",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "tests/stress_test_deque_mp.py|118|it.count|diskcache/persistent.py::Deque.count@388",
+     "rank": "024c6a2b",
+     "file": "tests/stress_test_deque_mp.py",
+     "line": 118,
+     "callee": "it.count",
+     "target": "diskcache/persistent.py::Deque.count@388",
+     "caller": "test@108",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "diskcache/fanout.py|421|self._remove|diskcache/fanout.py::FanoutCache._remove@480",
+     "rank": "0625033c",
+     "file": "diskcache/fanout.py",
+     "line": 421,
+     "callee": "self._remove",
+     "target": "diskcache/fanout.py::FanoutCache._remove@480",
+     "caller": "FanoutCache.expire@411",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "diskcache/core.py|1165|self._sql|diskcache/core.py::Cache._sql@647",
+     "rank": "063bde4f",
+     "file": "diskcache/core.py",
+     "line": 1165,
+     "callee": "self._sql",
+     "target": "diskcache/core.py::Cache._sql@647",
+     "caller": "Cache.get@1123",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tests/stress_test_deque.py|124|sequence.rotate|diskcache/persistent.py::Deque.rotate@598",
+     "rank": "06ea0d80",
+     "file": "tests/stress_test_deque.py",
+     "line": 124,
+     "callee": "sequence.rotate",
+     "target": "diskcache/persistent.py::Deque.rotate@598",
+     "caller": "stress_rotate@121",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "tests/plot.py|150|make_plot|tests/plot.py::make_plot@84",
+     "rank": "098c044b",
+     "file": "tests/plot.py",
+     "line": 150,
+     "callee": "make_plot",
+     "target": "tests/plot.py::make_plot@84",
+     "caller": "main@133",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tests/stress_test_index_mp.py|60|index.popitem|diskcache/persistent.py::Index.popitem@898",
+     "rank": "09dad977",
+     "file": "tests/stress_test_index_mp.py",
+     "line": 60,
+     "callee": "index.popitem",
+     "target": "diskcache/persistent.py::Index.popitem@898",
+     "caller": "stress_popitem@57",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "tests/benchmark_core.py|137|timings[action + '-miss'].append|diskcache/persistent.py::Deque.append@328",
+     "rank": "0a0a49a0",
+     "file": "tests/benchmark_core.py",
+     "line": 137,
+     "callee": "timings[action + '-miss'].append",
+     "target": "diskcache/persistent.py::Deque.append@328",
+     "caller": "worker@100",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "diskcache/core.py|1061|self._row_insert|diskcache/core.py::Cache._row_insert@854",
+     "rank": "0d1d428e",
+     "file": "diskcache/core.py",
+     "line": 1061,
+     "callee": "self._row_insert",
+     "target": "diskcache/core.py::Cache._row_insert@854",
+     "caller": "Cache.incr@1018",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tests/issue_85.py|112|values.append|diskcache/persistent.py::Deque.append@328",
+     "rank": "0da61a62",
+     "file": "tests/issue_85.py",
+     "line": 112,
+     "callee": "values.append",
+     "target": "diskcache/persistent.py::Deque.append@328",
+     "caller": "run@101",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "diskcache/core.py|705|self._transact|diskcache/core.py::Cache._transact@709",
+     "rank": "0db3882c",
+     "file": "diskcache/core.py",
+     "line": 705,
+     "callee": "self._transact",
+     "target": "diskcache/core.py::Cache._transact@709",
+     "caller": "Cache.transact@678",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tests/issue_85.py|47|shard._sql|diskcache/core.py::Cache._sql@647",
+     "rank": "11b94a91",
+     "file": "tests/issue_85.py",
+     "line": 47,
+     "callee": "shard._sql",
+     "target": "diskcache/core.py::Cache._sql@647",
+     "caller": "show_sqlite_compile_options@45",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "tests/stress_test_index_mp.py|18|functions.append|diskcache/persistent.py::Deque.append@328",
+     "rank": "12a39bc3",
+     "file": "tests/stress_test_index_mp.py",
+     "line": 18,
+     "callee": "functions.append",
+     "target": "diskcache/persistent.py::Deque.append@328",
+     "caller": "register@17",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "diskcache/persistent.py|559|_cache.iterkeys|diskcache/core.py::Cache.iterkeys@2208",
+     "rank": "14cc799b",
+     "file": "diskcache/persistent.py",
+     "line": 559,
+     "callee": "_cache.iterkeys",
+     "target": "diskcache/core.py::Cache.iterkeys@2208",
+     "caller": "Deque.remove@537",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "diskcache/djangocache.py|438|self.set|diskcache/djangocache.py::DjangoCache.set@139",
+     "rank": "15d5e3b0",
+     "file": "diskcache/djangocache.py",
+     "line": 438,
+     "callee": "self.set",
+     "target": "diskcache/djangocache.py::DjangoCache.set@139",
+     "caller": "DjangoCache.wrapper@425",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "diskcache/core.py|2180|self._select_delete|diskcache/core.py::Cache._select_delete@2182",
+     "rank": "17014604",
+     "file": "diskcache/core.py",
+     "line": 2180,
+     "callee": "self._select_delete",
+     "target": "diskcache/core.py::Cache._select_delete@2182",
+     "caller": "Cache.clear@2156",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tests/stress_test_deque.py|114|sequence.reverse|diskcache/persistent.py::Deque.reverse@574",
+     "rank": "1750312f",
+     "file": "tests/stress_test_deque.py",
+     "line": 114,
+     "callee": "sequence.reverse",
+     "target": "diskcache/persistent.py::Deque.reverse@574",
+     "caller": "stress_reverse@113",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "tests/plot_early_recompute.py|159|make_worker|tests/plot_early_recompute.py::make_worker@34",
+     "rank": "187975ef",
+     "file": "tests/plot_early_recompute.py",
+     "line": 159,
+     "callee": "make_worker",
+     "target": "tests/plot_early_recompute.py::make_worker@34",
+     "caller": "main@119",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "diskcache/core.py|2072|self._select_delete|diskcache/core.py::Cache._select_delete@2182",
+     "rank": "1879e499",
+     "file": "diskcache/core.py",
+     "line": 2072,
+     "callee": "self._select_delete",
+     "target": "diskcache/core.py::Cache._select_delete@2182",
+     "caller": "Cache.evict@2047",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tests/plot_early_recompute.py|87|frange|tests/plot_early_recompute.py::frange@62",
+     "rank": "187c3020",
+     "file": "tests/plot_early_recompute.py",
+     "line": 87,
+     "callee": "frange",
+     "target": "tests/plot_early_recompute.py::frange@62",
+     "caller": "plot@69",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tests/utils.py|50|run|tests/utils.py::run@34",
+     "rank": "18819a7b",
+     "file": "tests/utils.py",
+     "line": 50,
+     "callee": "run",
+     "target": "tests/utils.py::run@34",
+     "caller": "mount_ramdisk@42",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tests/stress_test_core.py|165|timings[action].append|diskcache/persistent.py::Deque.append@328",
+     "rank": "18b61d85",
+     "file": "tests/stress_test_core.py",
+     "line": 165,
+     "callee": "timings[action].append",
+     "target": "diskcache/persistent.py::Deque.append@328",
+     "caller": "worker@133",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "tests/plot.py|147|parse_data|tests/plot.py::parse_data@32",
+     "rank": "1996461a",
+     "file": "tests/plot.py",
+     "line": 147,
+     "callee": "parse_data",
+     "target": "tests/plot.py::parse_data@32",
+     "caller": "main@133",
+     "S1": false,
+     "S2": false
+    }
+   ]
+  },
+  "groundTruthRecall": [
+   {
+    "edge": "set->_cull",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "diskcache/core.py::_cull@877"
+    ],
+    "v1Targets": [
+     "diskcache/core.py::Cache._cull@877"
+    ]
+   },
+   {
+    "edge": "add->_cull",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "diskcache/core.py::_cull@877"
+    ],
+    "v1Targets": [
+     "diskcache/core.py::Cache._cull@877"
+    ]
+   },
+   {
+    "edge": "incr->_cull",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "diskcache/core.py::_cull@877"
+    ],
+    "v1Targets": [
+     "diskcache/core.py::Cache._cull@877"
+    ]
+   },
+   {
+    "edge": "push->_cull",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "diskcache/core.py::_cull@877"
+    ],
+    "v1Targets": [
+     "diskcache/core.py::Cache._cull@877"
+    ]
+   },
+   {
+    "edge": "decr->incr",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "diskcache/core.py::incr@1018",
+     "diskcache/djangocache.py::incr@226",
+     "diskcache/fanout.py::incr@192"
+    ],
+    "v1Targets": [
+     "diskcache/core.py::Cache.incr@1018"
+    ]
+   },
+   {
+    "edge": "__cache_key__->args_to_key",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "diskcache/core.py::args_to_key@387"
+    ],
+    "v1Targets": [
+     "diskcache/core.py::args_to_key@387"
+    ]
+   },
+   {
+    "edge": "wrapper->self.get",
+    "programGraph": true,
+    "callGraphV1": false,
+    "pgTargets": [
+     "diskcache/core.py::get@165",
+     "diskcache/core.py::get@358",
+     "diskcache/core.py::get@1123"
+    ],
+    "v1Targets": []
+   },
+   {
+    "edge": "wrapper->self.set",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "diskcache/core.py::set@749",
+     "diskcache/djangocache.py::set@139",
+     "diskcache/fanout.py::set@102"
+    ],
+    "v1Targets": [
+     "diskcache/core.py::Cache.set@749"
+    ]
+   }
+  ]
+ },
+ "ws": {
+  "programGraph": {
+   "population": 421,
+   "popS1": 168,
+   "popS2": 138,
+   "sample": [
+    {
+     "id": "lib/websocket-server.js|287|subprotocol.parse|lib/extension.js::parse@27",
+     "rank": "01ef69af",
+     "file": "lib/websocket-server.js",
+     "line": 287,
+     "callee": "subprotocol.parse",
+     "target": "lib/extension.js::parse@27",
+     "caller": "handleUpgrade@244",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "lib/websocket-server.js|278|abortHandshake|lib/websocket-server.js::abortHandshake@505",
+     "rank": "0208d302",
+     "file": "lib/websocket-server.js",
+     "line": 278,
+     "callee": "abortHandshake",
+     "target": "lib/websocket-server.js::abortHandshake@505",
+     "caller": "handleUpgrade@244",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket.js|54|constructor|lib/event-target.js::constructor@66",
+     "rank": "02d8b462",
+     "file": "lib/websocket.js",
+     "line": 54,
+     "callee": "constructor",
+     "target": "lib/event-target.js::constructor@66",
+     "caller": "constructor@54",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket.js|1199|websocket.close|lib/websocket.js::close@315",
+     "rank": "03334a86",
+     "file": "lib/websocket.js",
+     "line": 1199,
+     "callee": "websocket.close",
+     "target": "lib/websocket.js::close@315",
+     "caller": "receiverOnConclude@1187",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "lib/websocket-server.js|169|close|lib/websocket.js::close@315",
+     "rank": "0333e980",
+     "file": "lib/websocket-server.js",
+     "line": 169,
+     "callee": "close",
+     "target": "lib/websocket.js::close@315",
+     "caller": "close@169",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket.js|441|resume|lib/websocket.js::resume@1290",
+     "rank": "0b9da422",
+     "file": "lib/websocket.js",
+     "line": 441,
+     "callee": "resume",
+     "target": "lib/websocket.js::resume@1290",
+     "caller": "resume@441",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "lib/receiver.js|51|constructor|lib/event-target.js::constructor@24",
+     "rank": "0c01c4d2",
+     "file": "lib/receiver.js",
+     "line": 51,
+     "callee": "constructor",
+     "target": "lib/event-target.js::constructor@24",
+     "caller": "constructor@51",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket-server.js|353|abortHandshake|lib/websocket-server.js::abortHandshake@505",
+     "rank": "0c0969be",
+     "file": "lib/websocket-server.js",
+     "line": 353,
+     "callee": "abortHandshake",
+     "target": "lib/websocket-server.js::abortHandshake@505",
+     "caller": "handleUpgrade@244",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "lib/event-target.js|66|constructor|lib/event-target.js::constructor@115",
+     "rank": "0c24b7bc",
+     "file": "lib/event-target.js",
+     "line": 66,
+     "callee": "constructor",
+     "target": "lib/event-target.js::constructor@115",
+     "caller": "constructor@66",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "lib/permessage-deflate.js|383|this._inflate.close|lib/websocket.js::close@315",
+     "rank": "0de20201",
+     "file": "lib/permessage-deflate.js",
+     "line": 383,
+     "callee": "this._inflate.close",
+     "target": "lib/websocket.js::close@315",
+     "caller": "_decompress@341",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "lib/websocket.js|1021|abortHandshake|lib/websocket-server.js::abortHandshake@505",
+     "rank": "0e0eb036",
+     "file": "lib/websocket.js",
+     "line": 1021,
+     "callee": "abortHandshake",
+     "target": "lib/websocket-server.js::abortHandshake@505",
+     "caller": "initAsClient@680",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket.js|119|binaryType|lib/websocket.js::binaryType@115",
+     "rank": "0fd4566f",
+     "file": "lib/websocket.js",
+     "line": 119,
+     "callee": "binaryType",
+     "target": "lib/websocket.js::binaryType@115",
+     "caller": "binaryType@119",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket.js|1080|websocket.emitClose|lib/stream.js::emitClose@13",
+     "rank": "1163480f",
+     "file": "lib/websocket.js",
+     "line": 1080,
+     "callee": "websocket.emitClose",
+     "target": "lib/stream.js::emitClose@13",
+     "caller": "emitErrorAndClose@1072",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/duplex-pair.js|48|_write|lib/receiver.js::_write@96",
+     "rank": "11b7cdff",
+     "file": "test/duplex-pair.js",
+     "line": 48,
+     "callee": "_write",
+     "target": "lib/receiver.js::_write@96",
+     "caller": "_write@48",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "lib/sender.js|529|Sender.frame|lib/sender.js::frame@79",
+     "rank": "085e0798",
+     "file": "lib/sender.js",
+     "line": 529,
+     "callee": "Sender.frame",
+     "target": "lib/sender.js::frame@79",
+     "caller": "dispatch@506",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "examples/express-session-parse/index.js|14|express|examples/server-stats/index.js::express@3",
+     "rank": "03597189",
+     "file": "examples/express-session-parse/index.js",
+     "line": 14,
+     "callee": "express",
+     "target": "examples/server-stats/index.js::express@3",
+     "caller": "app@14",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "bench/parser.benchmark.js|35|createBinaryFrame|bench/parser.benchmark.js::createBinaryFrame@18",
+     "rank": "04d6edd7",
+     "file": "bench/parser.benchmark.js",
+     "line": 35,
+     "callee": "createBinaryFrame",
+     "target": "bench/parser.benchmark.js::createBinaryFrame@18",
+     "caller": "pingFrame1@27",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/sender.js|450|Error|lib/event-target.js::error@125",
+     "rank": "05a16ca7",
+     "file": "lib/sender.js",
+     "line": 450,
+     "callee": "Error",
+     "target": "lib/event-target.js::error@125",
+     "caller": "getBlobData@442",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/receiver.js|232|this.createError|lib/receiver.js::createError@728",
+     "rank": "0749d58a",
+     "file": "lib/receiver.js",
+     "line": 232,
+     "callee": "this.createError",
+     "target": "lib/receiver.js::createError@728",
+     "caller": "getInfo.if@231",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/receiver.js|104|this.createError|lib/receiver.js::createError@728",
+     "rank": "0a90ae20",
+     "file": "lib/receiver.js",
+     "line": 104,
+     "callee": "this.createError",
+     "target": "lib/receiver.js::createError@728",
+     "caller": "_write@96",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "test/duplex-pair.js|67|DuplexSocket|test/duplex-pair.js::DuplexSocket@33",
+     "rank": "0ad3c21c",
+     "file": "test/duplex-pair.js",
+     "line": 67,
+     "callee": "DuplexSocket",
+     "target": "test/duplex-pair.js::DuplexSocket@33",
+     "caller": "makeDuplexPair@65",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket.js|369|this._socket.pause|lib/websocket.js::pause@360",
+     "rank": "0d98f0f4",
+     "file": "lib/websocket.js",
+     "line": 369,
+     "callee": "this._socket.pause",
+     "target": "lib/websocket.js::pause@360",
+     "caller": "WebSocket@46",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "lib/receiver.js|351|this.createError|lib/receiver.js::createError@728",
+     "rank": "0dfb28e7",
+     "file": "lib/receiver.js",
+     "line": 351,
+     "callee": "this.createError",
+     "target": "lib/receiver.js::createError@728",
+     "caller": "getInfo.if@349",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/sender.js|464|toBuffer|lib/buffer-util.js::toBuffer@87",
+     "rank": "0f362dbd",
+     "file": "lib/sender.js",
+     "line": 464,
+     "callee": "toBuffer",
+     "target": "lib/buffer-util.js::toBuffer@87",
+     "caller": "getBlobData@442",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket.js|382|Error|lib/event-target.js::error@125",
+     "rank": "0fde1452",
+     "file": "lib/websocket.js",
+     "line": 382,
+     "callee": "Error",
+     "target": "lib/event-target.js::error@125",
+     "caller": "ping@380",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/extension.js|160|push|lib/extension.js::push@15",
+     "rank": "0fe052aa",
+     "file": "lib/extension.js",
+     "line": 160,
+     "callee": "push",
+     "target": "lib/extension.js::push@15",
+     "caller": "parse@27",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/sender.js|230|this.sendFrame|lib/sender.js::sendFrame@566",
+     "rank": "103dd4f3",
+     "file": "lib/sender.js",
+     "line": 230,
+     "callee": "this.sendFrame",
+     "target": "lib/sender.js::sendFrame@566",
+     "caller": "close@187",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/permessage-deflate.js|325|zlibLimiter.add|lib/limiter.js::add@33",
+     "rank": "12be2a91",
+     "file": "lib/permessage-deflate.js",
+     "line": 325,
+     "callee": "zlibLimiter.add",
+     "target": "lib/limiter.js::add@33",
+     "caller": "compress@324",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "lib/receiver.js|306|this.createError|lib/receiver.js::createError@728",
+     "rank": "12de87a4",
+     "file": "lib/receiver.js",
+     "line": 306,
+     "callee": "this.createError",
+     "target": "lib/receiver.js::createError@728",
+     "caller": "getInfo.else if@276",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket.js|1048|websocket.setSocket|lib/websocket.js::setSocket@226",
+     "rank": "13e7f5a6",
+     "file": "lib/websocket.js",
+     "line": 1048,
+     "callee": "websocket.setSocket",
+     "target": "lib/websocket.js::setSocket@226",
+     "caller": "initAsClient@680",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "examples/express-session-parse/public/app.js|45|WebSocket|test/autobahn-server.js::WebSocket@3",
+     "rank": "14473ac9",
+     "file": "examples/express-session-parse/public/app.js",
+     "line": 45,
+     "callee": "WebSocket",
+     "target": "test/autobahn-server.js::WebSocket@3",
+     "caller": "logical_unit@1",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket-server.js|66|constructor|lib/event-target.js::constructor@115",
+     "rank": "144ce17f",
+     "file": "lib/websocket-server.js",
+     "line": 66,
+     "callee": "constructor",
+     "target": "lib/event-target.js::constructor@115",
+     "caller": "constructor@66",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "lib/sender.js|327|this.enqueue|lib/sender.js::enqueue@554",
+     "rank": "145bc585",
+     "file": "lib/sender.js",
+     "line": 327,
+     "callee": "this.enqueue",
+     "target": "lib/sender.js::enqueue@554",
+     "caller": "pong@294",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket.js|401|this._sender.ping|lib/websocket.js::ping@380",
+     "rank": "14de256b",
+     "file": "lib/websocket.js",
+     "line": 401,
+     "callee": "this._sender.ping",
+     "target": "lib/websocket.js::ping@380",
+     "caller": "WebSocket@46",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "lib/receiver.js|408|this.consume|lib/receiver.js::consume@127",
+     "rank": "14e48678",
+     "file": "lib/receiver.js",
+     "line": 408,
+     "callee": "this.consume",
+     "target": "lib/receiver.js::consume@127",
+     "caller": "getPayloadLength64@402",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/extension.js|166|push|lib/extension.js::push@15",
+     "rank": "14e7e0e6",
+     "file": "lib/extension.js",
+     "line": 166,
+     "callee": "push",
+     "target": "lib/extension.js::push@15",
+     "caller": "parse@27",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/limiter.js|34|this.jobs.push|lib/extension.js::push@15",
+     "rank": "14fa08f9",
+     "file": "lib/limiter.js",
+     "line": 34,
+     "callee": "this.jobs.push",
+     "target": "lib/extension.js::push@15",
+     "caller": "add@33",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "lib/event-target.js|220|callListener|lib/event-target.js::callListener@286",
+     "rank": "15af260b",
+     "file": "lib/event-target.js",
+     "line": 220,
+     "callee": "callListener",
+     "target": "lib/event-target.js::callListener@286",
+     "caller": "addEventListener@189",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "lib/websocket.js|1366|websocket._receiver.write|test/sender.test.js::write@19",
+     "rank": "15d028e6",
+     "file": "lib/websocket.js",
+     "line": 1366,
+     "callee": "websocket._receiver.write",
+     "target": "test/sender.test.js::write@19",
+     "caller": "socketOnClose@1340",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "lib/websocket.js|414|Error|lib/event-target.js::error@125",
+     "rank": "18e03cbe",
+     "file": "lib/websocket.js",
+     "line": 414,
+     "callee": "Error",
+     "target": "lib/event-target.js::error@125",
+     "caller": "pong@412",
+     "S1": false,
+     "S2": false
+    }
+   ]
+  },
+  "callGraphV1": {
+   "population": 1629,
+   "popS1": 257,
+   "popS2": 955,
+   "sample": [
+    {
+     "id": "test/websocket.test.js|4655|ws.close|test/websocket.test.js::close@4055",
+     "rank": "00568a10",
+     "file": "test/websocket.test.js",
+     "line": 4655,
+     "callee": "ws.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|2868|wss.close|test/websocket.test.js::close@4055",
+     "rank": "006b8a2b",
+     "file": "test/websocket.test.js",
+     "line": 2868,
+     "callee": "wss.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|2459|ws.close|test/websocket.test.js::close@4055",
+     "rank": "00ec457b",
+     "file": "test/websocket.test.js",
+     "line": 2459,
+     "callee": "ws.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|4065|close|test/websocket.test.js::close@4055",
+     "rank": "018dcfcb",
+     "file": "test/websocket.test.js",
+     "line": 4065,
+     "callee": "close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "test/websocket.test.js|1962|redirectedServer.close|test/websocket.test.js::close@4055",
+     "rank": "03f44107",
+     "file": "test/websocket.test.js",
+     "line": 1962,
+     "callee": "redirectedServer.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|2914|wss.close|test/websocket.test.js::close@4055",
+     "rank": "06177ea8",
+     "file": "test/websocket.test.js",
+     "line": 2914,
+     "callee": "wss.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "lib/websocket.js|1011|abortHandshake|lib/websocket.js::abortHandshake@1121",
+     "rank": "06bd77a5",
+     "file": "lib/websocket.js",
+     "line": 1011,
+     "callee": "abortHandshake",
+     "target": "lib/websocket.js::abortHandshake@1121",
+     "caller": "anonymous@957",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "test/websocket.test.js|4632|ws.close|test/websocket.test.js::close@4055",
+     "rank": "0820b4b1",
+     "file": "test/websocket.test.js",
+     "line": 4632,
+     "callee": "ws.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|1903|ws.close|test/websocket.test.js::close@4055",
+     "rank": "0869d875",
+     "file": "test/websocket.test.js",
+     "line": 1903,
+     "callee": "ws.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|5055|serverWs.close|test/websocket.test.js::close@4055",
+     "rank": "08a2ff0c",
+     "file": "test/websocket.test.js",
+     "line": 5055,
+     "callee": "serverWs.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|3465|ws.close|test/websocket.test.js::close@4055",
+     "rank": "09118a41",
+     "file": "test/websocket.test.js",
+     "line": 3465,
+     "callee": "ws.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|3115|wss.close|test/websocket.test.js::close@4055",
+     "rank": "0945fe48",
+     "file": "test/websocket.test.js",
+     "line": 3115,
+     "callee": "wss.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|628|wss.close|test/websocket.test.js::close@4055",
+     "rank": "0973f4cc",
+     "file": "test/websocket.test.js",
+     "line": 628,
+     "callee": "wss.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|3180|ws.close|test/websocket.test.js::close@4055",
+     "rank": "099f9f3d",
+     "file": "test/websocket.test.js",
+     "line": 3180,
+     "callee": "ws.close",
+     "target": "test/websocket.test.js::close@4055",
+     "caller": "anonymous@5126",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "test/receiver.test.js|1184|Buffer.concat|lib/buffer-util.js::concat@15",
+     "rank": "00108127",
+     "file": "test/receiver.test.js",
+     "line": 1184,
+     "callee": "Buffer.concat",
+     "target": "lib/buffer-util.js::concat@15",
+     "caller": "anonymous@1298",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|63|WebSocket|lib/websocket.js::WebSocket@46",
+     "rank": "00169b10",
+     "file": "test/websocket.test.js",
+     "line": 63,
+     "callee": "WebSocket",
+     "target": "lib/websocket.js::WebSocket@46",
+     "caller": "anonymous@5126",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "test/websocket-server.test.js|1358|wss.address|lib/websocket-server.js::WebSocketServer.address@153",
+     "rank": "004fb809",
+     "file": "test/websocket-server.test.js",
+     "line": 1358,
+     "callee": "wss.address",
+     "target": "lib/websocket-server.js::WebSocketServer.address@153",
+     "caller": "anonymous@1416",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|2742|WebSocket|lib/websocket.js::WebSocket@46",
+     "rank": "008cee96",
+     "file": "test/websocket.test.js",
+     "line": 2742,
+     "callee": "WebSocket",
+     "target": "lib/websocket.js::WebSocket@46",
+     "caller": "anonymous@5126",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "test/websocket.test.js|4793|wss.address|lib/websocket-server.js::WebSocketServer.address@153",
+     "rank": "0093d688",
+     "file": "test/websocket.test.js",
+     "line": 4793,
+     "callee": "wss.address",
+     "target": "lib/websocket-server.js::WebSocketServer.address@153",
+     "caller": "anonymous@5126",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|3841|WebSocket|lib/websocket.js::WebSocket@46",
+     "rank": "0149debb",
+     "file": "test/websocket.test.js",
+     "line": 3841,
+     "callee": "WebSocket",
+     "target": "lib/websocket.js::WebSocket@46",
+     "caller": "anonymous@5126",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "test/websocket.test.js|5110|Buffer.concat|lib/buffer-util.js::concat@15",
+     "rank": "0168d528",
+     "file": "test/websocket.test.js",
+     "line": 5110,
+     "callee": "Buffer.concat",
+     "target": "lib/buffer-util.js::concat@15",
+     "caller": "anonymous@5126",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/permessage-deflate.test.js|49|PerMessageDeflate|lib/permessage-deflate.js::PerMessageDeflate@29",
+     "rank": "0171da79",
+     "file": "test/permessage-deflate.test.js",
+     "line": 49,
+     "callee": "PerMessageDeflate",
+     "target": "lib/permessage-deflate.js::PerMessageDeflate@29",
+     "caller": "anonymous@679",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "test/permessage-deflate.test.js|636|perMessageDeflate.accept|lib/permessage-deflate.js::PerMessageDeflate.accept@115",
+     "rank": "01749b39",
+     "file": "test/permessage-deflate.test.js",
+     "line": 636,
+     "callee": "perMessageDeflate.accept",
+     "target": "lib/permessage-deflate.js::PerMessageDeflate.accept@115",
+     "caller": "anonymous@679",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|2801|wss.address|lib/websocket-server.js::WebSocketServer.address@153",
+     "rank": "01acd630",
+     "file": "test/websocket.test.js",
+     "line": 2801,
+     "callee": "wss.address",
+     "target": "lib/websocket-server.js::WebSocketServer.address@153",
+     "caller": "anonymous@5126",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/create-websocket-stream.test.js|411|duplex.write|test/sender.test.js::MockSocket.write@19",
+     "rank": "01fa1e85",
+     "file": "test/create-websocket-stream.test.js",
+     "line": 411,
+     "callee": "duplex.write",
+     "target": "test/sender.test.js::MockSocket.write@19",
+     "caller": "anonymous@606",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|1629|server.address|lib/websocket-server.js::WebSocketServer.address@153",
+     "rank": "021a52f2",
+     "file": "test/websocket.test.js",
+     "line": 1629,
+     "callee": "server.address",
+     "target": "lib/websocket-server.js::WebSocketServer.address@153",
+     "caller": "anonymous@5126",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/websocket-server.test.js|131|WebSocket|lib/websocket.js::WebSocket@46",
+     "rank": "0272bf9a",
+     "file": "test/websocket-server.test.js",
+     "line": 131,
+     "callee": "WebSocket",
+     "target": "lib/websocket.js::WebSocket@46",
+     "caller": "anonymous@1416",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "test/websocket.test.js|3820|WebSocket|lib/websocket.js::WebSocket@46",
+     "rank": "02c27aa5",
+     "file": "test/websocket.test.js",
+     "line": 3820,
+     "callee": "WebSocket",
+     "target": "lib/websocket.js::WebSocket@46",
+     "caller": "anonymous@5126",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "test/receiver.test.js|239|Sender.frame|lib/sender.js::Sender.frame@79",
+     "rank": "036249b5",
+     "file": "test/receiver.test.js",
+     "line": 239,
+     "callee": "Sender.frame",
+     "target": "lib/sender.js::Sender.frame@79",
+     "caller": "anonymous@1298",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "lib/websocket.js|369|this._socket.pause|lib/websocket.js::WebSocket.pause@360",
+     "rank": "0370fccf",
+     "file": "lib/websocket.js",
+     "line": 369,
+     "callee": "this._socket.pause",
+     "target": "lib/websocket.js::WebSocket.pause@360",
+     "caller": "WebSocket.pause@360",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "lib/websocket.js|382|Error|lib/event-target.js::ErrorEvent.error@125",
+     "rank": "03b2f603",
+     "file": "lib/websocket.js",
+     "line": 382,
+     "callee": "Error",
+     "target": "lib/event-target.js::ErrorEvent.error@125",
+     "caller": "WebSocket.ping@380",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "test/websocket-server.test.js|1089|http.get|lib/websocket.js::get@611",
+     "rank": "03cfdd19",
+     "file": "test/websocket-server.test.js",
+     "line": 1089,
+     "callee": "http.get",
+     "target": "lib/websocket.js::get@611",
+     "caller": "anonymous@1416",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/receiver.test.js|100|Buffer.concat|lib/buffer-util.js::concat@15",
+     "rank": "0400a459",
+     "file": "test/receiver.test.js",
+     "line": 100,
+     "callee": "Buffer.concat",
+     "target": "lib/buffer-util.js::concat@15",
+     "caller": "anonymous@1298",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "lib/sender.js|573|this._socket.write|test/sender.test.js::MockSocket.write@19",
+     "rank": "040291f9",
+     "file": "lib/sender.js",
+     "line": 573,
+     "callee": "this._socket.write",
+     "target": "test/sender.test.js::MockSocket.write@19",
+     "caller": "Sender.sendFrame@566",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "lib/websocket.js|470|Error|lib/event-target.js::ErrorEvent.error@125",
+     "rank": "04ac33e9",
+     "file": "lib/websocket.js",
+     "line": 470,
+     "callee": "Error",
+     "target": "lib/event-target.js::ErrorEvent.error@125",
+     "caller": "WebSocket.send@468",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "test/websocket.test.js|2239|server.address|lib/websocket-server.js::WebSocketServer.address@153",
+     "rank": "04fafedc",
+     "file": "test/websocket.test.js",
+     "line": 2239,
+     "callee": "server.address",
+     "target": "lib/websocket-server.js::WebSocketServer.address@153",
+     "caller": "anonymous@5126",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|3899|ws.addEventListener|lib/event-target.js::addEventListener@189",
+     "rank": "04fb425a",
+     "file": "test/websocket.test.js",
+     "line": 3899,
+     "callee": "ws.addEventListener",
+     "target": "lib/event-target.js::addEventListener@189",
+     "caller": "anonymous@5126",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/websocket.test.js|4906|WebSocket|lib/websocket.js::WebSocket@46",
+     "rank": "054f3e80",
+     "file": "test/websocket.test.js",
+     "line": 4906,
+     "callee": "WebSocket",
+     "target": "lib/websocket.js::WebSocket@46",
+     "caller": "anonymous@5126",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "test/permessage-deflate.test.js|652|perMessageDeflate.accept|lib/permessage-deflate.js::PerMessageDeflate.accept@115",
+     "rank": "054f91aa",
+     "file": "test/permessage-deflate.test.js",
+     "line": 652,
+     "callee": "perMessageDeflate.accept",
+     "target": "lib/permessage-deflate.js::PerMessageDeflate.accept@115",
+     "caller": "anonymous@679",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "test/receiver.test.js|921|receiver.write|test/sender.test.js::MockSocket.write@19",
+     "rank": "0560fc2d",
+     "file": "test/receiver.test.js",
+     "line": 921,
+     "callee": "receiver.write",
+     "target": "test/sender.test.js::MockSocket.write@19",
+     "caller": "anonymous@1298",
+     "S1": false,
+     "S2": true
+    }
+   ]
+  },
+  "groundTruthRecall": [
+   {
+    "edge": "close->setCloseTimer",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "lib/websocket.js::setCloseTimer@1328"
+    ],
+    "v1Targets": [
+     "lib/websocket.js::setCloseTimer@1328"
+    ]
+   },
+   {
+    "edge": "senderOnError->setCloseTimer",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "lib/websocket.js::setCloseTimer@1328"
+    ],
+    "v1Targets": [
+     "lib/websocket.js::setCloseTimer@1328"
+    ]
+   },
+   {
+    "edge": "handleUpgrade->shouldHandle",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "lib/websocket-server.js::shouldHandle@224"
+    ],
+    "v1Targets": [
+     "lib/websocket-server.js::WebSocketServer.shouldHandle@224"
+    ]
+   },
+   {
+    "edge": "handleUpgrade->verifyClient (option callback)",
+    "programGraph": false,
+    "callGraphV1": false,
+    "pgTargets": [
+     "lib/websocket-server.js::abortHandshake@505",
+     "lib/websocket.js::abortHandshake@1121"
+    ],
+    "v1Targets": [
+     "lib/websocket-server.js::abortHandshake@505"
+    ]
+   },
+   {
+    "edge": "handleUpgrade->completeUpgrade",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "lib/websocket-server.js::completeUpgrade@372"
+    ],
+    "v1Targets": [
+     "lib/websocket-server.js::WebSocketServer.completeUpgrade@372"
+    ]
+   },
+   {
+    "edge": "send->this._sender.send",
+    "programGraph": true,
+    "callGraphV1": false,
+    "pgTargets": [
+     "lib/sender.js::send@354",
+     "lib/websocket.js::send@468"
+    ],
+    "v1Targets": [
+     "lib/websocket.js::WebSocket.send@468"
+    ]
+   },
+   {
+    "edge": "send->sendAfterClose",
+    "programGraph": true,
+    "callGraphV1": true,
+    "pgTargets": [
+     "lib/websocket.js::sendAfterClose@1157"
+    ],
+    "v1Targets": [
+     "lib/websocket.js::sendAfterClose@1157"
+    ]
+   }
+  ]
+ },
+ "tinydb": {
+  "programGraph": {
+   "population": 210,
+   "popS1": 118,
+   "popS2": 92,
+   "sample": [
+    {
+     "id": "tinydb/database.py|106|self.table|tinydb/database.py::table@111",
+     "rank": "02659802",
+     "file": "tinydb/database.py",
+     "line": 106,
+     "callee": "self.table",
+     "target": "tinydb/database.py::table@111",
+     "caller": "__repr__@100",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/middlewares.py|140|self.storage.close|tinydb/middlewares.py::close@132",
+     "rank": "05849b60",
+     "file": "tinydb/middlewares.py",
+     "line": 140,
+     "callee": "self.storage.close",
+     "target": "tinydb/middlewares.py::close@132",
+     "caller": "CachingMiddleware@76",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/database.py|249|self.close|tinydb/storages.py::close@71",
+     "rank": "070bb94e",
+     "file": "tinydb/database.py",
+     "line": 249,
+     "callee": "self.close",
+     "target": "tinydb/storages.py::close@71",
+     "caller": "__exit__@244",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/middlewares.py|140|self.storage.close|tinydb/storages.py::close@71",
+     "rank": "07fb1f0f",
+     "file": "tinydb/middlewares.py",
+     "line": 140,
+     "callee": "self.storage.close",
+     "target": "tinydb/storages.py::close@71",
+     "caller": "close@132",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/table.py|615|self.update|tinydb/table.py::update@427",
+     "rank": "08a76a3b",
+     "file": "tinydb/table.py",
+     "line": 615,
+     "callee": "self.update",
+     "target": "tinydb/table.py::update@427",
+     "caller": "upsert@583",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|552|table[doc_id].update|tinydb/table.py::update@427",
+     "rank": "092dd132",
+     "file": "tinydb/table.py",
+     "line": 552,
+     "callee": "table[doc_id].update",
+     "target": "tinydb/table.py::update@427",
+     "caller": "update_multiple@531",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/table.py|818|self._storage.read|tinydb/middlewares.py::read@97",
+     "rank": "0ad18e20",
+     "file": "tinydb/table.py",
+     "line": 818,
+     "callee": "self._storage.read",
+     "target": "tinydb/middlewares.py::read@97",
+     "caller": "_update_table@804",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/database.py|105|self.__len__|tinydb/utils.py::__len__@72",
+     "rank": "0d7163d3",
+     "file": "tinydb/database.py",
+     "line": 105,
+     "callee": "self.__len__",
+     "target": "tinydb/utils.py::__len__@72",
+     "caller": "__repr__@100",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|851|self._storage.write|tinydb/middlewares.py::write@108",
+     "rank": "0e42c158",
+     "file": "tinydb/table.py",
+     "line": 851,
+     "callee": "self._storage.write",
+     "target": "tinydb/middlewares.py::write@108",
+     "caller": "_update_table@804",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/storages.py|174|super().__init__|tinydb/middlewares.py::__init__@88",
+     "rank": "11c16590",
+     "file": "tinydb/storages.py",
+     "line": 174,
+     "callee": "super().__init__",
+     "target": "tinydb/middlewares.py::__init__@88",
+     "caller": "__init__@169",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/database.py|274|self.table|tinydb/table.py::Table@35",
+     "rank": "12574df0",
+     "file": "tinydb/database.py",
+     "line": 274,
+     "callee": "self.table",
+     "target": "tinydb/table.py::Table@35",
+     "caller": "__iter__@270",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|182|super().__init__|tinydb/middlewares.py::__init__@21",
+     "rank": "160b132b",
+     "file": "tinydb/queries.py",
+     "line": 182,
+     "callee": "super().__init__",
+     "target": "tinydb/middlewares.py::__init__@21",
+     "caller": "__init__@174",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/queries.py|191|super().__hash__|tinydb/queries.py::__hash__@56",
+     "rank": "161dd5a8",
+     "file": "tinydb/queries.py",
+     "line": 191,
+     "callee": "super().__hash__",
+     "target": "tinydb/queries.py::__hash__@56",
+     "caller": "__hash__@190",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/middlewares.py|129|self.storage.write|tinydb/storages.py::write@142",
+     "rank": "16e998fa",
+     "file": "tinydb/middlewares.py",
+     "line": 129,
+     "callee": "self.storage.write",
+     "target": "tinydb/storages.py::write@142",
+     "caller": "flush@120",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/table.py|359|self._read_table|tinydb/table.py::_read_table@779",
+     "rank": "011d9bb4",
+     "file": "tinydb/table.py",
+     "line": 359,
+     "callee": "self._read_table",
+     "target": "tinydb/table.py::_read_table@779",
+     "caller": "get@337",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/storages.py|116|any|tinydb/queries.py::any@408",
+     "rank": "05e4c35e",
+     "file": "tinydb/storages.py",
+     "line": 116,
+     "callee": "any",
+     "target": "tinydb/queries.py::any@408",
+     "caller": "__init__@84",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|137|self.is_cacheable|tinydb/queries.py::is_cacheable@87",
+     "rank": "09e1b356",
+     "file": "tinydb/queries.py",
+     "line": 137,
+     "callee": "self.is_cacheable",
+     "target": "tinydb/queries.py::is_cacheable@87",
+     "caller": "__invert__@136",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/storages.py|27|os.path.exists|tinydb/queries.py::exists@332",
+     "rank": "0b931314",
+     "file": "tinydb/storages.py",
+     "line": 27,
+     "callee": "os.path.exists",
+     "target": "tinydb/queries.py::exists@332",
+     "caller": "touch@16",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "tinydb/queries.py|249|QueryInstance|tinydb/queries.py::QueryInstance@59",
+     "rank": "0d7ac1c6",
+     "file": "tinydb/queries.py",
+     "line": 249,
+     "callee": "QueryInstance",
+     "target": "tinydb/queries.py::QueryInstance@59",
+     "caller": "_generate_test@218",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/middlewares.py|137|self.flush|tinydb/middlewares.py::flush@120",
+     "rank": "0ed4e01a",
+     "file": "tinydb/middlewares.py",
+     "line": 137,
+     "callee": "self.flush",
+     "target": "tinydb/middlewares.py::flush@120",
+     "caller": "close@132",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|403|self._generate_test|tinydb/queries.py::_generate_test@218",
+     "rank": "11a9bf26",
+     "file": "tinydb/queries.py",
+     "line": 403,
+     "callee": "self._generate_test",
+     "target": "tinydb/queries.py::_generate_test@218",
+     "caller": "test@383",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|704|table.clear|tinydb/utils.py::clear@69",
+     "rank": "12ba8d29",
+     "file": "tinydb/table.py",
+     "line": 704,
+     "callee": "table.clear",
+     "target": "tinydb/utils.py::clear@69",
+     "caller": "truncate@698",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "tinydb/queries.py|432|is_sequence|tinydb/queries.py::is_sequence@28",
+     "rank": "12e6a9e7",
+     "file": "tinydb/queries.py",
+     "line": 432,
+     "callee": "is_sequence",
+     "target": "tinydb/queries.py::is_sequence@28",
+     "caller": "any@408",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|226|self._get_next_id|tinydb/table.py::_get_next_id@744",
+     "rank": "1637473e",
+     "file": "tinydb/table.py",
+     "line": 226,
+     "callee": "self._get_next_id",
+     "target": "tinydb/table.py::_get_next_id@744",
+     "caller": "insert_multiple@179",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/middlewares.py|90|super().__init__|tinydb/middlewares.py::__init__@21",
+     "rank": "17057e01",
+     "file": "tinydb/middlewares.py",
+     "line": 90,
+     "callee": "super().__init__",
+     "target": "tinydb/middlewares.py::__init__@21",
+     "caller": "__init__@88",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/queries.py|432|any|tinydb/queries.py::any@408",
+     "rank": "17390583",
+     "file": "tinydb/queries.py",
+     "line": 432,
+     "callee": "any",
+     "target": "tinydb/queries.py::any@408",
+     "caller": "Query@141",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/database.py|202|self.storage.write|tinydb/storages.py::write@59",
+     "rank": "18b34bec",
+     "file": "tinydb/database.py",
+     "line": 202,
+     "callee": "self.storage.write",
+     "target": "tinydb/storages.py::write@59",
+     "caller": "drop_table@176",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/table.py|31|super().__init__|tinydb/middlewares.py::__init__@21",
+     "rank": "18deae76",
+     "file": "tinydb/table.py",
+     "line": 31,
+     "callee": "super().__init__",
+     "target": "tinydb/middlewares.py::__init__@21",
+     "caller": "__init__@30",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/table.py|623|self.insert|tinydb/table.py::insert@139",
+     "rank": "1a56f7e0",
+     "file": "tinydb/table.py",
+     "line": 623,
+     "callee": "self.insert",
+     "target": "tinydb/table.py::insert@139",
+     "caller": "upsert@583",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|789|self._storage.read|tinydb/storages.py::read@125",
+     "rank": "1b6efbef",
+     "file": "tinydb/table.py",
+     "line": 789,
+     "callee": "self._storage.read",
+     "target": "tinydb/storages.py::read@125",
+     "caller": "_read_table@779",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/middlewares.py|103|self.storage.read|tinydb/storages.py::read@125",
+     "rank": "1c838178",
+     "file": "tinydb/middlewares.py",
+     "line": 103,
+     "callee": "self.storage.read",
+     "target": "tinydb/storages.py::read@125",
+     "caller": "read@97",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/queries.py|314|self._generate_test|tinydb/queries.py::_generate_test@218",
+     "rank": "1cbb70b3",
+     "file": "tinydb/queries.py",
+     "line": 314,
+     "callee": "self._generate_test",
+     "target": "tinydb/queries.py::_generate_test@218",
+     "caller": "__gt__@306",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|440|freeze|tinydb/utils.py::freeze@150",
+     "rank": "23c0e9d8",
+     "file": "tinydb/queries.py",
+     "line": 440,
+     "callee": "freeze",
+     "target": "tinydb/utils.py::freeze@150",
+     "caller": "any@408",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|436|is_sequence|tinydb/queries.py::is_sequence@28",
+     "rank": "2419fa1e",
+     "file": "tinydb/queries.py",
+     "line": 436,
+     "callee": "is_sequence",
+     "target": "tinydb/queries.py::is_sequence@28",
+     "caller": "any@408",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/database.py|230|self.storage.close|tinydb/database.py::close@214",
+     "rank": "2afe016c",
+     "file": "tinydb/database.py",
+     "line": 230,
+     "callee": "self.storage.close",
+     "target": "tinydb/database.py::close@214",
+     "caller": "TinyDB@17",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/queries.py|275|self._generate_test|tinydb/queries.py::_generate_test@218",
+     "rank": "2b372090",
+     "file": "tinydb/queries.py",
+     "line": 275,
+     "callee": "self._generate_test",
+     "target": "tinydb/queries.py::_generate_test@218",
+     "caller": "__ne__@267",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|479|self._update_table|tinydb/table.py::_update_table@804",
+     "rank": "2b748f5c",
+     "file": "tinydb/table.py",
+     "line": 479,
+     "callee": "self._update_table",
+     "target": "tinydb/table.py::_update_table@804",
+     "caller": "update@427",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|689|table.pop|tinydb/utils.py::pop@146",
+     "rank": "2fe45e3a",
+     "file": "tinydb/table.py",
+     "line": 689,
+     "callee": "table.pop",
+     "target": "tinydb/utils.py::pop@146",
+     "caller": "remove@625",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "tinydb/table.py|231|self._update_table|tinydb/table.py::_update_table@804",
+     "rank": "316902b7",
+     "file": "tinydb/table.py",
+     "line": 231,
+     "callee": "self._update_table",
+     "target": "tinydb/table.py::_update_table@804",
+     "caller": "insert_multiple@179",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/utils.py|85|self.cache.get|tinydb/table.py::get@302",
+     "rank": "31859e02",
+     "file": "tinydb/utils.py",
+     "line": 85,
+     "callee": "self.cache.get",
+     "target": "tinydb/table.py::get@302",
+     "caller": "__getitem__@84",
+     "S1": true,
+     "S2": true
+    }
+   ]
+  },
+  "callGraphV1": {
+   "population": 124,
+   "popS1": 36,
+   "popS2": 33,
+   "sample": [
+    {
+     "id": "tinydb/storages.py|123|self._handle.close|tinydb/database.py::TinyDB.close@214",
+     "rank": "0df722a7",
+     "file": "tinydb/storages.py",
+     "line": 123,
+     "callee": "self._handle.close",
+     "target": "tinydb/database.py::TinyDB.close@214",
+     "caller": "JSONStorage.close@122",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/middlewares.py|129|self.storage.write|tinydb/storages.py::Storage.write@60",
+     "rank": "113d24f1",
+     "file": "tinydb/middlewares.py",
+     "line": 129,
+     "callee": "self.storage.write",
+     "target": "tinydb/storages.py::Storage.write@60",
+     "caller": "CachingMiddleware.flush@120",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/database.py|268|self.table|tinydb/database.py::TinyDB.table@111",
+     "rank": "1670f3bc",
+     "file": "tinydb/database.py",
+     "line": 268,
+     "callee": "self.table",
+     "target": "tinydb/database.py::TinyDB.table@111",
+     "caller": "TinyDB.__len__@260",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|469|all|tinydb/queries.py::Query.all@443",
+     "rank": "1a37c1a4",
+     "file": "tinydb/queries.py",
+     "line": 469,
+     "callee": "all",
+     "target": "tinydb/queries.py::Query.all@443",
+     "caller": "Query.test@490",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/database.py|202|self.storage.write|tinydb/storages.py::Storage.write@60",
+     "rank": "1c1fc628",
+     "file": "tinydb/database.py",
+     "line": 202,
+     "callee": "self.storage.write",
+     "target": "tinydb/storages.py::Storage.write@60",
+     "caller": "TinyDB.drop_table@176",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/utils.py|79|self.set|tinydb/utils.py::LRUCache.set@106",
+     "rank": "26a058ae",
+     "file": "tinydb/utils.py",
+     "line": 79,
+     "callee": "self.set",
+     "target": "tinydb/utils.py::LRUCache.set@106",
+     "caller": "LRUCache.__setitem__@78",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|716|self.search|tinydb/table.py::Table.search@249",
+     "rank": "3544cbc3",
+     "file": "tinydb/table.py",
+     "line": 716,
+     "callee": "self.search",
+     "target": "tinydb/table.py::Table.search@249",
+     "caller": "Table.count@709",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/database.py|161|self.storage.read|tinydb/storages.py::Storage.read@48",
+     "rank": "37caf341",
+     "file": "tinydb/database.py",
+     "line": 161,
+     "callee": "self.storage.read",
+     "target": "tinydb/storages.py::Storage.read@48",
+     "caller": "TinyDB.tables@135",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/database.py|105|self.__len__|tinydb/database.py::TinyDB.__len__@260",
+     "rank": "3ade3de1",
+     "file": "tinydb/database.py",
+     "line": 105,
+     "callee": "self.__len__",
+     "target": "tinydb/database.py::TinyDB.__len__@260",
+     "caller": "TinyDB.__repr__@100",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|216|self.__getattr__|tinydb/queries.py::Query.__getattr__@193",
+     "rank": "4c4b7d51",
+     "file": "tinydb/queries.py",
+     "line": 216,
+     "callee": "self.__getattr__",
+     "target": "tinydb/queries.py::Query.__getattr__@193",
+     "caller": "Query.__getitem__@207",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|552|table[doc_id].update|tinydb/table.py::Table.update@427",
+     "rank": "4fb5ad85",
+     "file": "tinydb/table.py",
+     "line": 552,
+     "callee": "table[doc_id].update",
+     "target": "tinydb/table.py::Table.update@427",
+     "caller": "Table.perform_update@544",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/database.py|106|self.table|tinydb/database.py::TinyDB.table@111",
+     "rank": "5379c7bb",
+     "file": "tinydb/database.py",
+     "line": 106,
+     "callee": "self.table",
+     "target": "tinydb/database.py::TinyDB.table@111",
+     "caller": "TinyDB.__repr__@100",
+     "S1": true,
+     "S2": false
+    },
+    {
+     "id": "tinydb/database.py|188|self.storage.read|tinydb/storages.py::Storage.read@48",
+     "rank": "59fe220d",
+     "file": "tinydb/database.py",
+     "line": 188,
+     "callee": "self.storage.read",
+     "target": "tinydb/storages.py::Storage.read@48",
+     "caller": "TinyDB.drop_table@176",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/middlewares.py|103|self.storage.read|tinydb/storages.py::Storage.read@48",
+     "rank": "636147c1",
+     "file": "tinydb/middlewares.py",
+     "line": 103,
+     "callee": "self.storage.read",
+     "target": "tinydb/storages.py::Storage.read@48",
+     "caller": "CachingMiddleware.read@97",
+     "S1": true,
+     "S2": true
+    },
+    {
+     "id": "tinydb/middlewares.py|137|self.flush|tinydb/middlewares.py::CachingMiddleware.flush@120",
+     "rank": "01925f7d",
+     "file": "tinydb/middlewares.py",
+     "line": 137,
+     "callee": "self.flush",
+     "target": "tinydb/middlewares.py::CachingMiddleware.flush@120",
+     "caller": "CachingMiddleware.close@132",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tests/conftest.py|15|TinyDB|tinydb/database.py::TinyDB@17",
+     "rank": "027c4698",
+     "file": "tests/conftest.py",
+     "line": 15,
+     "callee": "TinyDB",
+     "target": "tinydb/database.py::TinyDB@17",
+     "caller": "db@13",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|535|Query|tinydb/queries.py::Query@141",
+     "rank": "032c462e",
+     "file": "tinydb/queries.py",
+     "line": 535,
+     "callee": "Query",
+     "target": "tinydb/queries.py::Query@141",
+     "caller": "where@531",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|175|self._update_table|tinydb/table.py::Table._update_table@804",
+     "rank": "04fdcd61",
+     "file": "tinydb/table.py",
+     "line": 175,
+     "callee": "self._update_table",
+     "target": "tinydb/table.py::Table._update_table@804",
+     "caller": "Table.insert@139",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|392|self._read_table|tinydb/table.py::Table._read_table@779",
+     "rank": "08d85bd1",
+     "file": "tinydb/table.py",
+     "line": 392,
+     "callee": "self._read_table",
+     "target": "tinydb/table.py::Table._read_table@779",
+     "caller": "Table.get@337",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|403|self._generate_test|tinydb/queries.py::Query._generate_test@218",
+     "rank": "139f0e7e",
+     "file": "tinydb/queries.py",
+     "line": 403,
+     "callee": "self._generate_test",
+     "target": "tinydb/queries.py::Query._generate_test@218",
+     "caller": "Query.test@490",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|497|self._generate_test|tinydb/queries.py::Query._generate_test@218",
+     "rank": "1c20f82c",
+     "file": "tinydb/queries.py",
+     "line": 497,
+     "callee": "self._generate_test",
+     "target": "tinydb/queries.py::Query._generate_test@218",
+     "caller": "Query.fragment@489",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|327|self._generate_test|tinydb/queries.py::Query._generate_test@218",
+     "rank": "2589ec01",
+     "file": "tinydb/queries.py",
+     "line": 327,
+     "callee": "self._generate_test",
+     "target": "tinydb/queries.py::Query._generate_test@218",
+     "caller": "Query.__ge__@319",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|251|self.is_cacheable|tinydb/queries.py::QueryInstance.is_cacheable@87",
+     "rank": "26446727",
+     "file": "tinydb/queries.py",
+     "line": 251,
+     "callee": "self.is_cacheable",
+     "target": "tinydb/queries.py::QueryInstance.is_cacheable@87",
+     "caller": "Query._generate_test@218",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|505|perform_update|tinydb/table.py::Table.perform_update@544",
+     "rank": "27758364",
+     "file": "tinydb/table.py",
+     "line": 505,
+     "callee": "perform_update",
+     "target": "tinydb/table.py::Table.perform_update@544",
+     "caller": "Table.updater@672",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/database.py|103|self.tables|tinydb/database.py::TinyDB.tables@135",
+     "rank": "2915bcf1",
+     "file": "tinydb/database.py",
+     "line": 103,
+     "callee": "self.tables",
+     "target": "tinydb/database.py::TinyDB.tables@135",
+     "caller": "TinyDB.__repr__@100",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/storages.py|117|touch|tinydb/storages.py::touch@16",
+     "rank": "2ce25167",
+     "file": "tinydb/storages.py",
+     "line": 117,
+     "callee": "touch",
+     "target": "tinydb/storages.py::touch@16",
+     "caller": "JSONStorage.__init__@84",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|338|self._generate_test|tinydb/queries.py::Query._generate_test@218",
+     "rank": "2e2e4bf2",
+     "file": "tinydb/queries.py",
+     "line": 338,
+     "callee": "self._generate_test",
+     "target": "tinydb/queries.py::Query._generate_test@218",
+     "caller": "Query.exists@332",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/utils.py|159|freeze|tinydb/utils.py::freeze@150",
+     "rank": "2e52322c",
+     "file": "tinydb/utils.py",
+     "line": 159,
+     "callee": "freeze",
+     "target": "tinydb/utils.py::freeze@150",
+     "caller": "freeze@150",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|498|test|tinydb/queries.py::Query.test@490",
+     "rank": "304fef50",
+     "file": "tinydb/queries.py",
+     "line": 498,
+     "callee": "test",
+     "target": "tinydb/queries.py::Query.test@490",
+     "caller": "Query.fragment@489",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/middlewares.py|118|self.flush|tinydb/middlewares.py::CachingMiddleware.flush@120",
+     "rank": "38230f6a",
+     "file": "tinydb/middlewares.py",
+     "line": 118,
+     "callee": "self.flush",
+     "target": "tinydb/middlewares.py::CachingMiddleware.flush@120",
+     "caller": "CachingMiddleware.write@108",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|704|self._update_table|tinydb/table.py::Table._update_table@804",
+     "rank": "3f8fbb81",
+     "file": "tinydb/table.py",
+     "line": 704,
+     "callee": "self._update_table",
+     "target": "tinydb/table.py::Table._update_table@804",
+     "caller": "Table.truncate@698",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|438|self._generate_test|tinydb/queries.py::Query._generate_test@218",
+     "rank": "46b8cc01",
+     "file": "tinydb/queries.py",
+     "line": 438,
+     "callee": "self._generate_test",
+     "target": "tinydb/queries.py::Query._generate_test@218",
+     "caller": "Query.any@408",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|432|any|tinydb/queries.py::Query.any@408",
+     "rank": "47c39aab",
+     "file": "tinydb/queries.py",
+     "line": 432,
+     "callee": "any",
+     "target": "tinydb/queries.py::Query.any@408",
+     "caller": "Query.test@490",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/storages.py|156|self._handle.flush|tinydb/middlewares.py::CachingMiddleware.flush@120",
+     "rank": "4b770668",
+     "file": "tinydb/storages.py",
+     "line": 156,
+     "callee": "self._handle.flush",
+     "target": "tinydb/middlewares.py::CachingMiddleware.flush@120",
+     "caller": "JSONStorage.write@142",
+     "S1": false,
+     "S2": true
+    },
+    {
+     "id": "tinydb/table.py|114|self._update_table|tinydb/table.py::Table._update_table@804",
+     "rank": "4c2e17f2",
+     "file": "tinydb/table.py",
+     "line": 114,
+     "callee": "self._update_table",
+     "target": "tinydb/table.py::Table._update_table@804",
+     "caller": "Table.__init__@94",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|130|self.is_cacheable|tinydb/queries.py::QueryInstance.is_cacheable@87",
+     "rank": "4d58478f",
+     "file": "tinydb/queries.py",
+     "line": 130,
+     "callee": "self.is_cacheable",
+     "target": "tinydb/queries.py::QueryInstance.is_cacheable@87",
+     "caller": "QueryInstance.__or__@126",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|524|perform_update|tinydb/table.py::Table.perform_update@544",
+     "rank": "4e55417a",
+     "file": "tinydb/table.py",
+     "line": 524,
+     "callee": "perform_update",
+     "target": "tinydb/table.py::Table.perform_update@544",
+     "caller": "Table.updater@672",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|472|test|tinydb/queries.py::Query.test@490",
+     "rank": "4e98d988",
+     "file": "tinydb/queries.py",
+     "line": 472,
+     "callee": "test",
+     "target": "tinydb/queries.py::Query.test@490",
+     "caller": "Query.all@443",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/table.py|527|self._update_table|tinydb/table.py::Table._update_table@804",
+     "rank": "5781cb29",
+     "file": "tinydb/table.py",
+     "line": 527,
+     "callee": "self._update_table",
+     "target": "tinydb/table.py::Table._update_table@804",
+     "caller": "Table.update@427",
+     "S1": false,
+     "S2": false
+    },
+    {
+     "id": "tinydb/queries.py|469|is_sequence|tinydb/queries.py::is_sequence@28",
+     "rank": "5c3aaac7",
+     "file": "tinydb/queries.py",
+     "line": 469,
+     "callee": "is_sequence",
+     "target": "tinydb/queries.py::is_sequence@28",
+     "caller": "Query.test@490",
+     "S1": false,
+     "S2": false
+    }
+   ]
+  },
+  "groundTruthRecall": []
+ }
+}

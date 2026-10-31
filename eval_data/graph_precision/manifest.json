@@ -1,0 +1,46 @@
+{
+ "created": "2026-10-31",
+ "predictions": "docs/engineering-log/GRAPH_PRECISION_PREDICTIONS_2026-10-31.md",
+ "writeUp": "docs/engineering-log/GRAPH_PRECISION_2026-10-31.md",
+ "seed": "20261031",
+ "rank": "first 8 hex of sha256(seed|repo|graph|file|line|callee|target), ascending",
+ "quotas": {
+  "sampleSize": 40,
+  "S1min": 14,
+  "S2min": 5
+ },
+ "repos": [
+  {
+   "key": "diskcache",
+   "role": "development",
+   "repo": "https://github.com/grantjenks/python-diskcache",
+   "sha": "ebfa37cd99d7ef716ec452ad8af4b4276a8e2233"
+  },
+  {
+   "key": "ws",
+   "role": "development",
+   "repo": "https://github.com/websockets/ws",
+   "sha": "b54ca101d1c6927b318f8748523e54c998cdd63e"
+  },
+  {
+   "key": "tinydb",
+   "role": "held-out",
+   "repo": "https://github.com/msiemens/tinydb",
+   "sha": "edff96aeb2616402e9489d46e90a592c05565621"
+  }
+ ],
+ "graphs": {
+  "programGraph": "edge types calls, calls_method, instantiates; collapsed to unique (file, line, callee, target)",
+  "callGraphV1": "all edges; collapsed to unique (file, line, callee full expression, target)"
+ },
+ "targetKey": {
+  "programGraph": "file::symbol@unitStartLine",
+  "callGraphV1": "file::Class.function@startLine"
+ },
+ "files": {
+  "sample_baseline": "40 edges per repo/graph from the pre-fix build (HEAD fc16ce5a)",
+  "sample_after": "fresh draw, same seed, from the post-fix build",
+  "adjudication": "repo|graph|edge id -> TRUE/FALSE/UNDECIDABLE, one adjudicator",
+  "metrics": "per repo/graph precision, Wilson 95%, paired re-score"
+ }
+}
