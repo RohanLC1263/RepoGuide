@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "1.0",
+  "name": "stage2 diskcache (dev)",
+  "notes": "https://github.com/grantjenks/python-diskcache @ ebfa37cd99d7ef716ec452ad8af4b4276a8e2233. Generated from ground_truth_diskcache.json; expectedAnswer is the required-fact list.",
+  "questions": [
+    {
+      "id": "s2_dc_1",
+      "type": "explanation",
+      "question": "Does anything call Cache._row_update besides Cache.set?",
+      "expectedAnswer": "yes: Cache.add calls self._row_update (diskcache/core.py:1010); Cache.incr calls self._row_update (existing, unexpired key) (diskcache/core.py:1075)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_dc_2",
+      "type": "explanation",
+      "question": "What does Cache.touch call?",
+      "expectedAnswer": "self._disk.put(key) to get db_key and raw (diskcache/core.py:942); self._transact(retry) to open the transaction, giving the sql callable (diskcache/core.py:945); sql(...) SELECT rowid, expire_time and, when the item has not expired, sql(...) UPDATE expire_time (diskcache/core.py:946-959)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_dc_3",
+      "type": "explanation",
+      "question": "When Deque.append adds a value, what does it call on the underlying cache, and what does that call in turn?",
+      "expectedAnswer": "Deque.append calls self._cache.transact(retry=True) and self._cache.push(value, retry=True) (diskcache/persistent.py:341-342); if the deque exceeds maxlen it calls self._popleft() (popleft) (diskcache/persistent.py:343-344); Cache.push calls self._disk.store, self._transact, then self._row_insert and self._cull (diskcache/core.py:1449,1457,1482-1483)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_dc_4",
+      "type": "explanation",
+      "question": "What calls incr?",
+      "expectedAnswer": "incr is defined on three classes (Cache, FanoutCache, DjangoCache); the answer distinguishes them (diskcache/core.py:1018; diskcache/fanout.py:192; diskcache/djangocache.py:226); Cache.incr is called by Cache.decr (self.incr) and by FanoutCache.incr on the shard (shard.incr) (diskcache/core.py:1121; diskcache/fanout.py:219); FanoutCache.incr is called by DjangoCache.incr (self._cache.incr) (diskcache/djangocache.py:251); DjangoCache.incr is called by DjangoCache.decr (self.incr) (diskcache/djangocache.py:281)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_dc_5",
+      "type": "explanation",
+      "question": "Where is args_to_key used?",
+      "expectedAnswer": "Cache.memoize's nested __cache_key__ (diskcache/core.py:1883); DjangoCache.memoize's nested __cache_key__ (diskcache/djangocache.py:451); memoize_stampede's nested __cache_key__ (recipes.py) (diskcache/recipes.py:483)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_dc_6",
+      "type": "explanation",
+      "question": "What calls the recompute function inside memoize_stampede?",
+      "expectedAnswer": "nothing calls recompute directly: it is passed as threading.Thread(target=recompute) and run when the thread is started (a callback, not a static call) (diskcache/recipes.py:460,471-473)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_dc_7",
+      "type": "explanation",
+      "question": "Does Cache.close call Cache.cull?",
+      "expectedAnswer": "no: Cache.close only closes the thread-local SQLite connection (con.close()) and deletes it (diskcache/core.py:2340-2352)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_dc_8",
+      "type": "explanation",
+      "question": "Does Deque.append call Cache.set?",
+      "expectedAnswer": "no: it calls self._cache.push (inside self._cache.transact), not set (diskcache/persistent.py:341-342)",
+      "requiresLocations": false
+    }
+  ]
+}

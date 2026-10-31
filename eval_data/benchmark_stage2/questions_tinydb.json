@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "1.0",
+  "name": "stage2 tinydb (held-out)",
+  "notes": "https://github.com/msiemens/tinydb @ edff96aeb2616402e9489d46e90a592c05565621. Generated from ground_truth_tinydb.json; expectedAnswer is the required-fact list.",
+  "questions": [
+    {
+      "id": "s2_td_1",
+      "type": "explanation",
+      "question": "What calls Table._update_table?",
+      "expectedAnswer": "insert and insert_multiple (tinydb/table.py:175,231); update (three paths) and update_multiple (tinydb/table.py:479,508,527,579); remove (two paths) and truncate (tinydb/table.py:662,692,704); Table.__init__ when persist_empty is set and the table is empty (tinydb/table.py:114)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_td_2",
+      "type": "explanation",
+      "question": "Where is Table._read_table used?",
+      "expectedAnswer": "search (tinydb/table.py:274); get (both the doc_id and the cond paths) (tinydb/table.py:359,392); __len__ and __iter__ (tinydb/table.py:730,740); _get_next_id (tinydb/table.py:760); __init__ (persist_empty check) (tinydb/table.py:113)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_td_3",
+      "type": "explanation",
+      "question": "Where is the touch function in storages.py called?",
+      "expectedAnswer": "only in JSONStorage.__init__, when the access mode is a writing mode (+, w or a) (tinydb/storages.py:116-117)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_td_4",
+      "type": "explanation",
+      "question": "What does Table.insert call?",
+      "expectedAnswer": "self._get_next_id() when the document is not a Document with its own doc_id (tinydb/table.py:161); self._update_table(updater) with a local updater that raises ValueError on a duplicate ID and stores the document (tinydb/table.py:164-175)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_td_5",
+      "type": "explanation",
+      "question": "What does Table.upsert call?",
+      "expectedAnswer": "self.update(document, cond, doc_ids) (tinydb/table.py:615); if nothing was updated, self.insert(document) (tinydb/table.py:623)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_td_6",
+      "type": "explanation",
+      "question": "What does CachingMiddleware.close call?",
+      "expectedAnswer": "self.flush() (which writes the cache with self.storage.write when there are unwritten changes) (tinydb/middlewares.py:137,129); self.storage.close() on the wrapped storage (tinydb/middlewares.py:139)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_td_7",
+      "type": "explanation",
+      "question": "When Table.insert stores a document, what calls happen on the way down to the storage?",
+      "expectedAnswer": "insert calls self._update_table(updater) (tinydb/table.py:175); _update_table calls self._storage.read(), runs updater(table), then self._storage.write(tables) and self.clear_cache() (tinydb/table.py:818,840,851,854); the concrete read/write is the configured storage's (e.g. JSONStorage or a middleware), decided at run time (tinydb/storages.py:125,142; tinydb/middlewares.py:97,108)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_td_8",
+      "type": "explanation",
+      "question": "What calls read()?",
+      "expectedAnswer": "read is defined on several classes (Storage, JSONStorage, MemoryStorage, CachingMiddleware); which one runs depends on the configured storage (tinydb/storages.py:48,125,177; tinydb/middlewares.py:97); Table._read_table and Table._update_table call self._storage.read() (tinydb/table.py:789,818); TinyDB.tables and TinyDB.drop_table call self.storage.read() (tinydb/database.py:161,188); CachingMiddleware.read calls self.storage.read() on the wrapped storage when its cache is empty (tinydb/middlewares.py:103)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_td_9",
+      "type": "explanation",
+      "question": "What calls the function returned by tinydb.operations.increment?",
+      "expectedAnswer": "nothing calls it by name: it is a callable passed as `fields` to Table.update (or update_multiple), which calls it on each matching document via perform_update: fields(table[doc_id]) (tinydb/table.py:452,548)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_td_10",
+      "type": "explanation",
+      "question": "What calls LRUCache.set?",
+      "expectedAnswer": "LRUCache.__setitem__ (self.set(key, value)), so any item assignment on an LRUCache such as the query cache in Table.search (tinydb/utils.py:79; tinydb/table.py:295)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_td_11",
+      "type": "explanation",
+      "question": "Does Table.get call Table.search?",
+      "expectedAnswer": "no: get reads the documents with self._read_table() itself (by doc_id, doc_ids, or by iterating and testing cond) (tinydb/table.py:359,392)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_td_12",
+      "type": "explanation",
+      "question": "Does Table.search call Table._update_table?",
+      "expectedAnswer": "no: search is read-only: it checks the query cache and reads with self._read_table() (tinydb/table.py:268-296)",
+      "requiresLocations": false
+    }
+  ]
+}

@@ -18,7 +18,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Fixed
+### Added
+- **Explicit call-edge facts for call-graph questions (ledger #91, #92).**
+  - **When it applies:** a question asking what calls X, what X calls, or where X is used, where X resolves to a defined function, method or class.
+  - **What the packet gets:** one CALL GRAPH EDGES item, built from `ProgramGraphStore` by the new `src/query/callEdgeFacts.ts`. It contains:
+    - every resolved caller and callee with the call-site file:line and the definition's file:line;
+    - the stage-1 resolution basis, with "lower confidence" on unique-name or inferred-type edges;
+    - the UNRESOLVED call sites;
+    - a scope line saying dynamic dispatch, callbacks and option functions may add more.
+  - **Subjects** are resolved against defined symbols (`Class.method`, file qualifiers, every definition of a shared name labelled).
+  - **Packing:** the item is packed in a reserved slot after gap items (capped at 6,000 chars, 12 lines per direction per subject), and prompt rule 10 tells the model to answer from it and never say a function has no callers.
+  - **Other questions:** the packet and prompt are byte-identical (0 of 30 dev benchmark prompts changed).
+  - **Graph metadata:** program-graph call edges now carry `metadata.line` (and `fromRegexFallback` for regex-fallback facts such as docstring doctests), and nodes carry `className`.
+  - **Measured on a pre-registered 28-question set** (`docs/engineering-log/STAGE2_RESULTS_2026-10-31.md`):
+    - the needed edges now reach the prompt;
+    - false-edge answers fell 12 -> 7;
+    - but CORRECT rose only 12 -> 13 (bar +5; held-out tinydb 6 -> 5), so no accuracy gain is claimed.
+  - **Pinned by** `callEdgeFacts.test.ts` (16 tests).
 - **Call graphs no longer guess call targets by name (ledger #93a, #93c, #94).**
   - **Program graph:** it used to link each call to up to 3 definitions with the same lowercased name. `self.incr` in `Cache.decr` reached three classes, `new Error` reached an `error` getter, and `Cache(` reached `FanoutCache.cache`. Now each call gets one target, chosen by its receiver: `self`/`this`, a field or variable typed by an instantiation, or an imported module or class. A call the receiver does not decide becomes one record in the new optional `graph.unresolvedCalls`, not an edge. Call edges carry `metadata.resolution`.
   - **`call_graph_v1`:** it used to resolve `this._sender.send()` to the enclosing `WebSocket.send` (a self-loop marked `isResolved: true`), and matched `self.<obj>` against file names. It now leaves a `this.<field>.<method>()` call unresolved and applies the same receiver rules (shared in `src/graph/callTargetRules.ts`).

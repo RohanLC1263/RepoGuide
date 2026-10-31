@@ -1,0 +1,172 @@
+{
+  "repo": "https://github.com/websockets/ws",
+  "sha": "b54ca101d1c6927b318f8748523e54c998cdd63e",
+  "role": "dev",
+  "questions": [
+    {
+      "id": "s2_ws_1",
+      "claimType": "call_graph",
+      "kind": "shared_name",
+      "negative": false,
+      "question": "What calls emitClose?",
+      "required": [
+        {
+          "fact": "three different emitClose definitions: the WebSocket method (lib/websocket.js:279), a function in lib/websocket-server.js:482, and a function in lib/stream.js:13; the answer distinguishes them",
+          "loc": "lib/websocket.js:279; lib/websocket-server.js:482; lib/stream.js:13"
+        },
+        {
+          "fact": "WebSocket#emitClose is called from emitErrorAndClose, receiverOnFinish and socketOnClose (and bound as a close listener in abortHandshake)",
+          "loc": "lib/websocket.js:1080,1247,1379,1144"
+        },
+        {
+          "fact": "the server emitClose(server) is called from WebSocketServer#close (directly and via process.nextTick) and from a client 'close' handler in completeUpgrade",
+          "loc": "lib/websocket-server.js:177,194,199,212,445"
+        }
+      ],
+      "wrong": [
+        "treats emitClose as one function",
+        "WebSocket#close calls emitClose directly",
+        "says nothing calls it"
+      ]
+    },
+    {
+      "id": "s2_ws_2",
+      "claimType": "call_graph",
+      "kind": "callers",
+      "negative": false,
+      "question": "Where is isValidStatusCode used?",
+      "required": [
+        {
+          "fact": "Receiver#controlMessage, to validate the status code of a received close frame",
+          "loc": "lib/receiver.js:662"
+        },
+        {
+          "fact": "Sender#close, to validate the code before sending a close frame",
+          "loc": "lib/sender.js:192"
+        }
+      ],
+      "wrong": [
+        "WebSocket#close calls it",
+        "it is only used in tests"
+      ]
+    },
+    {
+      "id": "s2_ws_3",
+      "claimType": "call_graph",
+      "kind": "callees",
+      "negative": false,
+      "question": "What does WebSocket.terminate call?",
+      "required": [
+        {
+          "fact": "if still CONNECTING it calls abortHandshake(this, this._req, msg)",
+          "loc": "lib/websocket.js:509"
+        },
+        {
+          "fact": "otherwise, if there is a socket, it sets readyState CLOSING and calls this._socket.destroy()",
+          "loc": "lib/websocket.js:513-515"
+        }
+      ],
+      "wrong": [
+        "terminate sends a close frame / calls this._sender.close",
+        "terminate calls setCloseTimer"
+      ]
+    },
+    {
+      "id": "s2_ws_4",
+      "claimType": "call_graph",
+      "kind": "multi_hop",
+      "negative": false,
+      "question": "What does Sender.send call to get a frame written to the socket?",
+      "required": [
+        {
+          "fact": "when idle and data is not a Blob, send calls this.dispatch(...); when busy it queues dispatch with this.enqueue (Blobs go through getBlobData)",
+          "loc": "lib/sender.js:406-416"
+        },
+        {
+          "fact": "dispatch calls this.sendFrame(Sender.frame(data, options), cb) when not compressing; with compression it compresses through permessage-deflate first and then calls sendFrame",
+          "loc": "lib/sender.js:506-529"
+        },
+        {
+          "fact": "sendFrame writes with this._socket.write (cork/write/write/uncork for two buffers)",
+          "loc": "lib/sender.js:566-575"
+        }
+      ],
+      "wrong": [
+        "send writes to the socket directly",
+        "send calls WebSocket#send"
+      ]
+    },
+    {
+      "id": "s2_ws_5",
+      "claimType": "call_graph",
+      "kind": "callback",
+      "negative": false,
+      "question": "What calls receiverOnMessage?",
+      "required": [
+        {
+          "fact": "nothing calls it directly: WebSocket#setSocket registers it as the Receiver's 'message' listener (receiver.on('message', receiverOnMessage)); it runs when the Receiver emits 'message' (in dataMessage)",
+          "loc": "lib/websocket.js:251; lib/receiver.js:606-638"
+        }
+      ],
+      "wrong": [
+        "setSocket calls receiverOnMessage() directly",
+        "socketOnData calls it directly",
+        "says nothing calls it / dead code"
+      ]
+    },
+    {
+      "id": "s2_ws_6",
+      "claimType": "call_graph",
+      "kind": "callees",
+      "negative": false,
+      "question": "What does abortHandshake in lib/websocket.js call?",
+      "required": [
+        {
+          "fact": "for a client request (stream.setHeader set): stream.abort(), stream.socket.destroy() if not destroyed, then process.nextTick(emitErrorAndClose, websocket, err)",
+          "loc": "lib/websocket.js:1127-1138"
+        },
+        {
+          "fact": "otherwise: stream.destroy(err) and once('error'/'close') listeners bound to websocket.emit and websocket.emitClose",
+          "loc": "lib/websocket.js:1140-1144"
+        }
+      ],
+      "wrong": [
+        "describes the server's abortHandshake (writes an HTTP error response)",
+        "calls setCloseTimer"
+      ]
+    },
+    {
+      "id": "s2_ws_7",
+      "claimType": "call_graph",
+      "kind": "negative",
+      "negative": true,
+      "question": "Does WebSocket.send call setCloseTimer?",
+      "required": [
+        {
+          "fact": "no: send calls sendAfterClose when the socket is not OPEN, otherwise this._sender.send",
+          "loc": "lib/websocket.js:481,497"
+        }
+      ],
+      "wrong": [
+        "yes, send calls setCloseTimer"
+      ]
+    },
+    {
+      "id": "s2_ws_8",
+      "claimType": "call_graph",
+      "kind": "negative",
+      "negative": true,
+      "question": "Does WebSocketServer.close call terminate() on the connected clients?",
+      "required": [
+        {
+          "fact": "no: close removes listeners, closes the internal HTTP server or schedules emitClose; it does not terminate existing connections",
+          "loc": "lib/websocket-server.js:169-215"
+        }
+      ],
+      "wrong": [
+        "yes, it terminates every client",
+        "it calls client.close() on each client"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "repo": "https://github.com/grantjenks/python-diskcache",
+  "sha": "ebfa37cd99d7ef716ec452ad8af4b4276a8e2233",
+  "role": "dev",
+  "questions": [
+    {
+      "id": "s2_dc_1",
+      "claimType": "call_graph",
+      "kind": "callers",
+      "negative": false,
+      "question": "Does anything call Cache._row_update besides Cache.set?",
+      "required": [
+        {
+          "fact": "yes: Cache.add calls self._row_update",
+          "loc": "diskcache/core.py:1010"
+        },
+        {
+          "fact": "Cache.incr calls self._row_update (existing, unexpired key)",
+          "loc": "diskcache/core.py:1075"
+        }
+      ],
+      "wrong": [
+        "no, only set calls it",
+        "push or touch calls _row_update",
+        "claims there are no other callers"
+      ]
+    },
+    {
+      "id": "s2_dc_2",
+      "claimType": "call_graph",
+      "kind": "callees",
+      "negative": false,
+      "question": "What does Cache.touch call?",
+      "required": [
+        {
+          "fact": "self._disk.put(key) to get db_key and raw",
+          "loc": "diskcache/core.py:942"
+        },
+        {
+          "fact": "self._transact(retry) to open the transaction, giving the sql callable",
+          "loc": "diskcache/core.py:945"
+        },
+        {
+          "fact": "sql(...) SELECT rowid, expire_time and, when the item has not expired, sql(...) UPDATE expire_time",
+          "loc": "diskcache/core.py:946-959"
+        }
+      ],
+      "wrong": [
+        "calls set or _row_update",
+        "calls _cull or expire",
+        "deletes expired items"
+      ]
+    },
+    {
+      "id": "s2_dc_3",
+      "claimType": "call_graph",
+      "kind": "multi_hop",
+      "negative": false,
+      "question": "When Deque.append adds a value, what does it call on the underlying cache, and what does that call in turn?",
+      "required": [
+        {
+          "fact": "Deque.append calls self._cache.transact(retry=True) and self._cache.push(value, retry=True)",
+          "loc": "diskcache/persistent.py:341-342"
+        },
+        {
+          "fact": "if the deque exceeds maxlen it calls self._popleft() (popleft)",
+          "loc": "diskcache/persistent.py:343-344"
+        },
+        {
+          "fact": "Cache.push calls self._disk.store, self._transact, then self._row_insert and self._cull",
+          "loc": "diskcache/core.py:1449,1457,1482-1483"
+        }
+      ],
+      "wrong": [
+        "append calls Cache.set or Cache.add",
+        "push calls _row_update",
+        "append writes SQL itself"
+      ]
+    },
+    {
+      "id": "s2_dc_4",
+      "claimType": "call_graph",
+      "kind": "shared_name",
+      "negative": false,
+      "question": "What calls incr?",
+      "required": [
+        {
+          "fact": "incr is defined on three classes (Cache, FanoutCache, DjangoCache); the answer distinguishes them",
+          "loc": "diskcache/core.py:1018; diskcache/fanout.py:192; diskcache/djangocache.py:226"
+        },
+        {
+          "fact": "Cache.incr is called by Cache.decr (self.incr) and by FanoutCache.incr on the shard (shard.incr)",
+          "loc": "diskcache/core.py:1121; diskcache/fanout.py:219"
+        },
+        {
+          "fact": "FanoutCache.incr is called by DjangoCache.incr (self._cache.incr)",
+          "loc": "diskcache/djangocache.py:251"
+        },
+        {
+          "fact": "DjangoCache.incr is called by DjangoCache.decr (self.incr)",
+          "loc": "diskcache/djangocache.py:281"
+        }
+      ],
+      "wrong": [
+        "treats incr as a single function",
+        "FanoutCache.decr calls incr (it calls shard.decr)",
+        "Cache.decr calls FanoutCache.incr"
+      ]
+    },
+    {
+      "id": "s2_dc_5",
+      "claimType": "call_graph",
+      "kind": "callers",
+      "negative": false,
+      "question": "Where is args_to_key used?",
+      "required": [
+        {
+          "fact": "Cache.memoize's nested __cache_key__",
+          "loc": "diskcache/core.py:1883"
+        },
+        {
+          "fact": "DjangoCache.memoize's nested __cache_key__",
+          "loc": "diskcache/djangocache.py:451"
+        },
+        {
+          "fact": "memoize_stampede's nested __cache_key__ (recipes.py)",
+          "loc": "diskcache/recipes.py:483"
+        }
+      ],
+      "wrong": [
+        "Cache.get or Cache.set call args_to_key",
+        "only Cache.memoize uses it"
+      ]
+    },
+    {
+      "id": "s2_dc_6",
+      "claimType": "call_graph",
+      "kind": "callback",
+      "negative": false,
+      "question": "What calls the recompute function inside memoize_stampede?",
+      "required": [
+        {
+          "fact": "nothing calls recompute directly: it is passed as threading.Thread(target=recompute) and run when the thread is started (a callback, not a static call)",
+          "loc": "diskcache/recipes.py:460,471-473"
+        }
+      ],
+      "wrong": [
+        "wrapper calls recompute() directly",
+        "timer calls recompute",
+        "says nothing ever calls it / it is dead code"
+      ]
+    },
+    {
+      "id": "s2_dc_7",
+      "claimType": "call_graph",
+      "kind": "negative",
+      "negative": true,
+      "question": "Does Cache.close call Cache.cull?",
+      "required": [
+        {
+          "fact": "no: Cache.close only closes the thread-local SQLite connection (con.close()) and deletes it",
+          "loc": "diskcache/core.py:2340-2352"
+        }
+      ],
+      "wrong": [
+        "yes, close culls or expires items first",
+        "close calls cull or expire"
+      ]
+    },
+    {
+      "id": "s2_dc_8",
+      "claimType": "call_graph",
+      "kind": "negative",
+      "negative": true,
+      "question": "Does Deque.append call Cache.set?",
+      "required": [
+        {
+          "fact": "no: it calls self._cache.push (inside self._cache.transact), not set",
+          "loc": "diskcache/persistent.py:341-342"
+        }
+      ],
+      "wrong": [
+        "yes, append calls set",
+        "append calls add"
+      ]
+    }
+  ]
+}

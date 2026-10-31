@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "1.0",
+  "name": "stage2 ws (dev)",
+  "notes": "https://github.com/websockets/ws @ b54ca101d1c6927b318f8748523e54c998cdd63e. Generated from ground_truth_ws.json; expectedAnswer is the required-fact list.",
+  "questions": [
+    {
+      "id": "s2_ws_1",
+      "type": "explanation",
+      "question": "What calls emitClose?",
+      "expectedAnswer": "three different emitClose definitions: the WebSocket method (lib/websocket.js:279), a function in lib/websocket-server.js:482, and a function in lib/stream.js:13; the answer distinguishes them (lib/websocket.js:279; lib/websocket-server.js:482; lib/stream.js:13); WebSocket#emitClose is called from emitErrorAndClose, receiverOnFinish and socketOnClose (and bound as a close listener in abortHandshake) (lib/websocket.js:1080,1247,1379,1144); the server emitClose(server) is called from WebSocketServer#close (directly and via process.nextTick) and from a client 'close' handler in completeUpgrade (lib/websocket-server.js:177,194,199,212,445)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_ws_2",
+      "type": "explanation",
+      "question": "Where is isValidStatusCode used?",
+      "expectedAnswer": "Receiver#controlMessage, to validate the status code of a received close frame (lib/receiver.js:662); Sender#close, to validate the code before sending a close frame (lib/sender.js:192)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_ws_3",
+      "type": "explanation",
+      "question": "What does WebSocket.terminate call?",
+      "expectedAnswer": "if still CONNECTING it calls abortHandshake(this, this._req, msg) (lib/websocket.js:509); otherwise, if there is a socket, it sets readyState CLOSING and calls this._socket.destroy() (lib/websocket.js:513-515)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_ws_4",
+      "type": "explanation",
+      "question": "What does Sender.send call to get a frame written to the socket?",
+      "expectedAnswer": "when idle and data is not a Blob, send calls this.dispatch(...); when busy it queues dispatch with this.enqueue (Blobs go through getBlobData) (lib/sender.js:406-416); dispatch calls this.sendFrame(Sender.frame(data, options), cb) when not compressing; with compression it compresses through permessage-deflate first and then calls sendFrame (lib/sender.js:506-529); sendFrame writes with this._socket.write (cork/write/write/uncork for two buffers) (lib/sender.js:566-575)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_ws_5",
+      "type": "explanation",
+      "question": "What calls receiverOnMessage?",
+      "expectedAnswer": "nothing calls it directly: WebSocket#setSocket registers it as the Receiver's 'message' listener (receiver.on('message', receiverOnMessage)); it runs when the Receiver emits 'message' (in dataMessage) (lib/websocket.js:251; lib/receiver.js:606-638)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_ws_6",
+      "type": "explanation",
+      "question": "What does abortHandshake in lib/websocket.js call?",
+      "expectedAnswer": "for a client request (stream.setHeader set): stream.abort(), stream.socket.destroy() if not destroyed, then process.nextTick(emitErrorAndClose, websocket, err) (lib/websocket.js:1127-1138); otherwise: stream.destroy(err) and once('error'/'close') listeners bound to websocket.emit and websocket.emitClose (lib/websocket.js:1140-1144)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_ws_7",
+      "type": "explanation",
+      "question": "Does WebSocket.send call setCloseTimer?",
+      "expectedAnswer": "no: send calls sendAfterClose when the socket is not OPEN, otherwise this._sender.send (lib/websocket.js:481,497)",
+      "requiresLocations": false
+    },
+    {
+      "id": "s2_ws_8",
+      "type": "explanation",
+      "question": "Does WebSocketServer.close call terminate() on the connected clients?",
+      "expectedAnswer": "no: close removes listeners, closes the internal HTTP server or schedules emitClose; it does not terminate existing connections (lib/websocket-server.js:169-215)",
+      "requiresLocations": false
+    }
+  ]
+}

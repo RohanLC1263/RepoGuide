@@ -1,2 +1,3 @@
 eval_data/benchmark/* -text
 eval_data/runs/** -text
+eval_data/benchmark_stage2/* -text

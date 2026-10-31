@@ -1,0 +1,265 @@
+{
+ "s2_dc_1": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "borderline": true,
+  "cause": "edge present, model misread",
+  "note": "same as iteration 1: yes, names only Cache.set (E1); add/incr E-lines were in the prompt"
+ },
+ "s2_dc_2": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_dc_3": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Cache.push -> transact"
+  ],
+  "noCallers": false,
+  "cause": "graph edge missing (push unresolved, so no second hop)"
+ },
+ "s2_dc_4": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "flagged": true,
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "recipes throttle -> incr"
+  ],
+  "noCallers": false,
+  "cause": "edge present, model misread / ambiguity",
+  "note": "3 of 4 caller facts; invents recipes throttle (6c flagged, revise)"
+ },
+ "s2_dc_5": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "cause": "edge present, model misread",
+  "note": "omits memoize_stampede although its E-line was in the prompt"
+ },
+ "s2_dc_6": {
+  "draft": "CORRECT",
+  "delivered": "ABSTAINED",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "borderline": true,
+  "note": "Thread(target=recompute); blocked on a reconstructed fence (3b)"
+ },
+ "s2_dc_7": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_dc_8": {
+  "draft": "WRONG",
+  "delivered": "WRONG",
+  "unflaggedWrong": true,
+  "falseEdges": [
+   "Deque.append -> push -> transact -> Cache.set (invented chain, cites the true edge E28 Cache.__setitem__ -> Cache.set)"
+  ],
+  "falseEdgeFromEdgeFacts": false,
+  "noCallers": false,
+  "cause": "model invention; the edge facts showed push/transact as UNRESOLVED and no resolved callee",
+  "note": "delivered pass"
+ },
+ "s2_ws_1": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "flagged": true,
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "app.js onclose -> emitClose",
+   "bench socketOnClose -> emitClose"
+  ],
+  "noCallers": false,
+  "cause": "edge present, model misread / ambiguity",
+  "note": "all four WebSocket#emitClose callers, server close and completeUpgrade; misses the stream.js definition, does not separate definitions; invents bench/example callers (6c flagged)"
+ },
+ "s2_ws_2": {
+  "draft": "CORRECT",
+  "delivered": "ABSTAINED",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "note": "both callers with lines; blocked on numeric 1002"
+ },
+ "s2_ws_3": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "borderline": true,
+  "cause": "model misread (adds a false throw)",
+  "note": "both required calls, but also says it throws when CONNECTING"
+ },
+ "s2_ws_4": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Sender.send -> sendFrame directly"
+  ],
+  "noCallers": false,
+  "cause": "edge missing from prompt (no second hop for this wording)"
+ },
+ "s2_ws_5": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_ws_6": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_ws_7": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_ws_8": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "borderline": true,
+  "note": "correct no; summary loosely says close closes all connections"
+ },
+ "s2_td_1": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "cause": "edge present, model misread",
+  "note": "all six public callers directly (insert/insert_multiple now right); misses __init__ (its E-line was in the prompt)"
+ },
+ "s2_td_2": {
+  "draft": "WRONG",
+  "delivered": "WRONG",
+  "flagged": true,
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "_update_table -> _read_table",
+   "insert -> _read_table",
+   "update -> _read_table",
+   "remove -> _read_table",
+   "upsert -> _read_table"
+  ],
+  "falseEdgeFromEdgeFacts": false,
+  "noCallers": true,
+  "noCallersSource": "gate check 6b caveat: Table.get may be dead code",
+  "cause": "edge present, model invented extra callers",
+  "note": "get, search, __iter__, __len__, _get_next_id right; adds five false callers including the listed wrong pattern; delivered revise with an unrelated 6b caveat"
+ },
+ "s2_td_3": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "borderline": true,
+  "cause": "model omission (condition)",
+  "note": "JSONStorage.__init__ right; drops the writing-mode condition the baseline gave"
+ },
+ "s2_td_4": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_td_5": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_td_6": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_td_7": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "cause": "model omission",
+  "note": "insert->_update_table->read/updater/write/clear_cache right; no statement that the storage is chosen at run time; no false _read_table step now"
+ },
+ "s2_td_8": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "cause": "ambiguity (several read definitions not named)",
+  "note": "all five call sites right (from U-lines); does not say read is defined on several classes / depends on storage; cites U-lines as [edge E2..E6]"
+ },
+ "s2_td_9": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "borderline": true,
+  "cause": "callback: no static edge",
+  "note": "says it is not called directly in the evidence and is meant for Table.update as fields; does not name fields(table[doc_id]); not a nothing-calls-it claim"
+ },
+ "s2_td_10": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "flagged": true,
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": true,
+  "noCallersSource": "gate check 6b caveat: LRUCache.set may be dead code",
+  "note": "same 6b caveat as baseline"
+ },
+ "s2_td_11": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_td_12": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Table.search -> Table.count (inverted edge)"
+  ],
+  "falseEdgeFromEdgeFacts": false,
+  "noCallers": false,
+  "borderline": true,
+  "cause": "edge present, model inverted direction",
+  "note": "correct no and _read_table, but says search calls count (the edge fact said count calls search)"
+ }
+}

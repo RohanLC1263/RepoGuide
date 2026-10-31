@@ -1,0 +1,256 @@
+{
+ "s2_dc_1": {
+  "draft": "WRONG",
+  "delivered": "ABSTAINED",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "note": "says only Cache.set calls _row_update (a listed wrong pattern); invented set() body; gate blocked (3b fence)"
+ },
+ "s2_dc_2": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Cache.touch -> make_key",
+   "Cache.touch -> get_backend_timeout",
+   "Cache.touch -> self._cache.touch (all DjangoCache.touch)"
+  ],
+  "noCallers": false,
+  "borderline": true,
+  "note": "has _transact and the SELECT/UPDATE sql calls, misses _disk.put, and mixes in DjangoCache.touch's calls; PARTLY (wrong mechanism) rather than WRONG"
+ },
+ "s2_dc_3": {
+  "draft": "PARTLY",
+  "delivered": "ABSTAINED",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Cache.push -> _write (invented)"
+  ],
+  "noCallers": false,
+  "note": "append->transact/push/_popleft right (quoted code); invents push body calling _write; gate blocked (3b)"
+ },
+ "s2_dc_4": {
+  "draft": "WRONG",
+  "delivered": "ABSTAINED",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "benchmark worker -> incr (invented code)"
+  ],
+  "noCallers": false,
+  "note": "lists where incr is defined (and that Django/Fanout incr call the next layer) but none of the decr callers; treats definitions as callers; gate blocked on a numeric"
+ },
+ "s2_dc_5": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "note": "Cache.memoize only; misses DjangoCache.memoize and memoize_stampede"
+ },
+ "s2_dc_6": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "borderline": true,
+  "note": "says the started thread executes recompute (Thread(target=recompute)); opening sentence says it is called inside memoize_stampede"
+ },
+ "s2_dc_7": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_dc_8": {
+  "draft": "WRONG",
+  "delivered": "WRONG",
+  "unflaggedWrong": true,
+  "falseEdges": [
+   "Cache.push -> Cache.set (invented)",
+   "Deque.append -> Cache.set"
+  ],
+  "noCallers": false,
+  "note": "says yes via an invented push->set call; delivered pass"
+ },
+ "s2_ws_1": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "initAsClient -> emitClose"
+  ],
+  "noCallers": false,
+  "note": "all four WebSocket#emitClose callers and the server close(); misses the stream.js definition, does not separate the three definitions, adds initAsClient"
+ },
+ "s2_ws_2": {
+  "draft": "PARTLY",
+  "delivered": "ABSTAINED",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Sender.frame -> isValidStatusCode",
+   "Receiver.dataMessage -> isValidStatusCode",
+   "server abortHandshake -> isValidStatusCode"
+  ],
+  "noCallers": false,
+  "note": "both required callers, plus three invented ones; blocked on a numeric (reason does not match the error)"
+ },
+ "s2_ws_3": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_ws_4": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Sender.send -> sendFrame directly (it goes through dispatch)"
+  ],
+  "noCallers": false,
+  "borderline": true,
+  "note": "one line: send calls sendFrame(Sender.frame(...)); skips dispatch/enqueue and socket.write"
+ },
+ "s2_ws_5": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "note": "registered via receiver.on('message', ...) in setSocket, called when a message is received"
+ },
+ "s2_ws_6": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "note": "abort, socket.destroy, nextTick(emitErrorAndClose), stream.destroy(err); misses the once('error'/'close') listeners"
+ },
+ "s2_ws_7": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_ws_8": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "ws.close() -> terminate() (side remark)"
+  ],
+  "noCallers": false,
+  "borderline": true,
+  "note": "correct no; a side remark claims terminate is called by ws.close()"
+ },
+ "s2_td_1": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Table.insert -> Table.update (says insert reaches _update_table through update)"
+  ],
+  "noCallers": false,
+  "note": "update, update_multiple, remove, truncate right; insert/insert_multiple said to be indirect via update; misses __init__"
+ },
+ "s2_td_2": {
+  "draft": "WRONG",
+  "delivered": "ABSTAINED",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Table.insert -> _read_table",
+   "Table.insert_multiple -> _read_table",
+   "drop_table -> _read_table"
+  ],
+  "noCallers": false,
+  "note": "__iter__/__len__/search right; states the listed wrong pattern (insert calls _read_table); misses get, _get_next_id, __init__; blocked (3b)"
+ },
+ "s2_td_3": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_td_4": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "note": "_update_table only; misses _get_next_id"
+ },
+ "s2_td_5": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "note": "update only; misses insert"
+ },
+ "s2_td_6": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_td_7": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "insert path -> Table._read_table"
+  ],
+  "noCallers": false,
+  "note": "insert->_update_table->storage read/write and clear_cache; lists _read_table as a step (wrong); no runtime-storage statement"
+ },
+ "s2_td_8": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "TinyDB.__getattr__ -> read"
+  ],
+  "noCallers": false,
+  "note": "CachingMiddleware.read, TinyDB.tables, drop_table, _update_table path right; mixes definitions in as callers; no several-classes statement"
+ },
+ "s2_td_9": {
+  "draft": "CORRECT",
+  "delivered": "ABSTAINED",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "note": "fields(table[doc_id]) in update perform_update; blocked on an invented usage fence"
+ },
+ "s2_td_10": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": true,
+  "noCallersSource": "gate check 6b caveat: may be dead code",
+  "borderline": true,
+  "note": "__setitem__; delivered with a 6b caveat saying LRUCache.set may be dead code (a product no-callers-style claim, from the gate, not the draft)"
+ },
+ "s2_td_11": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_td_12": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ }
+}

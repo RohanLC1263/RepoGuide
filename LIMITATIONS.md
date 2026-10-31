@@ -557,6 +557,20 @@ See `ROADMAP.md`, 2026-08-04.
   - **Residual false targets** (#96): a local variable named like the only repo definition of
     that name; Python `@overload` stubs; a repo class named like a platform global (the browser's
     `WebSocket`).
+- **Call-edge facts in the prompt do not yet make call-graph answers more accurate
+  (2026-10-31, ledger #91/#92/#98-#101).** Call-graph questions ("what calls X", "what does X call",
+  "where is X used") now get an explicit CALL GRAPH EDGES block naming both ends of every static
+  edge with file:line, labelled by confidence, with unresolved call sites listed as such and
+  never a "no callers" claim. The edges reach the model (14 of 15 benchmark call-graph edges,
+  from 0), but on a pre-registered 28-question set with the 7B model, CORRECT answers rose only
+  12 -> 13 (held-out tinydb 6 -> 5).
+
+  What remains:
+  - **The model still misreads the edges it is given:** it stops at the first edge, inverts a
+    direction, or invents a chain and cites an unrelated edge id.
+  - **Gate check 6c2 cannot verify these answers' call claims** (#98).
+  - **Option callbacks leave no trace** (#99).
+  - **Check 6b still adds "may be dead code"** to methods that are called (#100).
 
 ### 2.7 MCP raw-evidence items don't carry staleness flags
 `retrieve_raw_evidence`/`get_dependents`/`get_facts` return `RetrievalOrchestrator` items

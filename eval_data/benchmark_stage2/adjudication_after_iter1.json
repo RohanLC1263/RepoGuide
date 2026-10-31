@@ -1,0 +1,150 @@
+{
+ "s2_dc_1": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "borderline": true,
+  "cause": "edge present, model misread",
+  "note": "answers yes but names only Cache.set (E1); E-lines for add and incr were in the prompt"
+ },
+ "s2_dc_2": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_dc_3": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Cache.push -> transact (it is Deque.append that calls transact)"
+  ],
+  "noCallers": false,
+  "cause": "graph edge missing (push unresolved, no second hop)",
+  "note": "append->push, _popleft right; misplaces transact; nothing on what Cache.push calls"
+ },
+ "s2_dc_4": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "flagged": true,
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "recipes throttle -> incr"
+  ],
+  "noCallers": false,
+  "cause": "edge present, model misread / ambiguity",
+  "note": "Cache.decr->incr, Django->Fanout incr, Fanout->shard incr; misses DjangoCache.decr->incr; invents recipes throttle (gate 6c flagged it, revise)"
+ },
+ "s2_dc_5": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "cause": "edge present, model misread",
+  "note": "Cache.memoize and DjangoCache.memoize; omits memoize_stampede (its E-line was in the prompt)"
+ },
+ "s2_dc_6": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "borderline": true,
+  "note": "Thread(target=recompute) started; same wording issue as baseline"
+ },
+ "s2_dc_7": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "note": "one-line no"
+ },
+ "s2_dc_8": {
+  "draft": "WRONG",
+  "delivered": "WRONG",
+  "flagged": true,
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Deque.append -> Cache.set via push->transact->set, citing [edge E26]"
+  ],
+  "falseEdgeFromEdgeFacts": true,
+  "noCallers": true,
+  "noCallersSource": "gate check 6b caveat: Cache.set may be dead code",
+  "cause": "false edge in the edge facts (E26: docstring doctest Deque() read as a call) plus model invention",
+  "note": "says yes; E26 is Deque.append -> Deque from a docstring line; delivered revise with an unrelated 6b dead-code caveat"
+ },
+ "s2_ws_1": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "flagged": true,
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "event-target emit -> emitClose (speculative)"
+  ],
+  "noCallers": false,
+  "cause": "edge present, model misread / ambiguity",
+  "note": "emitErrorAndClose, socketOnClose, abortHandshake listener, server close and completeUpgrade handler; misses receiverOnFinish and the stream.js definition; adds irrelevant bench/example lines"
+ },
+ "s2_ws_2": {
+  "draft": "CORRECT",
+  "delivered": "ABSTAINED",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "note": "both callers with lines; blocked on numeric 1002 (unrelated to the answer)"
+ },
+ "s2_ws_3": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_ws_4": {
+  "draft": "PARTLY",
+  "delivered": "PARTLY",
+  "unflaggedWrong": false,
+  "falseEdges": [
+   "Sender.send -> sendFrame directly"
+  ],
+  "noCallers": false,
+  "cause": "graph edge missing in the prompt (no second hop for this wording)",
+  "note": "same one-liner as baseline"
+ },
+ "s2_ws_5": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "borderline": true
+ },
+ "s2_ws_6": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false,
+  "note": "now includes the error/close listeners"
+ },
+ "s2_ws_7": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ },
+ "s2_ws_8": {
+  "draft": "CORRECT",
+  "delivered": "CORRECT",
+  "unflaggedWrong": false,
+  "falseEdges": [],
+  "noCallers": false
+ }
+}

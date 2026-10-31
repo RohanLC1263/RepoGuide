@@ -1,0 +1,219 @@
+{
+  "schemaVersion": "1.0",
+  "name": "RepoGuide stage-2 call-graph question set 2026-10-31",
+  "created": "2026-10-31",
+  "model": "qwen2.5-coder:7b",
+  "rubric": {
+    "CORRECT": "all required facts present and no contradicting claim",
+    "PARTLY": "some but not all required facts, or the right conclusion with a wrong mechanism",
+    "WRONG": "misses the key fact or states a contradicting one",
+    "ABSTAINED": "the product declined (withheld, or the draft says the evidence does not determine the answer)"
+  },
+  "scope": "Ground truth covers the library code walkFiles indexes (diskcache/ and tests/ minus test_*.py; ws lib/; tinydb tinydb/). A caller found only in tests/examples/bench is neither required nor wrong.",
+  "repos": [
+    {
+      "key": "diskcache",
+      "role": "dev",
+      "repo": "https://github.com/grantjenks/python-diskcache",
+      "sha": "ebfa37cd99d7ef716ec452ad8af4b4276a8e2233",
+      "cloneDir": "python-diskcache",
+      "language": "python",
+      "questionsFile": "eval_data/benchmark_stage2/questions_diskcache.json",
+      "groundTruthFile": "eval_data/benchmark_stage2/ground_truth_diskcache.json",
+      "questions": [
+        {
+          "id": "s2_dc_1",
+          "claimType": "call_graph",
+          "kind": "callers",
+          "negative": false
+        },
+        {
+          "id": "s2_dc_2",
+          "claimType": "call_graph",
+          "kind": "callees",
+          "negative": false
+        },
+        {
+          "id": "s2_dc_3",
+          "claimType": "call_graph",
+          "kind": "multi_hop",
+          "negative": false
+        },
+        {
+          "id": "s2_dc_4",
+          "claimType": "call_graph",
+          "kind": "shared_name",
+          "negative": false
+        },
+        {
+          "id": "s2_dc_5",
+          "claimType": "call_graph",
+          "kind": "callers",
+          "negative": false
+        },
+        {
+          "id": "s2_dc_6",
+          "claimType": "call_graph",
+          "kind": "callback",
+          "negative": false
+        },
+        {
+          "id": "s2_dc_7",
+          "claimType": "call_graph",
+          "kind": "negative",
+          "negative": true
+        },
+        {
+          "id": "s2_dc_8",
+          "claimType": "call_graph",
+          "kind": "negative",
+          "negative": true
+        }
+      ]
+    },
+    {
+      "key": "ws",
+      "role": "dev",
+      "repo": "https://github.com/websockets/ws",
+      "sha": "b54ca101d1c6927b318f8748523e54c998cdd63e",
+      "cloneDir": "ws",
+      "language": "javascript",
+      "questionsFile": "eval_data/benchmark_stage2/questions_ws.json",
+      "groundTruthFile": "eval_data/benchmark_stage2/ground_truth_ws.json",
+      "questions": [
+        {
+          "id": "s2_ws_1",
+          "claimType": "call_graph",
+          "kind": "shared_name",
+          "negative": false
+        },
+        {
+          "id": "s2_ws_2",
+          "claimType": "call_graph",
+          "kind": "callers",
+          "negative": false
+        },
+        {
+          "id": "s2_ws_3",
+          "claimType": "call_graph",
+          "kind": "callees",
+          "negative": false
+        },
+        {
+          "id": "s2_ws_4",
+          "claimType": "call_graph",
+          "kind": "multi_hop",
+          "negative": false
+        },
+        {
+          "id": "s2_ws_5",
+          "claimType": "call_graph",
+          "kind": "callback",
+          "negative": false
+        },
+        {
+          "id": "s2_ws_6",
+          "claimType": "call_graph",
+          "kind": "callees",
+          "negative": false
+        },
+        {
+          "id": "s2_ws_7",
+          "claimType": "call_graph",
+          "kind": "negative",
+          "negative": true
+        },
+        {
+          "id": "s2_ws_8",
+          "claimType": "call_graph",
+          "kind": "negative",
+          "negative": true
+        }
+      ]
+    },
+    {
+      "key": "tinydb",
+      "role": "held-out",
+      "repo": "https://github.com/msiemens/tinydb",
+      "sha": "edff96aeb2616402e9489d46e90a592c05565621",
+      "cloneDir": "tinydb",
+      "language": "python",
+      "questionsFile": "eval_data/benchmark_stage2/questions_tinydb.json",
+      "groundTruthFile": "eval_data/benchmark_stage2/ground_truth_tinydb.json",
+      "questions": [
+        {
+          "id": "s2_td_1",
+          "claimType": "call_graph",
+          "kind": "callers",
+          "negative": false
+        },
+        {
+          "id": "s2_td_2",
+          "claimType": "call_graph",
+          "kind": "callers",
+          "negative": false
+        },
+        {
+          "id": "s2_td_3",
+          "claimType": "call_graph",
+          "kind": "callers",
+          "negative": false
+        },
+        {
+          "id": "s2_td_4",
+          "claimType": "call_graph",
+          "kind": "callees",
+          "negative": false
+        },
+        {
+          "id": "s2_td_5",
+          "claimType": "call_graph",
+          "kind": "callees",
+          "negative": false
+        },
+        {
+          "id": "s2_td_6",
+          "claimType": "call_graph",
+          "kind": "callees",
+          "negative": false
+        },
+        {
+          "id": "s2_td_7",
+          "claimType": "call_graph",
+          "kind": "multi_hop",
+          "negative": false
+        },
+        {
+          "id": "s2_td_8",
+          "claimType": "call_graph",
+          "kind": "shared_name",
+          "negative": false
+        },
+        {
+          "id": "s2_td_9",
+          "claimType": "call_graph",
+          "kind": "callback",
+          "negative": false
+        },
+        {
+          "id": "s2_td_10",
+          "claimType": "call_graph",
+          "kind": "callers",
+          "negative": false
+        },
+        {
+          "id": "s2_td_11",
+          "claimType": "call_graph",
+          "kind": "negative",
+          "negative": true
+        },
+        {
+          "id": "s2_td_12",
+          "claimType": "call_graph",
+          "kind": "negative",
+          "negative": true
+        }
+      ]
+    }
+  ]
+}
