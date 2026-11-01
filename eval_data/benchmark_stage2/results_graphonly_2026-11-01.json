@@ -1,0 +1,1802 @@
+{
+ "generatedAt": "2026-11-01T07:00:44.618Z",
+ "views": {
+  "frozen/strict": {
+   "diskcache": {
+    "det": {
+     "CORRECT": 4,
+     "PARTLY": 3,
+     "WRONG": 0,
+     "ABSTAINED": 1,
+     "n": 8,
+     "correctCI": [
+      22,
+      78
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 1,
+     "PARTLY": 0,
+     "WRONG": 7,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      2,
+      47
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 1,
+     "PARTLY": 1,
+     "WRONG": 6,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      2,
+      47
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 6,
+     "detWorse": 0
+    }
+   },
+   "ws": {
+    "det": {
+     "CORRECT": 3,
+     "PARTLY": 4,
+     "WRONG": 1,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      14,
+      69
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 1,
+     "PARTLY": 1,
+     "WRONG": 6,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      2,
+      47
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 2,
+     "PARTLY": 1,
+     "WRONG": 5,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      7,
+      59
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 4,
+     "detWorse": 0
+    }
+   },
+   "tinydb": {
+    "det": {
+     "CORRECT": 9,
+     "PARTLY": 3,
+     "WRONG": 0,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      47,
+      91
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 2,
+     "PARTLY": 0,
+     "WRONG": 10,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      5,
+      45
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 1,
+     "PARTLY": 0,
+     "WRONG": 11,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      1,
+      35
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 11,
+     "detWorse": 0
+    }
+   },
+   "pooled": {
+    "det": {
+     "CORRECT": 16,
+     "PARTLY": 10,
+     "WRONG": 1,
+     "ABSTAINED": 1,
+     "n": 28,
+     "correctCI": [
+      39,
+      73
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 4,
+     "PARTLY": 1,
+     "WRONG": 23,
+     "ABSTAINED": 0,
+     "n": 28,
+     "correctCI": [
+      6,
+      31
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 4,
+     "PARTLY": 2,
+     "WRONG": 22,
+     "ABSTAINED": 0,
+     "n": 28,
+     "correctCI": [
+      6,
+      31
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 21,
+     "detWorse": 0
+    }
+   },
+   "original6": {
+    "det": {
+     "CORRECT": 4,
+     "PARTLY": 2,
+     "WRONG": 0,
+     "ABSTAINED": 0,
+     "n": 6,
+     "correctCI": [
+      30,
+      90
+     ]
+    }
+   },
+   "perQuestion": {
+    "s2_dc_1": {
+     "kind": "callers",
+     "det": "ABSTAINED",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_2": {
+     "kind": "callees",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_3": {
+     "kind": "multi_hop",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_4": {
+     "kind": "shared_name",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_5": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_6": {
+     "kind": "callback",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_7": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_8": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "WRONG"
+    },
+    "s2_ws_1": {
+     "kind": "shared_name",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_2": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_3": {
+     "kind": "callees",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_4": {
+     "kind": "multi_hop",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_5": {
+     "kind": "callback",
+     "det": "PARTLY",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_6": {
+     "kind": "callees",
+     "det": "WRONG",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_7": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_8": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_1": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_2": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "WRONG"
+    },
+    "s2_td_3": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_4": {
+     "kind": "callees",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_5": {
+     "kind": "callees",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_6": {
+     "kind": "callees",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_7": {
+     "kind": "multi_hop",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_8": {
+     "kind": "shared_name",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_9": {
+     "kind": "callback",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_10": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_11": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_12": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    }
+   }
+  },
+  "frozen/symbolOnly": {
+   "diskcache": {
+    "det": {
+     "CORRECT": 5,
+     "PARTLY": 3,
+     "WRONG": 0,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      31,
+      86
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 1,
+     "PARTLY": 2,
+     "WRONG": 5,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      2,
+      47
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 3,
+     "PARTLY": 2,
+     "WRONG": 3,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      14,
+      69
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 5,
+     "detWorse": 1
+    }
+   },
+   "ws": {
+    "det": {
+     "CORRECT": 3,
+     "PARTLY": 4,
+     "WRONG": 1,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      14,
+      69
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 3,
+     "PARTLY": 2,
+     "WRONG": 3,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      14,
+      69
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 4,
+     "PARTLY": 2,
+     "WRONG": 2,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      22,
+      78
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 2,
+     "detWorse": 3
+    }
+   },
+   "tinydb": {
+    "det": {
+     "CORRECT": 11,
+     "PARTLY": 1,
+     "WRONG": 0,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      65,
+      99
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 4,
+     "PARTLY": 4,
+     "WRONG": 4,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      14,
+      61
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 5,
+     "PARTLY": 5,
+     "WRONG": 2,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      19,
+      68
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 6,
+     "detWorse": 0
+    }
+   },
+   "pooled": {
+    "det": {
+     "CORRECT": 19,
+     "PARTLY": 8,
+     "WRONG": 1,
+     "ABSTAINED": 0,
+     "n": 28,
+     "correctCI": [
+      49,
+      82
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 8,
+     "PARTLY": 8,
+     "WRONG": 12,
+     "ABSTAINED": 0,
+     "n": 28,
+     "correctCI": [
+      15,
+      47
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 12,
+     "PARTLY": 9,
+     "WRONG": 7,
+     "ABSTAINED": 0,
+     "n": 28,
+     "correctCI": [
+      27,
+      61
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 13,
+     "detWorse": 4
+    }
+   },
+   "original6": {
+    "det": {
+     "CORRECT": 4,
+     "PARTLY": 2,
+     "WRONG": 0,
+     "ABSTAINED": 0,
+     "n": 6,
+     "correctCI": [
+      30,
+      90
+     ]
+    }
+   },
+   "perQuestion": {
+    "s2_dc_1": {
+     "kind": "callers",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_2": {
+     "kind": "callees",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_3": {
+     "kind": "multi_hop",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_4": {
+     "kind": "shared_name",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "WRONG",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_5": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_6": {
+     "kind": "callback",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_7": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_8": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "WRONG"
+    },
+    "s2_ws_1": {
+     "kind": "shared_name",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_2": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_3": {
+     "kind": "callees",
+     "det": "PARTLY",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_4": {
+     "kind": "multi_hop",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_5": {
+     "kind": "callback",
+     "det": "PARTLY",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_6": {
+     "kind": "callees",
+     "det": "WRONG",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_7": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_8": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_1": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_2": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "WRONG"
+    },
+    "s2_td_3": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_4": {
+     "kind": "callees",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_5": {
+     "kind": "callees",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_6": {
+     "kind": "callees",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_7": {
+     "kind": "multi_hop",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_8": {
+     "kind": "shared_name",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_9": {
+     "kind": "callback",
+     "det": "PARTLY",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_10": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_11": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_12": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    }
+   }
+  },
+  "shapefix/strict": {
+   "diskcache": {
+    "det": {
+     "CORRECT": 5,
+     "PARTLY": 3,
+     "WRONG": 0,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      31,
+      86
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 1,
+     "PARTLY": 0,
+     "WRONG": 7,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      2,
+      47
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 1,
+     "PARTLY": 1,
+     "WRONG": 6,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      2,
+      47
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 6,
+     "detWorse": 0
+    }
+   },
+   "ws": {
+    "det": {
+     "CORRECT": 3,
+     "PARTLY": 4,
+     "WRONG": 1,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      14,
+      69
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 1,
+     "PARTLY": 1,
+     "WRONG": 6,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      2,
+      47
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 2,
+     "PARTLY": 1,
+     "WRONG": 5,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      7,
+      59
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 4,
+     "detWorse": 0
+    }
+   },
+   "tinydb": {
+    "det": {
+     "CORRECT": 9,
+     "PARTLY": 3,
+     "WRONG": 0,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      47,
+      91
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 2,
+     "PARTLY": 0,
+     "WRONG": 10,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      5,
+      45
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 1,
+     "PARTLY": 0,
+     "WRONG": 11,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      1,
+      35
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 11,
+     "detWorse": 0
+    }
+   },
+   "pooled": {
+    "det": {
+     "CORRECT": 17,
+     "PARTLY": 10,
+     "WRONG": 1,
+     "ABSTAINED": 0,
+     "n": 28,
+     "correctCI": [
+      42,
+      76
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 4,
+     "PARTLY": 1,
+     "WRONG": 23,
+     "ABSTAINED": 0,
+     "n": 28,
+     "correctCI": [
+      6,
+      31
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 4,
+     "PARTLY": 2,
+     "WRONG": 22,
+     "ABSTAINED": 0,
+     "n": 28,
+     "correctCI": [
+      6,
+      31
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 21,
+     "detWorse": 0
+    }
+   },
+   "original6": {
+    "det": {
+     "CORRECT": 4,
+     "PARTLY": 2,
+     "WRONG": 0,
+     "ABSTAINED": 0,
+     "n": 6,
+     "correctCI": [
+      30,
+      90
+     ]
+    }
+   },
+   "perQuestion": {
+    "s2_dc_1": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_2": {
+     "kind": "callees",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_3": {
+     "kind": "multi_hop",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_4": {
+     "kind": "shared_name",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_5": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_6": {
+     "kind": "callback",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_7": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_8": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "WRONG"
+    },
+    "s2_ws_1": {
+     "kind": "shared_name",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_2": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_3": {
+     "kind": "callees",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_4": {
+     "kind": "multi_hop",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_5": {
+     "kind": "callback",
+     "det": "PARTLY",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_6": {
+     "kind": "callees",
+     "det": "WRONG",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_7": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_8": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_1": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_2": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "WRONG"
+    },
+    "s2_td_3": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_4": {
+     "kind": "callees",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_5": {
+     "kind": "callees",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_6": {
+     "kind": "callees",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_7": {
+     "kind": "multi_hop",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_8": {
+     "kind": "shared_name",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_9": {
+     "kind": "callback",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_10": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_11": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_12": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    }
+   }
+  },
+  "shapefix/symbolOnly": {
+   "diskcache": {
+    "det": {
+     "CORRECT": 6,
+     "PARTLY": 2,
+     "WRONG": 0,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      41,
+      93
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 1,
+     "PARTLY": 2,
+     "WRONG": 5,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      2,
+      47
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 3,
+     "PARTLY": 2,
+     "WRONG": 3,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      14,
+      69
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 5,
+     "detWorse": 1
+    }
+   },
+   "ws": {
+    "det": {
+     "CORRECT": 3,
+     "PARTLY": 4,
+     "WRONG": 1,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      14,
+      69
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 3,
+     "PARTLY": 2,
+     "WRONG": 3,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      14,
+      69
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 4,
+     "PARTLY": 2,
+     "WRONG": 2,
+     "ABSTAINED": 0,
+     "n": 8,
+     "correctCI": [
+      22,
+      78
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 2,
+     "detWorse": 3
+    }
+   },
+   "tinydb": {
+    "det": {
+     "CORRECT": 11,
+     "PARTLY": 1,
+     "WRONG": 0,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      65,
+      99
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 4,
+     "PARTLY": 4,
+     "WRONG": 4,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      14,
+      61
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 5,
+     "PARTLY": 5,
+     "WRONG": 2,
+     "ABSTAINED": 0,
+     "n": 12,
+     "correctCI": [
+      19,
+      68
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 6,
+     "detWorse": 0
+    }
+   },
+   "pooled": {
+    "det": {
+     "CORRECT": 20,
+     "PARTLY": 7,
+     "WRONG": 1,
+     "ABSTAINED": 0,
+     "n": 28,
+     "correctCI": [
+      53,
+      85
+     ]
+    },
+    "sevenBaseline": {
+     "CORRECT": 8,
+     "PARTLY": 8,
+     "WRONG": 12,
+     "ABSTAINED": 0,
+     "n": 28,
+     "correctCI": [
+      15,
+      47
+     ]
+    },
+    "sevenAfter": {
+     "CORRECT": 12,
+     "PARTLY": 9,
+     "WRONG": 7,
+     "ABSTAINED": 0,
+     "n": 28,
+     "correctCI": [
+      27,
+      61
+     ]
+    },
+    "detVsAfter": {
+     "detBetter": 13,
+     "detWorse": 4
+    }
+   },
+   "original6": {
+    "det": {
+     "CORRECT": 4,
+     "PARTLY": 2,
+     "WRONG": 0,
+     "ABSTAINED": 0,
+     "n": 6,
+     "correctCI": [
+      30,
+      90
+     ]
+    }
+   },
+   "perQuestion": {
+    "s2_dc_1": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_2": {
+     "kind": "callees",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_3": {
+     "kind": "multi_hop",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_4": {
+     "kind": "shared_name",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "WRONG",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_5": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_dc_6": {
+     "kind": "callback",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_7": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_dc_8": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "WRONG"
+    },
+    "s2_ws_1": {
+     "kind": "shared_name",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_2": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_3": {
+     "kind": "callees",
+     "det": "PARTLY",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_4": {
+     "kind": "multi_hop",
+     "det": "PARTLY",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_ws_5": {
+     "kind": "callback",
+     "det": "PARTLY",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_6": {
+     "kind": "callees",
+     "det": "WRONG",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_7": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_ws_8": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_1": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_2": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "WRONG",
+     "humanAfter": "WRONG"
+    },
+    "s2_td_3": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_4": {
+     "kind": "callees",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_5": {
+     "kind": "callees",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_6": {
+     "kind": "callees",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_7": {
+     "kind": "multi_hop",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_8": {
+     "kind": "shared_name",
+     "det": "CORRECT",
+     "sevenBaseline": "WRONG",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "PARTLY",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_9": {
+     "kind": "callback",
+     "det": "PARTLY",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    },
+    "s2_td_10": {
+     "kind": "callers",
+     "det": "CORRECT",
+     "sevenBaseline": "PARTLY",
+     "sevenAfter": "PARTLY",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_11": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "CORRECT",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "CORRECT"
+    },
+    "s2_td_12": {
+     "kind": "negative",
+     "det": "CORRECT",
+     "sevenBaseline": "CORRECT",
+     "sevenAfter": "WRONG",
+     "humanBaseline": "CORRECT",
+     "humanAfter": "PARTLY"
+    }
+   }
+  }
+ },
+ "kinds": {
+  "frozen/strict": {
+   "callers": {
+    "n": 7,
+    "det": 6,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "callees": {
+    "n": 6,
+    "det": 2,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "multi_hop": {
+    "n": 3,
+    "det": 1,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "shared_name": {
+    "n": 3,
+    "det": 1,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "callback": {
+    "n": 3,
+    "det": 0,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "negative": {
+    "n": 6,
+    "det": 6,
+    "sevenBaseline": 4,
+    "sevenAfter": 4
+   }
+  },
+  "frozen/symbolOnly": {
+   "callers": {
+    "n": 7,
+    "det": 6,
+    "sevenBaseline": 1,
+    "sevenAfter": 1
+   },
+   "callees": {
+    "n": 6,
+    "det": 3,
+    "sevenBaseline": 2,
+    "sevenAfter": 5
+   },
+   "multi_hop": {
+    "n": 3,
+    "det": 1,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "shared_name": {
+    "n": 3,
+    "det": 2,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "callback": {
+    "n": 3,
+    "det": 1,
+    "sevenBaseline": 1,
+    "sevenAfter": 2
+   },
+   "negative": {
+    "n": 6,
+    "det": 6,
+    "sevenBaseline": 4,
+    "sevenAfter": 4
+   }
+  },
+  "shapefix/strict": {
+   "callers": {
+    "n": 7,
+    "det": 7,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "callees": {
+    "n": 6,
+    "det": 2,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "multi_hop": {
+    "n": 3,
+    "det": 1,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "shared_name": {
+    "n": 3,
+    "det": 1,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "callback": {
+    "n": 3,
+    "det": 0,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "negative": {
+    "n": 6,
+    "det": 6,
+    "sevenBaseline": 4,
+    "sevenAfter": 4
+   }
+  },
+  "shapefix/symbolOnly": {
+   "callers": {
+    "n": 7,
+    "det": 7,
+    "sevenBaseline": 1,
+    "sevenAfter": 1
+   },
+   "callees": {
+    "n": 6,
+    "det": 3,
+    "sevenBaseline": 2,
+    "sevenAfter": 5
+   },
+   "multi_hop": {
+    "n": 3,
+    "det": 1,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "shared_name": {
+    "n": 3,
+    "det": 2,
+    "sevenBaseline": 0,
+    "sevenAfter": 0
+   },
+   "callback": {
+    "n": 3,
+    "det": 1,
+    "sevenBaseline": 1,
+    "sevenAfter": 2
+   },
+   "negative": {
+    "n": 6,
+    "det": 6,
+    "sevenBaseline": 4,
+    "sevenAfter": 4
+   }
+  }
+ },
+ "decision": {
+  "frozen/strict": {
+   "detWRONG": 1,
+   "detCorrectPlusPartly": 26,
+   "detCORRECT": 16,
+   "sevenAfterCORRECT": 4,
+   "detGood": true,
+   "margins": {
+    "wrong": 1,
+    "correctPlusPartly": 4,
+    "correctVsSeven": 12
+   },
+   "fourteenBGood": "not measured"
+  },
+  "frozen/symbolOnly": {
+   "detWRONG": 1,
+   "detCorrectPlusPartly": 27,
+   "detCORRECT": 19,
+   "sevenAfterCORRECT": 12,
+   "detGood": true,
+   "margins": {
+    "wrong": 1,
+    "correctPlusPartly": 5,
+    "correctVsSeven": 7
+   },
+   "fourteenBGood": "not measured"
+  },
+  "shapefix/strict": {
+   "detWRONG": 1,
+   "detCorrectPlusPartly": 27,
+   "detCORRECT": 17,
+   "sevenAfterCORRECT": 4,
+   "detGood": true,
+   "margins": {
+    "wrong": 1,
+    "correctPlusPartly": 5,
+    "correctVsSeven": 13
+   },
+   "fourteenBGood": "not measured"
+  },
+  "shapefix/symbolOnly": {
+   "detWRONG": 1,
+   "detCorrectPlusPartly": 27,
+   "detCORRECT": 20,
+   "sevenAfterCORRECT": 12,
+   "detGood": true,
+   "margins": {
+    "wrong": 1,
+    "correctPlusPartly": 5,
+    "correctVsSeven": 8
+   },
+   "fourteenBGood": "not measured"
+  }
+ },
+ "note": "Scores for docs/engineering-log/14B_GRAPHONLY_RESULTS_2026-10-31.md. 14B arm not measured. frozen/* are primary; shapefix/* post-hoc."
+}
