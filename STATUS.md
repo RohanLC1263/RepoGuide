@@ -10,7 +10,8 @@ Approved and revised 2026-11-29 in `docs/design/REQUIREMENTS.md`: the tool that 
 - **Call graph precision (2026-10-31):** held-out repo 53% to 95% (program graph), 79% to 98% (call_graph_v1); no recall lost on the 15 ground-truth edges.
 - **Edge facts in the prompt (stage 2, 2026-10-31):** edges reach the model (14 of 15) but 7B accuracy barely moved (12 to 13 of 28). Failed its pre-registered bar.
 - **Deterministic graph-only answers (2026-11-01):** 19 of 28 correct (symbol-only) vs 12 for the 7B, 0 false claims. Not in the product yet.
-- **Scale:** untested beyond 40k lines. The indexer stops at 2,000 files (`DEFAULT_MAX_FILES`, `indexing/fileWalker.ts:42`); a larger repo is silently truncated. Decide in T-003, measure in T-007.
+- **Scale:** untested beyond 40k lines. Indexing stops at a default of 2,000 files (setting `repoguide.maxIndexedFiles`); this is logged and shown in answers, not silent (corrected 2026-12-01, ledger #109), but the kept files are chosen by recency, not by the area you work in. First git-history import may fail on very long histories (#110). Measured in T-007.
+- **Research (T-010, 2026-12-01):** gap matrix for 35 requirements (16 never measured), 13 research briefs, three candidate architectures in `docs/design/research/RESEARCH_SYNTHESIS.md`; tentative recommendation "compute first, the model explains plainly, every claim checked". Also found: unverified "Change Impact Analysis" text appended after the answer check (#111); the daily brief cannot produce the change digest (#112).
 - **Compounding understanding:** not reaching answers (ledger #79 to #81).
 - **Code (T-001, 2026-11-01):** 619 non-test files in `src/`, 431 reachable, 187 orphaned; 37% of lines are on the answer path. Retrieval runs twice per question; two call graphs both in use; the planner has no non-model answer route. See `docs/ARCHITECTURE_AS_BUILT.md`.
 
@@ -20,4 +21,4 @@ Approved and revised 2026-11-29 in `docs/design/REQUIREMENTS.md`: the tool that 
 3. The trust signals (gate reasons, badge) do not reliably separate right from wrong answers.
 
 ## Next milestone
-T-001 and T-003 (requirements) done. Next in Claude Code, one at a time: T-002 cleanup, then phase 2 measurements T-008, T-006, T-009, T-007. In parallel in Cowork: T-010 research briefs. Then phase 3 ADRs (T-011) and phase 4 target design and migration plan (T-012). See `docs/tasks/README.md`.
+T-001, T-003 (requirements) and T-010 (research) done. Owner to answer the 10 open questions in the synthesis. Next in Claude Code, one at a time: T-002 cleanup, then phase 2 measurements T-008, T-013, T-014, T-006, T-009, T-007. Then phase 3 ADRs (T-011) and phase 4 target design and migration plan (T-012). See `docs/tasks/README.md`.

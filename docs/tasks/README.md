@@ -24,7 +24,7 @@ Every piece of build, cleanup or measurement work gets one task file here. This 
 | ID | Task | Status |
 |---|---|---|
 | T-001 | As-built architecture document and reachability | Done (1551f09a; `docs/ARCHITECTURE_AS_BUILT.md`) |
-| T-002 | Code cleanup (archive unreachable code, split large files, no behaviour change) | Ready |
+| T-002 | Code cleanup (archive unreachable code, split large files, no behaviour change) | Ready (Step 0 already done by T-010 in d3b9fe0c; skip it) |
 | T-003 | Redesign phase 1: requirements (`docs/design/REQUIREMENTS.md`) and goal numbers | Done (approved 2026-11-29) |
 | T-004 | Stage 3: deterministic call-graph answers via ExecutionPlanner | On hold (becomes part of the migration plan, T-012) |
 | T-005 | Fix absolute local paths in evidence ids (#88, #108) | Backlog |
@@ -36,8 +36,10 @@ Every piece of build, cleanup or measurement work gets one task file here. This 
 | T-013 | Redesign phase 2: stronger cloud model on the stored prompts (how much of the gap is the 7B?) | Ready (`T-013-cloud-model-replay.md`) |
 | T-014 | Redesign phase 2: plain-language explanation spike (simple and still correct?) | Ready (`T-014-plain-language-spike.md`, after T-013) |
 
-**Run order in Claude Code (one at a time, they commit to the same repo):** T-010 (research; can run first), T-002, T-008, T-013, T-014, T-006, T-009, T-007 (the most memory-heavy last). T-010 may refine the designs of the later measurement tasks before they run.
-| T-010 | Redesign phase 2: investigate the code against the requirements, research methods, synthesis (Claude Code) | Ready (`T-010-investigation-and-research.md`) |
+| T-015 | Problem statement research (comprehension debt): evidence, developer needs, landscape, differentiation, interview guide | Ready (`T-015-problem-research.md`); run next |
+
+**Run order in Claude Code (one at a time, they commit to the same repo):** T-015 (problem research, next), T-010 (done), T-002, T-008, T-013, T-014, T-006, T-009, T-007 (the most memory-heavy last). T-010 may refine the designs of the later measurement tasks before they run.
+| T-010 | Redesign phase 2: investigate the code against the requirements, research methods, synthesis (Claude Code) | Done (d3b9fe0c, 8d925e90; `docs/design/research/`) |
 | T-011 | Redesign phase 3: ADRs for the 8 decisions (Cowork, owner approves) | Backlog |
 | T-012 | Redesign phase 4: target architecture, amended freeze, migration plan (Cowork, owner approves) | Backlog |
 

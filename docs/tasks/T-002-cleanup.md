@@ -12,6 +12,8 @@
 - Move, don't delete: archived code goes to `archive/src-2026-11/` keeping its original relative paths, together with the tests that only exist for it, so it can be restored with one `git mv`.
 
 ## Step 0: commit the pending task-system files (first, separately)
+> **Note 2026-12-01:** already done by T-010 in commit `d3b9fe0c`. Skip this step; check `git status --short` and commit only task-system or design docs that are still uncommitted, if any, with the same rules.
+
 Commit `CLAUDE.md`, `STATUS.md`, `docs/BUILD_LOG.md`, `docs/tasks/README.md`, `docs/tasks/T-001-architecture-as-built.md`, this file, `docs/design/README.md`, `docs/design/REQUIREMENTS.md` (approved 2026-11-29), the phase 2 task files `docs/tasks/T-006-*.md`, `T-007-*.md`, `T-008-*.md`, `T-009-*.md`, `T-013-*.md`, `T-014-*.md`, and `docs/engineering-log/CLAUDE_CODE_PROMPT_2026-11-01_STAGE3_DETERMINISTIC_CALLGRAPH.md`. Subject: `docs: add task workflow, STATUS.md and build log`. Do not include anything else.
 
 ## Step 1: record the baseline (before changing any code)
