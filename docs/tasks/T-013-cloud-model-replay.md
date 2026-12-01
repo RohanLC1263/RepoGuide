@@ -1,5 +1,7 @@
 # T-013: Stronger cloud model on the stored prompts (how much of the gap is the 7B?)
 
+> **Note 2026-12-01 (T-010):** before any call, read the NVIDIA API Trial terms shown for your account and record the version/date and the data-use clause in the preregistration (secondary sources disagree on whether prompts may be used to improve NVIDIA products), and record the rate limit shown on the account page instead of the reported ~40 requests per minute. If the terms do not clearly allow evaluation on public code, stop and ask the owner. Source: `docs/design/research/RQ-09-model-providers-local-and-cloud.md`.
+
 - **Phase:** Redesign phase 2 (evidence)
 - **Goal metric:** draft accuracy of a large cloud model on exactly the prompts the 7B saw, against the frozen rubric, so we know how much of the accuracy gap (T7) is the local model and how much is retrieval, packing or the question. Feeds the model-provider and model-role ADRs (C3, risk R4).
 - **Recommended model:** Sonnet

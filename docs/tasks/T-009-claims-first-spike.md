@@ -1,5 +1,7 @@
 # T-009: Claims-first spike (can the 7B emit structured claims that we verify?)
 
+> **Note 2026-12-01 (T-010):** add a third arm, "prose then convert": the 7B first answers in prose as in production, then a second call with the same model converts its own prose into the claim schema. Research on format restrictions (Tam et al., EMNLP 2024 Industry) found one-step JSON output can reduce reasoning accuracy while a two-step answer-then-format shape recovers much of it; this matters most for flow and explain questions. Pre-register it with the other arms; report all three side by side. Keep the reasoning/quote field before each value in the schema. Source: `docs/design/research/RQ-05-model-role-structured-claims.md`.
+
 - **Phase:** Redesign phase 2 (evidence)
 - **Goal metric:** whether asking the 7B for structured claims (JSON, schema-constrained) instead of free prose makes wrong claims mechanically catchable, and at what cost to answer quality. Feeds the model-role and trust-signal ADRs (T2, T4, T6).
 - **Recommended model:** Opus

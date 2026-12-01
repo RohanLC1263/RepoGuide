@@ -1,5 +1,7 @@
 # T-007: Large-repo scale test (1M lines and monorepo scale)
 
+> **Note 2026-12-01 (T-010):** the file cap already has a setting: `repoguide.maxIndexedFiles` (`package.json:186`, read at `src/indexing/indexManager.ts:439, 774`). Raise it through that setting (or the harness's config shim); no scratch copy with a patched constant is needed. Truncation is not silent: it is logged and appears as a packet gap (`evidencePacketBuilder.ts:133-145`), so also record what the user sees. Add: (1) first-run commit ingestion (`LocalGitCommitProvider`, one `git log` into a 50 MB buffer, ledger #110) on the repo with the longest history; (2) per-store size and load time, so whole-repo JSON stores (`symbols.json`, `graph/graph.json`, PageRank, `understanding/*.json`) are visible separately from SQLite/LanceDB. Source: `docs/design/research/REQUIREMENTS_GAP_MATRIX.md` A1, `RQ-03-scale-to-monorepos.md`.
+
 - **Phase:** Redesign phase 2 (evidence)
 - **Goal metric:** where the current indexing and retrieval break on large repositories, measured against C2 (8 GB VRAM, 16 GB RAM, 2 to 4 GB free), C4 (monorepo scale, 5M+ lines, full quality to 1M) and P3 (1M lines usable within 30 minutes). Feeds the scale ADR and risk R1.
 - **Recommended model:** Sonnet (Opus if the results need design interpretation)

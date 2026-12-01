@@ -1,5 +1,7 @@
 # T-008: Coverage study (are the facts each question needs already in the index?)
 
+> **Note 2026-12-01 (T-010):** also record, for each question, the query type and category the current regex planner assigns (`ExecutionPlanner.plan`, no model; `allowLLMPlanning: false`) next to your pre-registered taxonomy class. This measures routing accuracy for the routing ADR (D1) at no extra cost. Add it to the preregistration before computing anything. Source: `docs/design/research/RQ-01-answer-routing.md`.
+
 - **Phase:** Redesign phase 2 (evidence)
 - **Goal metric:** a measured ceiling for deterministic answers per question class (Q1 to Q10 in `docs/design/REQUIREMENTS.md`), and an estimate of how far that ceiling is from T1 (80% structured) and T7 (80% overall). Feeds the routing and model-role ADRs and risk R2.
 - **Recommended model:** Sonnet

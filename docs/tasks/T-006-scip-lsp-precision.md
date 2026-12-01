@@ -1,5 +1,7 @@
 # T-006: SCIP/LSP resolution precision vs our call graphs (including Java)
 
+> **Note 2026-12-01 (T-010):** the `scip` CLI and scip-java now live in the `scip-code` GitHub organisation (`scip-code/scip`, `scip-code/scip-java`); scip-typescript and scip-python are still under `sourcegraph`. Record the organisation and version you install. For the optional Part 3, `oraios/serena` is GPL-3.0-or-later (only its `src/solidlsp` layer is MIT), so use `microsoft/multilspy` (MIT) or a direct language-server client, not Serena. Also record each indexer's peak RSS against C2 and the time to re-index after a one-file change (P4). Source: `docs/design/research/RQ-02-code-resolution-precision.md`.
+
 - **Phase:** Redesign phase 2 (evidence)
 - **Goal metric:** call-edge precision and recall of compiler-grade resolution (SCIP indexers, optionally a language server's call hierarchy) against our program graph and call_graph_v1, on the same adjudicated samples, plus the cost (index time, memory, toolchain needs). Also the first Java measurement (risk R3). Feeds the code-resolution ADR.
 - **Recommended model:** Opus

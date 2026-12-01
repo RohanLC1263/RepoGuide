@@ -1,5 +1,7 @@
 # T-014: Plain-language explanation spike (can answers be simple and still correct?)
 
+> **Note 2026-12-01 (T-010):** (1) make the reader restatement test the primary clarity (T8) measure and the readability formula a secondary signal: a 2025 study found Flesch-Kincaid and most formulas correlate poorly with human readability judgments; (2) cap the opening at 1-3 essential terms and count any other technical term as needless jargon (defining jargon did not reduce perceived difficulty in reader studies); (3) check faithfulness (T9) symbolically first (every symbol, number, file and condition in the opening must match a verified fact) and use an NLI-style checker only for paraphrased behaviour; (4) state the reader profile on the reader sheet. Source: `docs/design/research/RQ-10-plain-language-clarity.md`.
+
 - **Phase:** Redesign phase 2 (evidence)
 - **Goal metric:** a measured answer format and method that meets T8 (a non-specialist can restate the answer from its opening) and T9 (the plain opening contradicts no verified fact), on the local 7B and on a cloud model. Feeds the answer-format and model-role ADRs and use case U1 (meeting answers).
 - **Recommended model:** Opus
