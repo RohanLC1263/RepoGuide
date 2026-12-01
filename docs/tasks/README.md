@@ -1,0 +1,46 @@
+# Tasks
+
+Every piece of build, cleanup or measurement work gets one task file here. This replaces pasting long prompts into Claude Code.
+
+## Naming
+- Task: `T-NNN-<short-slug>.md` (numbered in order, never reused)
+- Report: `T-NNN-<short-slug>.report.md` (written by Claude Code when the task finishes)
+
+## Every task file states
+1. **Goal metric:** which number in `STATUS.md` this should move, or which question it answers. If it moves nothing, it waits.
+2. **Scope:** what to do and what not to touch.
+3. **Definition of Done:** the `CLAUDE.md` checklist plus anything task-specific.
+4. **Commits:** what to commit and the subject line.
+
+## The loop
+1. Plan in Cowork: pick the next task, write the task file here.
+2. In Claude Code: `Run task docs/tasks/T-NNN-<slug>.md`.
+3. Claude Code writes the report, commits.
+4. In Cowork: say `T-NNN done`; Cowork verifies against the repo and updates the Notion Tasks board and `STATUS.md`.
+5. Claude Code appends one line per finished task to `docs/BUILD_LOG.md`. In Cowork, say `log today` and the Notion Daily Log entry is written from that file and the day's commits.
+6. Every two weeks (calendar checkpoint): re-run the frozen benchmark, update `STATUS.md`, decide whether direction should change.
+
+## Index
+| ID | Task | Status |
+|---|---|---|
+| T-001 | As-built architecture document and reachability | Done (1551f09a; `docs/ARCHITECTURE_AS_BUILT.md`) |
+| T-002 | Code cleanup (archive unreachable code, split large files, no behaviour change) | Ready |
+| T-003 | Redesign phase 1: requirements (`docs/design/REQUIREMENTS.md`) and goal numbers | Done (approved 2026-11-29) |
+| T-004 | Stage 3: deterministic call-graph answers via ExecutionPlanner | On hold (becomes part of the migration plan, T-012) |
+| T-005 | Fix absolute local paths in evidence ids (#88, #108) | Backlog |
+| T-006 | Redesign phase 2: SCIP/LSP resolution precision vs our call graphs, plus first Java measurement | Ready (`T-006-scip-lsp-precision.md`) |
+| T-007 | Redesign phase 2: large-repo scale test (200k, 1M, monorepo) | Ready (`T-007-large-repo-scale-test.md`) |
+| T-008 | Redesign phase 2: coverage study (are the facts for each benchmark question in the index?) | Ready (`T-008-coverage-study.md`) |
+| T-009 | Redesign phase 2: claims-first spike (can the 7B emit structured claims we verify?) | Ready (`T-009-claims-first-spike.md`) |
+
+| T-013 | Redesign phase 2: stronger cloud model on the stored prompts (how much of the gap is the 7B?) | Ready (`T-013-cloud-model-replay.md`) |
+| T-014 | Redesign phase 2: plain-language explanation spike (simple and still correct?) | Ready (`T-014-plain-language-spike.md`, after T-013) |
+
+**Run order in Claude Code (one at a time, they commit to the same repo):** T-010 (research; can run first), T-002, T-008, T-013, T-014, T-006, T-009, T-007 (the most memory-heavy last). T-010 may refine the designs of the later measurement tasks before they run.
+| T-010 | Redesign phase 2: investigate the code against the requirements, research methods, synthesis (Claude Code) | Ready (`T-010-investigation-and-research.md`) |
+| T-011 | Redesign phase 3: ADRs for the 8 decisions (Cowork, owner approves) | Backlog |
+| T-012 | Redesign phase 4: target architecture, amended freeze, migration plan (Cowork, owner approves) | Backlog |
+
+The redesign plan and gates are in `docs/design/README.md`.
+
+Earlier work (before 2026-11-01) is recorded as prompt files and reports in `docs/engineering-log/`.

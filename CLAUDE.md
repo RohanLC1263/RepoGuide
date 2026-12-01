@@ -20,3 +20,14 @@ A task is not complete just because code was written and it compiles. Before mar
 6. **`docs/ISSUE_LEDGER.md` reflects reality.** If this task fixed, partially fixed, deferred, or declined something already on the ledger, its row is updated in the same change. If this task discovered a new issue (fixed or not), a row is added — don't wait for a future reconciliation pass to record it. A fix with no matching ledger update is not done.
 
 Reference this checklist explicitly before marking any future task complete. If a task can't satisfy all six, say so plainly and state which ones are outstanding — don't report it as done anyway.
+
+## Task workflow
+
+Work is organised as numbered task files in `docs/tasks/` (see `docs/tasks/README.md`). Current state is in `STATUS.md` at the repo root.
+
+- When asked to "run task T-NNN" (or given a path like `docs/tasks/T-NNN-<slug>.md`), read that file and do exactly what it says. If it points to a longer instruction file, follow that file too.
+- Write the completion report to `docs/tasks/T-NNN-<slug>.report.md`: what was done, results with denominators, deviations from the task, the Definition of Done checklist above with each item stated, commits made (short SHAs), and what is left uncommitted. Keep it factual; label claims [verified-live], [source], [ledger], or Unknown.
+- Append one line per finished task to `docs/BUILD_LOG.md` (date, task ID, one-sentence result with the key number, commit SHAs, blockers), newest at the bottom.
+- Commit the report and the log line with the task's other docs (explicit paths, never `git add -A`, never push).
+- Do not start work that has no task file. If you find something important outside the task's scope, record it in the report and the ledger, don't do it.
+- Use `git --no-optional-locks` for read-only git commands in scripts, and check for a stale `.git/index.lock` before committing.
