@@ -6,6 +6,13 @@
 
 ---
 
+## 0. Positioning (adopted 2026-12-01, from T-015)
+
+**Headline:** Know what your AI changed, in plain words, with every claim checked against your code.
+**Promise:** RepoGuide keeps you understanding your code, even when AI wrote it.
+
+The problem it answers: AI now writes code faster than developers can understand it ("comprehension debt"; evidence in `docs/design/research/PROBLEM_RESEARCH.md`). Of 15 products checked, none documents plain-language change briefings with checked claims, sentence-level checked answers with honest "cannot determine", or acting as a fact-checker for other AI assistants.
+
 ## 1. Goal
 
 RepoGuide is **the tool that best understands a project's code and gives the user clarity about it**: it explains in the simplest human language **without losing the technical terms that matter**. Important terms (the name of the function, the concept such as "retry with backoff", the component) stay in the answer and are explained in everyday words, while needless jargon is left out, because the moments people need answers (a meeting, an incident, a review of code they did not write) are the moments they need clarity. Its answers are **accurate and verifiable**, it works on repositories of **any size**, and it says clearly what it **cannot determine** instead of guessing. Customers choose where the model runs: **on their machine** (private by default) or **in the cloud** (stronger models, explicit opt-in).
@@ -72,17 +79,22 @@ Targets for the end of the redesign migration. All are measured on pre-registere
 | Q7 Why / design | why is it built this way | model plus history (commits, ADRs) if available; marked as interpretation |
 | Q8 Impact | what breaks if I change X | graph (deterministic) for direct impact; model for explanation |
 | Q9 Existence | does the code do X at all | index search plus honest "not found in the indexed code" |
-| Q10 Changes | what changed in X this week, what did this commit/PR do, which recent changes touch the payment flow | git history plus the index (deterministic list of changed symbols and files); model may summarise; claims verified |
+| Q10 Changes | what changed in X this week, what did this commit/PR do, which recent changes touch the payment flow, what is uncommitted right now | git history, the working tree and the index (deterministic list of changed symbols and files, committed and uncommitted); model may summarise; claims verified |
+| Q11 Why changed | why was this changed, why was this check added | commit messages, pull requests, design notes and ADRs linked to the changed code; always marked as interpretation, with its source shown (added 2026-12-03) |
 
 Candidate classes, not yet confirmed (to be checked against real developer-question data in research, T-010): ownership ("who knows this area"), tests and coverage ("which tests cover X"), configuration and environment ("which settings or flags change this behaviour").
 
-## 5a. Use cases (confirmed 2026-11-29; order U2, then U1, then U3)
+## 5a. Use cases (updated 2026-12-03; order U2, U4, then U1 and U3 once validated)
 
 | # | Use case | What it needs | When |
 |---|---|---|---|
-| U1 | **Quick answer in a meeting (typed).** Someone asks about code you have not prepared; you type the question and get a short, correct answer in plain words you can repeat, with the file and line within seconds. | Q1 to Q4 and Q8 answered deterministically in under 2 s (P1); a compact "say-it-aloud" plain-language answer format (T8); an honest "not sure, here is where to look" when it cannot verify. A wrong answer said aloud is worse than none, so this depends on T1, T2, T6. | After the redesign meets T1/T2 on structured questions |
-| U2 | **Keep track of AI-generated code.** Before a meeting or each morning, a plain-language digest of what changed (files, symbols, behaviour) since a date or commit, so you are not surprised by code you did not write. | Q10; diff-to-symbol mapping; verified summaries. `src/brief/dailyBriefService.ts` exists and is a starting point (to be assessed in phase 2). | Early: largely deterministic, high value |
-| U3 | **Voice question in a meeting.** Speak (or capture) the question and get the U1 answer. | Local speech-to-text (for example whisper.cpp class models) so nothing leaves the machine; push-to-talk first, not always-listening; fits within C2 alongside the 7B. Capturing other people's voices needs their consent and the employer's policy; the product must not record by default. | Later, only after U1 is reliable |
+| U2 | **"What did the AI change?" briefing (first feature).** On demand, after an agent session, before a meeting or each morning: a plain-language briefing of what changed since a date or commit, **including uncommitted work**, with each statement checked against the code (changed behaviour, functions, what could break, key terms explained). | Q10, Q11; diff-to-symbol mapping over commits and the working tree; verified change facts; plain rendering (T8, T9). The daily brief (`src/brief/dailyBriefService.ts`) cannot do this today (ledger #112). | First release |
+| U4 | **Precise facts and fact-checking for other AI assistants (MCP).** Assistants such as Claude Code, Cursor or Copilot ask RepoGuide for precise facts (callers, definitions, values, changes) and ask it to check claims they make about the codebase ("assistant said X is only called from signup; RepoGuide found 3 callers"). | The typed answerers and the claim checker exposed as MCP tools; the same verification as in RepoGuide's own answers; no cloud call needed on RepoGuide's side. | First release |
+| U1 | **Quick answer in a meeting (typed).** Someone asks about code you have not prepared; you type the question and get a short, correct answer in plain words you can repeat, with the file and line within seconds. | Q1 to Q4 and Q8 answered deterministically in under 2 s (P1); a "say-it-aloud" plain-language format (T8); an honest "not sure, here is where to look". Depends on T1, T2, T6. | **On hold** until the clueless log (at least 4 weeks) and 5 interviews show the meeting moment is common; the deterministic answers it needs are built anyway |
+| U3 | **Voice question in a meeting.** Speak the question (push-to-talk, your own voice) and get the U1 answer. | Local speech-to-text so nothing leaves the machine; never captures other people's voices by default; legal review before release. | **On hold**, after U1 and the same validation |
+
+## 5b. First release must also
+- **Publish measured accuracy:** a public page with the benchmark method, question counts and results (structured-answer accuracy, false claims, honest "cannot determine" rate, clarity), with intervals, for the local model and any recommended cloud setup. No accuracy claim anywhere without this page.
 
 ## 6. Non-goals (for this redesign)
 - Writing or editing code for the user.
@@ -110,6 +122,7 @@ Candidate classes, not yet confirmed (to be checked against real developer-quest
 - **R5 Simple vs accurate.** Plain wording can quietly change meaning ("never" vs "rarely", dropping a condition) or lose the term a developer needs to search for. T9 measures faithfulness and T8 checks that essential terms are kept; the plain opening is checked against the verified facts like any other claim.
 
 ## 9. Decision record
+- 2026-12-01, owner: positioning adopted (section 0): headline "Know what your AI changed, in plain words, with every claim checked against your code", promise "RepoGuide keeps you understanding your code, even when AI wrote it". Validation with real people agreed: the clueless log (Notion "Clueless Log", at least 4 weeks) and 5 developer interviews using `docs/design/research/INTERVIEW_GUIDE.md`. The five requirement proposals from T-015 were accepted on 2026-12-03: U2 first and including uncommitted work; U4 (MCP facts and fact-checker) added; Q11 "why changed" added; U1 and U3 on hold pending validation; published accuracy required for the first release (5b).
 - 2026-11-29 (refinement), owner: explain in the simplest human language without losing important technical terms; the aim is clarity for the user. Goal, T8, principle 0 and R5 updated accordingly.
 - 2026-11-29 (later the same day), owner: the main aim is now to make RepoGuide the tool that best understands a project's code and explains it in plain language anyone can follow, with simplicity in critical moments; customers get a choice of local or cloud models. Changes: goal rewritten; C1 local default plus explicit cloud opt-in; C3 pluggable providers (local Ollama, OpenAI-compatible cloud such as NVIDIA free endpoints); non-goal "no cloud models" removed; new targets T8 (plain-language clarity) and T9 (faithful simplification); principle 0 "simple first"; risks R4, R5.
 - 2026-11-29, owner: C4 monorepo scale (5M+ lines); C5 tier 1 TS/JS, Python, Java; T7 at least 80% (interim 65%); P3 as proposed, plus a monorepo clause; use cases U1 to U3 confirmed in the order U2, U1, U3; taxonomy kept at 10 classes with three candidates to check in research.
