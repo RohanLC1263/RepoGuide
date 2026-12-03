@@ -36,11 +36,12 @@ Every piece of build, cleanup or measurement work gets one task file here. This 
 | T-013 | Redesign phase 2: stronger cloud model on the stored prompts (how much of the gap is the 7B?) | Ready (`T-013-cloud-model-replay.md`) |
 | T-014 | Redesign phase 2: plain-language explanation spike (simple and still correct?) | Ready (`T-014-plain-language-spike.md`, after T-013) |
 
+| T-016 | Independent product review of the design before building (fresh session) | Ready (`T-016-product-design-review.md`); run next |
 | T-015 | Problem statement research (comprehension debt): evidence, developer needs, landscape, differentiation, interview guide | Done (c05606da; `docs/design/research/PROBLEM_RESEARCH.md`) |
 
 **Run order in Claude Code (one at a time, they commit to the same repo):** T-015 (problem research, next), T-010 (done), T-002, T-008, T-013, T-014, T-006, T-009, T-007 (the most memory-heavy last). T-010 may refine the designs of the later measurement tasks before they run.
 | T-010 | Redesign phase 2: investigate the code against the requirements, research methods, synthesis (Claude Code) | Done (d3b9fe0c, 8d925e90; `docs/design/research/`) |
-| T-011 | Redesign phase 3: ADRs (12 decisions) and the first-release solution design (Claude Code drafts, owner approves) | Ready (`T-011-design-adrs-and-first-release.md`); run next |
+| T-011 | Redesign phase 3: ADRs (12 decisions) and the first-release solution design (Claude Code drafts, owner approves) | Done (b891f141; `docs/adr/`, `docs/design/FIRST_RELEASE_DESIGN.md`); ADRs Proposed, awaiting owner approval |
 | T-012 | Redesign phase 4: target architecture, amended freeze, migration plan (Cowork, owner approves) | Backlog |
 
 The redesign plan and gates are in `docs/design/README.md`.

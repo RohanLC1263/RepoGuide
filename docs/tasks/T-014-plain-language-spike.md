@@ -1,5 +1,7 @@
 # T-014: Plain-language explanation spike (can answers be simple and still correct?)
 
+> **Note 2026-12-03 (Cowork):** also evaluate a small local grounding fact-checker (MiniCheck, EMNLP 2024, 770M parameters, https://arxiv.org/abs/2404.10774) as the faithfulness checker for paraphrased sentences the symbolic check cannot decide: run it on CPU, report agreement with the human faithfulness judgements and its speed and memory on the C2 laptop. Source: `docs/adr/ADR-006-verification-and-trust.md` addendum.
+
 > **Note 2026-12-01 (T-010):** (1) make the reader restatement test the primary clarity (T8) measure and the readability formula a secondary signal: a 2025 study found Flesch-Kincaid and most formulas correlate poorly with human readability judgments; (2) cap the opening at 1-3 essential terms and count any other technical term as needless jargon (defining jargon did not reduce perceived difficulty in reader studies); (3) check faithfulness (T9) symbolically first (every symbol, number, file and condition in the opening must match a verified fact) and use an NLI-style checker only for paraphrased behaviour; (4) state the reader profile on the reader sheet. Source: `docs/design/research/RQ-10-plain-language-clarity.md`.
 
 - **Phase:** Redesign phase 2 (evidence)

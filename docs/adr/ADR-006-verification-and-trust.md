@@ -101,3 +101,6 @@ interface CheckReport {
 - **Removed:** the mentor append (`queryDispatcher.ts:906-911`) and, unless a measured reader appears, `src/mentor/` (archived); the badge constants (`:224`).
 - **Kept:** the numbered checks as type checkers; the "every answer surface is gated" rule (freeze).
 - **New:** sentence splitter and claim extractor (`query/claims/`). Why new: the gate checks whole answers by pattern; no component splits an answer into sentences and attributes claims to them.
+
+## Addendum 2026-12-03 (Cowork): a small local checker for sentences code facts cannot settle
+- MiniCheck (EMNLP 2024) is a 770M-parameter sentence-level fact-checker against grounding documents, reported at GPT-4-level accuracy on the LLM-AggreFact benchmark at far lower cost (https://arxiv.org/abs/2404.10774). Proposal: evaluate it (or a similar small grounding checker) in T-014 for the sentences the symbolic checker cannot decide, such as plain-language paraphrases of behaviour, run locally on CPU; adopt only if it meets T9 on our data. Not measured on code explanations yet.

@@ -21,4 +21,4 @@ Approved and revised 2026-11-29 in `docs/design/REQUIREMENTS.md`: the tool that 
 3. The trust signals (gate reasons, badge) do not reliably separate right from wrong answers.
 
 ## Next milestone
-T-001, T-003 (requirements) and T-010 (research) done. Owner to answer the 10 open questions in the synthesis. Next in Claude Code, one at a time: T-002 cleanup, then phase 2 measurements T-008, T-013, T-014, T-006, T-009, T-007. Then phase 3 ADRs (T-011) and phase 4 target design and migration plan (T-012). See `docs/tasks/README.md`.
+T-001, T-003 (requirements), T-010 (research), T-015 (problem research; positioning adopted) and T-011 (12 ADRs and the first-release design, all Proposed) done. Owner to answer the 10 questions in the T-011 report and approve the ADRs. The first-release build plan has 25 steps; it starts with T-002 cleanup and T-005 (repo-relative ids). Next in Claude Code, one at a time: T-002 cleanup, then phase 2 measurements T-008, T-013, T-014, T-006, T-009, T-007. Then phase 3 ADRs (T-011) and phase 4 target design and migration plan (T-012). See `docs/tasks/README.md`.

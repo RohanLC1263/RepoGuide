@@ -56,3 +56,17 @@ Status: Proposed (date). Task. Requirements.
 ## Conditions and measurements  (what would change it, with thresholds)
 ## Migration notes              (kept / changed / new / removed vs docs/ARCHITECTURE_AS_BUILT.md)
 ```
+
+## Owner decisions, 2026-12-03 (answers to the T-011 report's ten questions)
+1. **Headline kept:** "every claim checked against your code", always shown with a visible link to the definition in ADR-006 (every sentence that names code is either checked or clearly marked "not checked").
+2. **First-release limits agreed:** TypeScript/JavaScript and Python at full quality, projects up to about 200k lines, Java searchable but not "checked" until measured (T-006).
+3. **Cloud:** name no provider; support "bring any OpenAI-compatible endpoint you are allowed to use". NVIDIA's free endpoints may be mentioned only for trying RepoGuide on public code (ADR-008).
+4. **Cut background work now:** archive (restorable) the Q&A cache generation, the ten unread brain builders, community summaries and the appended "Change Impact Analysis" text (ADR-011, ADR-006, ledger #111).
+5. **Partial index:** answer with what is analysed, state clearly what is not ("plus N possible matches in parts not analysed yet [analyse now]"), never refuse by default (ADR-003).
+6. **Plain-opening reader:** a new developer on the team (knows programming, not this codebase). The essential-term list and the reader test (T8, T-014) use this profile (ADR-007).
+7. **80% overall target:** separate targets. 80% stays for cloud mode; local-only mode gets an honest target set from the T-008 coverage result (REQUIREMENTS T7).
+8. **Build toolchains:** allowed as an extra. Everything works without a build; precision improves when the build works (ADR-002).
+9. **Second grader:** another AI model, from a different model family than the first grader, grades the same sample independently; agreement is reported (Cohen's kappa) and disagreements are resolved by the owner. Published numbers say plainly that the second grader is an AI model, not a person (ADR-012).
+10. **Terminal-only assistants:** a command-line index builder ("repoguide index") is in the first release so the MCP tools work without opening VS Code (ADR-010, ledger #113).
+
+The ADRs stay **Proposed** until the owner approves them; these answers are to be folded into each ADR's Decision section when it is accepted.
