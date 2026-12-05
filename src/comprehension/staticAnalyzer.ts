@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
-import Parser = require('node-tree-sitter');
+import Parser = require('../indexing/treeSitter');
 import { detectLanguage, getTreeSitterLanguage } from '../indexing/languageDetector';
 import { parseSourceSafely } from '../indexing/treeSitterParse';
 import { parseClassBases } from '../graph/callTargetRules';

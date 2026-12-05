@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../treeSitter');
 
 /**
  * Unwraps a generic_type (`Container<T>` -> `Container`, `From<String>` -> `From`)

@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../../treeSitter');
 import { isInsideMethodBody, isMemberTypeDeclaration } from '../astHelpers';
 
 export class DeclarationClassifier {

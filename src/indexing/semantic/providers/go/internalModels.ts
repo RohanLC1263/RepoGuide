@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../treeSitter');
 import { IdentityAuthority, CanonicalSymbolIdentity } from '../../../canonicalSymbolIdentity';
 import { RelationshipKind, DeclarationLocation, EvidenceReference } from '../../semanticProviderContract';
 

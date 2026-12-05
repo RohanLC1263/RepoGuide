@@ -27,7 +27,7 @@
 > - **Not re-verified, and named precisely rather than silently skipped**: §1.2 (plausible-
 >   structure padding) and §1.3 (self-contradiction check) — spot-checked against `ROADMAP.md`/
 >   `CHANGELOG.md` only (no matching work found since 2026-07-11), not live-re-tested; §5's
->   "Architecture Insights appendix noise" and "node-tree-sitter Electron ABI" entries — still
+>   "Architecture Insights appendix noise" and "tree-sitter Electron ABI" entries — still
 >   exactly as unevaluated as when written, no new evidence gathered either way this pass.
 >
 > **The body below is now current as a whole**, not partially deferred — every section has
@@ -1077,8 +1077,14 @@ docstrings are just well-written" as the explanation. No reranker-side parameter
   read 2026-09-09 — see §3.6.** This closes the false-positive-rate half of §3.6's noise; the
   model's misinterpretation of a genuinely-correct STALE flag as repository change history
   (the other half of §3.6) was never part of this fix and remains open.
-- **`node-tree-sitter` Electron ABI** — the bundled prebuild is confirmed loadable under
+- **tree-sitter Electron ABI** — the bundled prebuild is confirmed loadable under
   plain Node; whether it loads in VS Code's actual Electron runtime is unverified (needs a
   real F5/`.vsix` smoke test; no pass has had an interactive session to do it).
+  **Update 2026-12-05 (T-017):** verified on Windows x64. The parser is now the official
+  `tree-sitter@0.21.1` (npm alias `tree-sitter-runtime`), whose `win32-x64` prebuild is the same
+  file as before (sha256 `5c77719e…`). `npm run test:edh` activates the extension in VS Code
+  1.149.0's Electron, and activation loads the binding (`extension.js` → `indexManager` →
+  `astChunker` → `treeSitter`, all top-level requires): 8 of 8 tests pass. macOS and Linux
+  are still unverified in Electron (no machine).
 - **Jest suite flakiness** — pre-existing worker contention plus `process.exit()`-on-failure
   test files keep the full suite out of CI (CI runs compile/lint/`test:unit` only).

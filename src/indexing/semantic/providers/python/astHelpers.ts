@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../treeSitter');
 
 /**
  * A decorated function/class's true structural parent is the `decorated_definition`

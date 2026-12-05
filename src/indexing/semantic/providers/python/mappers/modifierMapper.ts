@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../../treeSitter');
 import { decoratorNames } from '../astHelpers';
 
 export class ModifierMapper {

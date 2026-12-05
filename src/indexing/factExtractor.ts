@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('./treeSitter');
 import * as crypto from 'crypto';
 import { LogicalUnit } from './logicalUnitTypes';
 import { FactRecord, FactType, FactValueKind } from './factTypes';

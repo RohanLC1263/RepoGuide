@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../treeSitter');
 import { IdentityDescriptor, JavaProgramHandle } from './internalModels';
 import { DeclarationVisitor } from './declarationVisitor';
 import { RelationshipVisitor } from './relationshipVisitor';

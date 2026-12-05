@@ -1,6 +1,6 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import Parser = require('node-tree-sitter');
+import Parser = require('./treeSitter');
 import { classifyFileRole } from './fileRoleClassifier';
 import { detectLanguage, getTreeSitterLanguage } from './languageDetector';
 import { parseSourceSafely } from './treeSitterParse';

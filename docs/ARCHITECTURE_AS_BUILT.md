@@ -28,7 +28,7 @@ Line numbers are for the commit above.
 2. If there is no valid index, it builds one in `.repoguide/` inside the workspace.
 3. The build:
    - walks the files (up to 2,000, respecting `.gitignore`);
-   - parses each with tree-sitter;
+   - parses each with tree-sitter (the official `tree-sitter@0.21.1` native binding, npm alias `tree-sitter-runtime`, imported only through `src/indexing/treeSitter.ts` [source, T-017]);
    - cuts the code into **logical units** (functions, methods, classes, config blocks);
    - extracts structured **facts** (conditions, call sites, numeric thresholds, ...);
    - embeds code chunks with `nomic-embed-text` for vector search;

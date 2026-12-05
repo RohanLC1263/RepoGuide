@@ -1,5 +1,5 @@
 import * as crypto from 'crypto';
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../../treeSitter');
 
 export interface JavaParamInfo {
     name: string;

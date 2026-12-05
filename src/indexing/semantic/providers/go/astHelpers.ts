@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../treeSitter');
 
 /**
  * True if `fieldDecl` (a field_declaration inside a struct_type's

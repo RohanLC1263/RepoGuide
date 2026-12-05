@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../../treeSitter');
 import { rustDocFor } from '../astHelpers';
 
 export class DocumentationExtractor {

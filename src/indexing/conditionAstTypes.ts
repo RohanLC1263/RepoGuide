@@ -17,7 +17,7 @@
  * to bind to real values before any evaluation is allowed -- an unbound leaf is the signal to
  * abstain, so leaving them opaque is the point, not a shortcut.
  *
- * Kept in `src/indexing/` (with the extractor that produces it) but free of any `node-tree-sitter`
+ * Kept in `src/indexing/` (with the extractor that produces it) but free of any tree-sitter
  * import, so the query layer can depend on the type without pulling a native module into its
  * import graph.
  */

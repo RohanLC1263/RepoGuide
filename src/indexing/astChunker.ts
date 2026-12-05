@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('./treeSitter');
 import { getTreeSitterLanguage } from './languageDetector';
 import { parseSourceSafely } from './treeSitterParse';
 import { MAX_CHUNK_CHARS, MIN_CHUNK_CHARS, textChunk } from './textChunker';

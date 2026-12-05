@@ -346,7 +346,7 @@ surface (this tool indexes and reads arbitrary user codebases, and sends retriev
 - No extension icon exists (needs a real design asset, not something generatable as part of this pass).
 - **Fixed (2026-07-08): a fresh `npm install` on a clean clone used to reliably fail.**
   `postinstall` (`scripts/install-electron-sqlite.js`) tried to rebuild `better-sqlite3` and
-  `node-tree-sitter` for VS Code's Electron ABI via `@electron/rebuild`, which failed on this
+  the tree-sitter binding (then an unofficial republished package, replaced in T-017) for VS Code's Electron ABI via `@electron/rebuild`, which failed on this
   environment's toolchain with `error C1189: "C++20 or later required"` (Electron 42's bundled V8
   headers require C++20; the local node-addon-api/node-gyp project files force `/std:c++17`) --
   fully reproducible, confirmed identical on retry, and confirmed via a genuine fresh clone (not
@@ -364,10 +364,13 @@ surface (this tool indexes and reads arbitrary user codebases, and sends retriev
   now runs `npm install` to completion with zero errors. `@electron/rebuild`/`electron` remain as
   devDependencies (not removed -- out of the explicitly-scoped "remove better-sqlite3" ask; they're
   merely unused now, not broken, and removing them wasn't verified as risk-free in this pass).
-  Separately, whether `node-tree-sitter`'s bundled `prebuilds/win32-x64/tree-sitter.node`
+  Separately, whether the tree-sitter binding's bundled `prebuilds/win32-x64/tree-sitter.node`
   (confirmed loadable under plain Node) is ALSO ABI-compatible with VS Code's actual Electron
   runtime remains **unverified** -- confirming this needs a real F5 launch or installed-`.vsix`
   smoke test in an interactive VS Code session, which no pass so far has had a way to perform.
+  **Update 2026-12-05 (T-017): verified on Windows x64** via `npm run test:edh` (the extension
+  activates in VS Code 1.149.0's Electron and activation loads the binding; 8/8 pass). See
+  `LIMITATIONS.md` §5.
 - The full jest suite has pre-existing, unrelated flaky failures (worker-process resource contention,
   plus several test files calling `process.exit()` directly on failure) that make it unsuitable as a
   hard CI gate today -- CI intentionally runs only `compile`/`lint`/`test:unit` until that's cleaned up.

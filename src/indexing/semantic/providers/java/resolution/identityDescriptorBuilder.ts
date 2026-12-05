@@ -1,5 +1,5 @@
 import * as crypto from 'crypto';
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../../treeSitter');
 import { IdentityAuthority } from '../../../../canonicalSymbolIdentity';
 import { IdentityDescriptor, JavaProgramHandle } from '../internalModels';
 import { findEnclosingTypeDeclaration, keywordModifiers } from '../astHelpers';

@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { SymbolIndex } from './symbolIndex';
-import Parser = require('node-tree-sitter');
+import Parser = require('./treeSitter');
 import { getTreeSitterLanguage } from './languageDetector';
 
 export interface PageRankNode {

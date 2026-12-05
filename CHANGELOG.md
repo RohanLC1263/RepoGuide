@@ -732,6 +732,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   for axios-sized repos, ~5.5 minutes for a larger one (Apache HttpClient, ~4,900 files), ~2 GB
   peak memory. Disclosed, since both exceed a minute or two.
 
+### Security
+- **The parser now comes from the official `tree-sitter` package, not an unofficial republished
+  copy (T-017, ledger #115).**
+  - **Before:** every extractor imported `node-tree-sitter@0.0.1`. That package was published by
+    a single gitee account, and npm marks it "Package no longer supported". It ships native
+    binaries and an install script.
+  - **What it was:** the official `tree-sitter@0.21.1` source, identical byte for byte apart from
+    line endings. Its Windows x64 and macOS binaries were identical to upstream; the Linux x64
+    binary had been rebuilt by the republisher and could not be checked.
+  - **Now:** the dependency is `"tree-sitter-runtime": "npm:tree-sitter@0.21.1"`, the official
+    tarball under an npm alias. Every parser consumer imports it through one wrapper,
+    `src/indexing/treeSitter.ts`, which changed one import line in 90 files.
+  - **Why an alias and not the plain name:** the grammar packages declare conflicting optional
+    peer ranges (`^0.21.x` for c-sharp, cpp, go, java, javascript and typescript; `^0.22.1` for
+    python, rust and c). npm therefore rejects every version installed as `tree-sitter`
+    (ERESOLVE), and upgrading the grammars to their latest versions does not remove the
+    conflict.
+  - **No index change:** a per-file before/after comparison
+    (`scripts/compare_parser_equality.js`) found zero differences on the three frozen benchmark
+    repos, this repo and six test corpora: 4,815 files, 22,213 units and 231,375 facts, with
+    matching unit-id, unit, fact and raw parse-tree hashes.
+  - **Electron:** the Windows binary is the same file as before (sha256 `5c77719e…`). It now
+    loads in VS Code's Electron in the Extension Development Host lane.
+  - **Also removed:** the stale tracked `src/indexing/pageRankGraphBuilder.js`, which was never
+    compiled or loaded.
+
 ## [0.1.0] - 2026-08-29
 
 ### Added

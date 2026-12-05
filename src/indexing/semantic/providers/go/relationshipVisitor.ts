@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../treeSitter');
 import { KnownUnknown, ProviderDiagnostic } from '../../semanticProviderContract';
 import { IdentityDescriptor, GoProgramHandle } from './internalModels';
 import { GoNameResolver } from './resolution/nameResolver';

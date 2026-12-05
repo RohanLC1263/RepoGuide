@@ -1,7 +1,7 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('./treeSitter');
 
 /**
- * node-tree-sitter's string-input parse path defaults to a 32KB internal read
+ * The tree-sitter binding's (0.21.1) string-input parse path defaults to a 32KB internal read
  * buffer and throws "Invalid argument" for any input past that boundary
  * (confirmed via direct testing against real-world files well over 32KB in
  * both Python and TypeScript -- see docs/engineering-log/TREESITTER_BUFFER_BUG_REPORT.md). Every

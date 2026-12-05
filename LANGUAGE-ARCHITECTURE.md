@@ -40,7 +40,7 @@ The file limit is enforced at the end of the `walkFiles` function in `src/indexi
 
 ## 3. Symbol Extraction
 **Implementation & Parsers:**
-Extraction happens in `src/indexing/symbolExtractor.ts`. It utilizes the `node-tree-sitter` parser. The currently available grammars defined in `package.json` are `tree-sitter-cpp`, `tree-sitter-go`, `tree-sitter-java`, `tree-sitter-python`, `tree-sitter-rust`, and `tree-sitter-typescript`.
+Extraction happens in `src/indexing/symbolExtractor.ts`. It utilizes the official `tree-sitter` Node binding (0.21.1, installed under the npm alias `tree-sitter-runtime` and imported through `src/indexing/treeSitter.ts`; see T-017). The currently available grammars defined in `package.json` are `tree-sitter-cpp`, `tree-sitter-go`, `tree-sitter-java`, `tree-sitter-python`, `tree-sitter-rust`, and `tree-sitter-typescript`.
 
 **Node Mapping Strategy:**
 A hardcoded dictionary `NODE_TYPES` maps AST node strings to RepoGuide kinds. For example, Rust uses `impl_item` and `trait_item` for classes, whereas Java uses `class_declaration`.

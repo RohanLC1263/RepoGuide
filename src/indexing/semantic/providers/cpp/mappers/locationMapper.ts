@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../../treeSitter');
 
 export class LocationMapper {
     public map(node: Parser.SyntaxNode): { startLine: number; endLine: number } {

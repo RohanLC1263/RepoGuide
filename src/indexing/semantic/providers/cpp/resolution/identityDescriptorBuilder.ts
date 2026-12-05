@@ -1,5 +1,5 @@
 import * as crypto from 'crypto';
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../../treeSitter');
 import { IdentityAuthority } from '../../../../canonicalSymbolIdentity';
 import { IdentityDescriptor, CppProgramHandle } from '../internalModels';
 import { findEnclosingClass, namespacePathOf, unwrapDeclarator, unwrapTypeReference } from '../astHelpers';

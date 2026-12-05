@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../../treeSitter');
 import { KnownUnknown } from '../../../semanticProviderContract';
 import { IdentityDescriptor, PythonProgramHandle } from '../internalModels';
 import { IdentityDescriptorBuilder } from './identityDescriptorBuilder';

@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../treeSitter');
 import { KnownUnknown, ProviderDiagnostic } from '../../semanticProviderContract';
 import { DeclarationExtractionResult, PythonProgramHandle } from './internalModels';
 import { DeclarationClassifier } from './mappers/declarationClassifier';

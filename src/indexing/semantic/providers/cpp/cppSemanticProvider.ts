@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../treeSitter');
 import { SemanticProvider, SemanticExtractionResult } from '../../semanticProviderContract';
 import { getTreeSitterLanguage } from '../../../languageDetector';
 import { parseSourceSafely } from '../../../treeSitterParse';

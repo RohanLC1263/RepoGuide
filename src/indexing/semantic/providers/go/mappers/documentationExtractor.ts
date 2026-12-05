@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../../treeSitter');
 import { goDocFor } from '../astHelpers';
 
 export class DocumentationExtractor {

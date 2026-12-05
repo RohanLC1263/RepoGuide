@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../../treeSitter');
 
 /**
  * Rust has real visibility syntax (`pub`, `pub(crate)`, `pub(super)`,

@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../treeSitter');
 
 const NAMED_TYPE_DECLARATIONS = new Set(['class_declaration', 'interface_declaration', 'enum_declaration']);
 const MEMBER_CONTAINER_TYPES = new Set(['class_body', 'interface_body', 'enum_body', 'enum_body_declarations']);

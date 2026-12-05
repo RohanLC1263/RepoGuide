@@ -1,4 +1,4 @@
-import Parser = require('node-tree-sitter');
+import Parser = require('../../../treeSitter');
 
 /**
  * Recursively unwraps a `qualified_identifier` (`ns::Foo` -> `Foo`) and a
