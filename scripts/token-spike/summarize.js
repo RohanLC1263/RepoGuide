@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /*
- * T-018 summary: per-task A vs B medians, H1 and H2 against the pre-registered bar.
+ * T-018 summary: per-task A / B / C medians; H1 and H2 evaluated separately for B vs A and
+ * for C vs A against the pre-registered bar.
  *   node summarize.js   reads results/runs.jsonl, results/grades.json, results/overhead.jsonl;
  *                       writes results/summary.json and results/summary.md
  */
@@ -12,10 +13,13 @@ const HERE = __dirname;
 const RESULTS = path.join(HERE, 'results');
 const TASKS = JSON.parse(fs.readFileSync(path.join(HERE, 'tasks.json'), 'utf8'));
 const SCORE = { CORRECT: 1, PARTLY: 0.5, WRONG: 0 };
+const CONDS = ['A', 'B', 'C'];
+const TREATED = ['B', 'C'];
 
 const median = (xs) => { const s = xs.filter((x) => x != null).sort((a, b) => a - b); if (!s.length) { return null; } const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const pct = (x) => (x == null ? 'n/a' : `${x >= 0 ? '+' : ''}${(x * 100).toFixed(0)}%`);
 const k = (x) => (x == null ? 'n/a' : x >= 10000 ? `${(x / 1000).toFixed(0)}k` : x >= 1000 ? `${(x / 1000).toFixed(1)}k` : String(Math.round(x)));
+const rel = (b, a) => (a ? (b - a) / a : null);
 
 function load() {
     const recs = fs.readFileSync(path.join(RESULTS, 'runs.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => !r.harnessInterrupted);
@@ -30,8 +34,8 @@ function main() {
     const perTask = [];
     for (const t of TASKS.tasks) {
         const row = { id: t.id, group: t.group, kind: t.kind, repo: t.repo };
-        for (const c of ['A', 'B']) {
-            const rs = runs.filter((r) => r.taskId === t.id && r.cond === c);
+        for (const c of CONDS) {
+            const rs = runs.filter((r) => r.taskId === t.id && r.cond === c).sort((a, b) => a.rep - b.rep);
             row[c] = {
                 n: rs.length,
                 tokens: median(rs.map((r) => r.tokens.total)), input: median(rs.map((r) => r.tokens.input)), output: median(rs.map((r) => r.tokens.output)),
@@ -39,23 +43,22 @@ function main() {
                 uncached: median(rs.map((r) => r.tokens.input + r.tokens.output + r.tokens.cacheWrite)),
                 cost: median(rs.map((r) => r.costUsd)), wallS: median(rs.map((r) => r.wallMs / 1000)), toolCalls: median(rs.map((r) => r.toolCallCount)),
                 turns: median(rs.map((r) => r.numTurns)),
-                grades: rs.sort((a, b) => a.rep - b.rep).map((r) => (grades[r.runId] || {}).grade || '?'),
-                score: rs.reduce((s, r) => s + (SCORE[(grades[r.runId] || {}).grade] ?? 0), 0),
-                mcpCalls: rs.reduce((s, r) => s + Object.entries(r.toolCalls).filter(([n]) => n.startsWith('mcp__')).reduce((a, [, v]) => a + v, 0), 0)
+                grades: rs.map((r) => (grades[r.runId] || {}).grade || '?'),
+                repoguideCalls: rs.map((r) => r.repoguideCallCount || 0),
+                runsUsingRepoguide: rs.filter((r) => r.repoguideCalled).length
             };
         }
-        row.dTokens = row.A.tokens ? (row.B.tokens - row.A.tokens) / row.A.tokens : null;
-        row.dCost = row.A.cost ? (row.B.cost - row.A.cost) / row.A.cost : null;
-        row.dUncached = row.A.uncached ? (row.B.uncached - row.A.uncached) / row.A.uncached : null;
-        row.dWall = row.A.wallS ? (row.B.wallS - row.A.wallS) / row.A.wallS : null;
+        for (const c of TREATED) {
+            row[`d${c}`] = { tokens: rel(row[c].tokens, row.A.tokens), cost: rel(row[c].cost, row.A.cost), uncached: rel(row[c].uncached, row.A.uncached), wall: rel(row[c].wallS, row.A.wallS) };
+        }
         perTask.push(row);
     }
-    const pairs = (filter) => {
+    const pairs = (c, filter) => {
         let up = 0; let down = 0; let same = 0; let n = 0;
         for (const t of TASKS.tasks.filter(filter)) {
             for (let rep = 1; rep <= 3; rep++) {
                 const a = runs.find((r) => r.taskId === t.id && r.cond === 'A' && r.rep === rep);
-                const b = runs.find((r) => r.taskId === t.id && r.cond === 'B' && r.rep === rep);
+                const b = runs.find((r) => r.taskId === t.id && r.cond === c && r.rep === rep);
                 if (!a || !b || !grades[a.runId] || !grades[b.runId]) { continue; }
                 n++;
                 const sa = SCORE[grades[a.runId].grade]; const sb = SCORE[grades[b.runId].grade];
@@ -64,18 +67,28 @@ function main() {
         }
         return { n, up, down, same, holds: down <= up };
     };
-    const groupStat = (g) => {
+    const groupStat = (c, g) => {
         const rows = perTask.filter((r) => r.group === g);
-        const ds = rows.map((r) => r.dTokens).filter((x) => x != null);
-        const dc = rows.map((r) => r.dCost).filter((x) => x != null);
-        const du = rows.map((r) => r.dUncached).filter((x) => x != null);
-        return { tasks: rows.length, medianDTokens: median(ds), minDTokens: Math.min(...ds), maxDTokens: Math.max(...ds), medianDCost: median(dc), medianDUncached: median(du), tasksBelowMinus25: ds.filter((x) => x <= -0.25).length };
+        const ds = rows.map((r) => r[`d${c}`].tokens).filter((x) => x != null);
+        return {
+            tasks: rows.length, medianDTokens: median(ds), minDTokens: Math.min(...ds), maxDTokens: Math.max(...ds),
+            medianDCost: median(rows.map((r) => r[`d${c}`].cost)), medianDUncached: median(rows.map((r) => r[`d${c}`].uncached)),
+            medianDWall: median(rows.map((r) => r[`d${c}`].wall)), tasksAtOrBelowMinus25: ds.filter((x) => x <= -0.25).length
+        };
     };
-    const lookup = groupStat('lookup');
-    const h1 = { ...lookup, holds: lookup.medianDTokens != null && lookup.medianDTokens <= -0.25 };
-    const h2 = { all: pairs(() => true), lookup: pairs((t) => t.group === 'lookup') };
-    h2.holds = h2.all.holds && h2.lookup.holds;
-    const verdict = h1.holds && h2.holds ? 'Supported' : h1.holds || h2.holds ? 'Mixed' : 'Not supported';
+    const verdicts = {};
+    for (const c of TREATED) {
+        const lookup = groupStat(c, 'lookup');
+        const h1 = { ...lookup, holds: lookup.medianDTokens != null && lookup.medianDTokens <= -0.25 };
+        const h2 = { all: pairs(c, () => true), lookup: pairs(c, (t) => t.group === 'lookup') };
+        h2.holds = h2.all.holds && h2.lookup.holds;
+        const cr = runs.filter((r) => r.cond === c);
+        verdicts[c] = {
+            verdict: h1.holds && h2.holds ? 'Supported' : h1.holds || h2.holds ? 'Mixed' : 'Not supported', h1, h2,
+            groups: { lookup, changed: groupStat(c, 'changed'), control: groupStat(c, 'control') },
+            repoguideUse: { runs: cr.length, runsCalling: cr.filter((r) => r.repoguideCalled).length, calls: cr.reduce((s, r) => s + (r.repoguideCallCount || 0), 0) }
+        };
+    }
     let overhead = null;
     const ohFile = path.join(RESULTS, 'overhead.jsonl');
     if (fs.existsSync(ohFile)) {
@@ -85,20 +98,31 @@ function main() {
         overhead.delta = overhead.firstRequestA != null && overhead.firstRequestB != null ? overhead.firstRequestB - overhead.firstRequestA : null;
     }
     const toolUse = {};
-    for (const r of runs.filter((x) => x.cond === 'B')) { for (const [n, v] of Object.entries(r.toolCalls)) { toolUse[n] = (toolUse[n] || 0) + v; } }
-    const toolUseA = {};
-    for (const r of runs.filter((x) => x.cond === 'A')) { for (const [n, v] of Object.entries(r.toolCalls)) { toolUseA[n] = (toolUseA[n] || 0) + v; } }
-    const totals = { runs: runs.length, records: all.length, costUsd: all.reduce((s, r) => s + (r.costUsd || 0), 0), infraFailures: all.filter((r) => r.infraFailure).length, repoguideRestores: all.filter((r) => (r.repoguideChanged || []).length).length };
-    const summary = { verdict, h1, h2, groups: { lookup, changed: groupStat('changed'), control: groupStat('control') }, overhead, toolUseB: toolUse, toolUseA, totals, perTask };
+    for (const c of CONDS) {
+        toolUse[c] = {};
+        for (const r of runs.filter((x) => x.cond === c)) { for (const [n, v] of Object.entries(r.toolCalls)) { toolUse[c][n] = (toolUse[c][n] || 0) + v; } }
+    }
+    const totals = {
+        runs: runs.length, records: all.length, costUsd: all.reduce((s, r) => s + (r.costUsd || 0), 0), wallMin: all.reduce((s, r) => s + r.wallMs, 0) / 60000,
+        infraFailures: all.filter((r) => r.infraFailure).length, repoguideRestores: all.filter((r) => (r.repoguideChanged || []).length).length,
+        memoryFilesSeen: all.filter((r) => (r.memoryFiles || []).length).length, dirtyBefore: all.filter((r) => r.dirtyBefore).length
+    };
+    const summary = { verdicts, overhead, toolUse, totals, perTask };
     fs.writeFileSync(path.join(RESULTS, 'summary.json'), JSON.stringify(summary, null, 2));
 
-    const md = ['| Task | Group | A tokens | B tokens | Δ tokens | A cost | B cost | Δ cost | A s | B s | A tools | B tools (mcp) | A grades | B grades |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
+    const md = ['| Task | Group | A tokens | B tokens | Δ B | C tokens | Δ C | A cost | B cost | C cost | A s | B s | C s | A tools | B tools | C tools | B RG calls | C RG calls | A | B | C |',
+        '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
     for (const r of perTask) {
-        md.push(`| ${r.id} | ${r.group} | ${k(r.A.tokens)} | ${k(r.B.tokens)} | ${pct(r.dTokens)} | $${r.A.cost?.toFixed(3)} | $${r.B.cost?.toFixed(3)} | ${pct(r.dCost)} | ${r.A.wallS?.toFixed(0)} | ${r.B.wallS?.toFixed(0)} | ${r.A.toolCalls} | ${r.B.toolCalls} (${r.B.mcpCalls}) | ${r.A.grades.map((g) => g[0]).join('')} | ${r.B.grades.map((g) => g[0]).join('')} |`);
+        const g = (c) => r[c].grades.map((x) => x[0]).join('');
+        md.push(`| ${r.id} | ${r.group} | ${k(r.A.tokens)} | ${k(r.B.tokens)} | ${pct(r.dB.tokens)} | ${k(r.C.tokens)} | ${pct(r.dC.tokens)} | $${r.A.cost?.toFixed(3)} | $${r.B.cost?.toFixed(3)} | $${r.C.cost?.toFixed(3)} | ${r.A.wallS?.toFixed(0)} | ${r.B.wallS?.toFixed(0)} | ${r.C.wallS?.toFixed(0)} | ${r.A.toolCalls} | ${r.B.toolCalls} | ${r.C.toolCalls} | ${r.B.repoguideCalls.join('/')} | ${r.C.repoguideCalls.join('/')} | ${g('A')} | ${g('B')} | ${g('C')} |`);
     }
-    md.push('', `Verdict: **${verdict}**. H1 (lookup median Δ tokens ${pct(h1.medianDTokens)}, range ${pct(h1.minDTokens)} to ${pct(h1.maxDTokens)}, bar -25%): ${h1.holds ? 'holds' : 'fails'}. H2 all pairs: down ${h2.all.down} / up ${h2.all.up} / same ${h2.all.same} of ${h2.all.n}; lookup pairs: down ${h2.lookup.down} / up ${h2.lookup.up} / same ${h2.lookup.same} of ${h2.lookup.n}: ${h2.holds ? 'holds' : 'fails'}.`);
+    md.push('', 'Medians of 3 runs. Tokens = input + output + cache read + cache write, all models. Grades per repeat: C = correct, P = partly, W = wrong. RG calls = RepoGuide tool calls per repeat.', '');
+    for (const c of TREATED) {
+        const v = verdicts[c];
+        md.push(`**${c} vs A: ${v.verdict}.** H1: lookup median Δ tokens ${pct(v.h1.medianDTokens)} (range ${pct(v.h1.minDTokens)} to ${pct(v.h1.maxDTokens)}; ${v.h1.tasksAtOrBelowMinus25}/8 tasks at or below -25%; bar -25%): ${v.h1.holds ? 'holds' : 'fails'}. H2: all pairs down ${v.h2.all.down} / up ${v.h2.all.up} / same ${v.h2.all.same} of ${v.h2.all.n}; lookup pairs down ${v.h2.lookup.down} / up ${v.h2.lookup.up} / same ${v.h2.lookup.same} of ${v.h2.lookup.n}: ${v.h2.holds ? 'holds' : 'fails'}. RepoGuide called in ${v.repoguideUse.runsCalling}/${v.repoguideUse.runs} runs (${v.repoguideUse.calls} calls).`, '');
+    }
     fs.writeFileSync(path.join(RESULTS, 'summary.md'), md.join('\n'));
     console.log(md.join('\n'));
-    console.log(JSON.stringify({ groups: summary.groups, overhead, toolUseB: toolUse, toolUseA, totals }, null, 2));
+    console.log(JSON.stringify({ groups: Object.fromEntries(TREATED.map((c) => [c, verdicts[c].groups])), overhead, toolUse, totals }, null, 2));
 }
 main();

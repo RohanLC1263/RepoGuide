@@ -10,7 +10,10 @@ The hypotheses, pass bar, design and grading rules are pre-registered in `docs/d
 - **H2:** paired by (task, repeat), runs where B scores lower than A are no more frequent than runs where B scores higher, over all 48 pairs and over the 24 lookup pairs.
 - **Verdict:** Supported = H1 and H2; Mixed = exactly one; Not supported = neither.
 - **Tasks:** 16 (8 lookup, 4 what-changed, 4 negative controls) on python-diskcache @ `ebfa37cd` and ws @ `b54ca101`, ground truth from `git grep` / `git diff` and the frozen benchmark ground truth.
-- **Runs:** 3 per task per condition (96), one fixed model (`claude-sonnet-5-5`), shuffled pairs with A/B interleaved, fresh isolated session per run.
+- **Runs:** 3 per task per condition (96 as first registered; 144 after the condition-C amendment), one fixed model (`claude-sonnet-5-5`), shuffled and interleaved, fresh isolated session per run.
+
+## Amendments before the full run
+See "Amendments" in `docs/design/research/TOKEN_SAVINGS_SPIKE.md`: (1) `--safe-mode` drops `--mcp-config` servers, so the pre-registered fallback isolation is used; (2) owner added condition C (B plus a fixed hint line), 144 runs, H1/H2 evaluated separately for B and C, pilot excluded from results. Both committed before the full run started.
 
 ## Preconditions checked [verified-live]
 - Index freshness: the `.repoguide` indexes of both clones were built 2026-11-01 at the pinned commits; every content hash in the index manifests matches the working tree (python-diskcache 32/32, ws 47/47; tinydb 20/20 also checked, not used). The only product change since then (T-017) produced zero index differences. Ledger #113 (server cannot build an index) therefore does not block.

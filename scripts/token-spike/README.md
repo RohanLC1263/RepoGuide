@@ -1,6 +1,6 @@
 # Token-savings spike harness (T-018)
 
-Measures Claude Code token use, cost, time and correctness on a fixed task set with and without the RepoGuide MCP server. Pre-registration and results: `docs/design/research/TOKEN_SAVINGS_SPIKE.md`. Task report: `docs/tasks/T-018-token-savings-spike.report.md`.
+Measures Claude Code token use, cost, time and correctness on a fixed task set in three conditions: A without MCP, B with only the RepoGuide MCP server, C = B plus a fixed one-line hint to use the RepoGuide tools. Pre-registration and results: `docs/design/research/TOKEN_SAVINGS_SPIKE.md`. Task report: `docs/tasks/T-018-token-savings-spike.report.md`.
 
 Kept as a reproducible measurement, not product code: nothing under `src/` imports it.
 
@@ -23,7 +23,7 @@ node scripts/token-spike/run.js plan                                  # once; re
 node scripts/token-spike/run.js backup --clones <clones> --work <scratch>
 node scripts/token-spike/run.js run --clones <clones> --work <scratch> --overhead
 node scripts/token-spike/run.js run --clones <clones> --work <scratch> --pilot
-node scripts/token-spike/run.js run --clones <clones> --work <scratch> --next 8   # repeat until 96 runs
+node scripts/token-spike/run.js run --clones <clones> --work <scratch> --next 8   # repeat until 144 runs
 node scripts/token-spike/grade.js sheet      # then grade manual tasks into results/manual_grades.json
 node scripts/token-spike/grade.js merge
 node scripts/token-spike/summarize.js

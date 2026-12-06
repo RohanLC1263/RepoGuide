@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * T-018 token-savings spike harness. Runs Claude Code headless on the fixed task set
- * (tasks.json) in condition A (no MCP server) and B (RepoGuide MCP server only) and
+ * (tasks.json) in condition A (no MCP server), B (RepoGuide MCP server only) and C (B plus a fixed tool-use hint in the prompt), and
  * records tokens, cost, time and tool calls per run. See README.md and
  * docs/design/research/TOKEN_SAVINGS_SPIKE.md (pre-registration).
  *
@@ -27,6 +27,9 @@ const RESULTS = path.join(HERE, 'results');
 const TASKS = JSON.parse(fs.readFileSync(path.join(HERE, 'tasks.json'), 'utf8'));
 const MODEL = 'claude-sonnet-5-5';
 const SEED = 18;
+// Condition C (amendment 2026-12-06): B plus this fixed hint appended to the prompt.
+const HINT_C = 'For questions about callers, definitions, impact of a change, or what changed, use the RepoGuide tools first, then answer.';
+const CONDS = ['A', 'B', 'C'];
 const REPEATS = 3;
 const RUN_TIMEOUT_MS = 9 * 60 * 1000;      // pre-registered per-run timeout
 const CALL_BUDGET_MS = 9.5 * 60 * 1000;    // stay inside one 10-minute foreground tool call
@@ -65,11 +68,12 @@ function plan() {
     for (let i = pairs.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pairs[i], pairs[j]] = [pairs[j], pairs[i]]; }
     const runs = [];
     for (const p of pairs) {
-        const conds = r() < 0.5 ? ['A', 'B'] : ['B', 'A'];
+        const conds = CONDS.slice();
+        for (let i = conds.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [conds[i], conds[j]] = [conds[j], conds[i]]; }
         for (const cond of conds) { runs.push({ seq: runs.length + 1, runId: `${p.taskId}-${cond}-${p.rep}`, taskId: p.taskId, cond, rep: p.rep }); }
     }
     fs.mkdirSync(RESULTS, { recursive: true });
-    fs.writeFileSync(out, JSON.stringify({ seed: SEED, model: MODEL, repeats: REPEATS, created: new Date().toISOString(), runs }, null, 2));
+    fs.writeFileSync(out, JSON.stringify({ seed: SEED, model: MODEL, repeats: REPEATS, conditions: CONDS, hintC: HINT_C, created: new Date().toISOString(), runs }, null, 2));
     console.log(`wrote ${runs.length} runs to ${path.relative(process.cwd(), out)}`);
 }
 
@@ -134,7 +138,7 @@ function claudeBin() {
 
 function mcpConfig(cond, repoKey, clones, work) {
     const p = repoPaths(repoKey, clones, work);
-    const servers = cond === 'B' ? {
+    const servers = cond === 'B' || cond === 'C' ? {
         repoguide: {
             type: 'stdio', command: process.execPath,
             args: [path.resolve(HERE, '..', '..', 'out', 'mcp', 'mcpServer.js'), '--workspaceRoot', p.clone, '--repoguideDir', p.rg],
@@ -194,16 +198,20 @@ function oneRun(spec, clones, work, outFile, timeoutMs) {
     const p = repoPaths(repoKey, clones, work);
     const sanitize = sanitizer(clones);
     const pre = resetRepo(repoKey, clones, work); // clean start, even if a previous run died mid-way
-    const prompt = `${task.prompt}\n\n${TASKS.promptSuffix[task.suffix]}`;
+    const prompt = `${task.prompt}\n\n${TASKS.promptSuffix[task.suffix]}${spec.cond === 'C' ? `\n\n${HINT_C}` : ''}`;
     const args = [
         '-p', '--output-format', 'stream-json', '--verbose', '--model', MODEL,
-        '--no-session-persistence', '--safe-mode', '--disable-slash-commands',
+        // --safe-mode was the first choice but it also drops --mcp-config servers (verified
+        // 2026-12-06), so: no user/project/local settings (no plugins, hooks, permissions
+        // from settings), no CLAUDE.md, no auto-memory, via the switches below.
+        '--no-session-persistence', '--setting-sources', '', '--disable-slash-commands',
         '--strict-mcp-config', '--mcp-config', mcpConfig(spec.cond, repoKey, clones, work),
         '--tools', TOOLS, '--permission-mode', 'acceptEdits', '--permission-prompts', 'none',
         '--max-budget-usd', BUDGET_USD, '--allowedTools', ...ALLOWED
     ];
     const started = Date.now();
-    const r = spawnSync(claudeBin(), args, { cwd: p.clone, input: prompt, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 256 << 20, windowsHide: true });
+    const r = spawnSync(claudeBin(), args, { cwd: p.clone, input: prompt, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 256 << 20, windowsHide: true,
+        env: { ...process.env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1' } });
     const wallMs = Date.now() - started;
     fs.mkdirSync(path.join(work, 'raw'), { recursive: true });
     const attempt = spec.attempt || 1;
@@ -211,6 +219,8 @@ function oneRun(spec, clones, work, outFile, timeoutMs) {
     if (r.stderr) { fs.writeFileSync(path.join(work, 'raw', `${spec.runId}.${attempt}.stderr.txt`), r.stderr); }
     const parsed = parseStream(r.stdout || '');
     const post = resetRepo(repoKey, clones, work);
+    const memDir = path.join(os.homedir(), '.claude', 'projects', p.clone.replace(/[^A-Za-z0-9]/g, '-'), 'memory');
+    const memoryFiles = fs.existsSync(memDir) ? walk(memDir) : [];
     const res = parsed.result || {};
     const timedOut = !!(r.error && r.error.code === 'ETIMEDOUT');
     const mcpOk = spec.cond === 'A' || (parsed.init.mcpServers || []).some((s) => s.name === 'repoguide' && s.status === 'connected');
@@ -224,14 +234,16 @@ function oneRun(spec, clones, work, outFile, timeoutMs) {
         costUsd: res.total_cost_usd, tokens: parsed.tokens, resultUsage: res.usage, modelUsage: res.modelUsage,
         firstRequestUsage: parsed.firstUsage, toolCalls: parsed.toolCalls,
         toolCallCount: Object.values(parsed.toolCalls).reduce((a, b) => a + b, 0),
+        repoguideCalled: Object.keys(parsed.toolCalls).some((n) => n.startsWith('mcp__repoguide__')),
+        repoguideCallCount: Object.entries(parsed.toolCalls).filter(([n]) => n.startsWith('mcp__repoguide__')).reduce((a, [, v]) => a + v, 0),
         init: { model: parsed.init.model, version: parsed.init.claudeCodeVersion, permissionMode: parsed.init.permissionMode, mcpServers: parsed.init.mcpServers, tools: parsed.init.tools },
         answer: sanitize(res.result), diff: sanitize(post.diff), untracked: post.untracked.map(sanitize),
-        dirtyBefore: !!(pre.diff || pre.untracked.length), repoguideChanged: post.repoguideChanged,
+        dirtyBefore: !!(pre.diff || pre.untracked.length), repoguideChanged: post.repoguideChanged, memoryFiles,
         stderrTail: sanitize((r.stderr || '').slice(-600))
     };
     fs.appendFileSync(outFile, JSON.stringify(rec) + '\n');
     const t = rec.tokens;
-    console.log(`#${spec.seq ?? '-'} ${spec.runId} att${attempt} ${rec.subtype || 'NO-RESULT'} turns=${rec.numTurns} tools=${rec.toolCallCount} ${JSON.stringify(rec.toolCalls)} tok=${t.total} (in ${t.input} out ${t.output} cr ${t.cacheRead} cw ${t.cacheWrite}) $${rec.costUsd} ${Math.round(wallMs / 1000)}s mcp=${JSON.stringify(rec.init.mcpServers)} infra=${rec.infraFailure} rgChanged=${post.repoguideChanged.length}`);
+    console.log(`#${spec.seq ?? '-'} ${spec.runId} att${attempt} ${rec.subtype || 'NO-RESULT'} turns=${rec.numTurns} tools=${rec.toolCallCount} ${JSON.stringify(rec.toolCalls)} tok=${t.total} (in ${t.input} out ${t.output} cr ${t.cacheRead} cw ${t.cacheWrite}) $${rec.costUsd} ${Math.round(wallMs / 1000)}s mcp=${JSON.stringify(rec.init.mcpServers)} infra=${rec.infraFailure} rg=${rec.repoguideCallCount} rgChanged=${post.repoguideChanged.length} mem=${memoryFiles.length}`);
     return rec;
 }
 
