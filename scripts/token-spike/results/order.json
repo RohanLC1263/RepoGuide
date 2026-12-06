@@ -1,0 +1,680 @@
+{
+  "seed": 18,
+  "model": "claude-sonnet-5-5",
+  "repeats": 3,
+  "created": "2026-12-06T09:54:27.316Z",
+  "runs": [
+    {
+      "seq": 1,
+      "runId": "N2-B-2",
+      "taskId": "N2",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 2,
+      "runId": "N2-A-2",
+      "taskId": "N2",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 3,
+      "runId": "N4-B-3",
+      "taskId": "N4",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 4,
+      "runId": "N4-A-3",
+      "taskId": "N4",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 5,
+      "runId": "L1-A-2",
+      "taskId": "L1",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 6,
+      "runId": "L1-B-2",
+      "taskId": "L1",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 7,
+      "runId": "L6-B-3",
+      "taskId": "L6",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 8,
+      "runId": "L6-A-3",
+      "taskId": "L6",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 9,
+      "runId": "L5-B-1",
+      "taskId": "L5",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 10,
+      "runId": "L5-A-1",
+      "taskId": "L5",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 11,
+      "runId": "C3-A-3",
+      "taskId": "C3",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 12,
+      "runId": "C3-B-3",
+      "taskId": "C3",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 13,
+      "runId": "L1-A-1",
+      "taskId": "L1",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 14,
+      "runId": "L1-B-1",
+      "taskId": "L1",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 15,
+      "runId": "C2-A-3",
+      "taskId": "C2",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 16,
+      "runId": "C2-B-3",
+      "taskId": "C2",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 17,
+      "runId": "N4-A-1",
+      "taskId": "N4",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 18,
+      "runId": "N4-B-1",
+      "taskId": "N4",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 19,
+      "runId": "N4-B-2",
+      "taskId": "N4",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 20,
+      "runId": "N4-A-2",
+      "taskId": "N4",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 21,
+      "runId": "L4-A-1",
+      "taskId": "L4",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 22,
+      "runId": "L4-B-1",
+      "taskId": "L4",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 23,
+      "runId": "N3-A-2",
+      "taskId": "N3",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 24,
+      "runId": "N3-B-2",
+      "taskId": "N3",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 25,
+      "runId": "L4-B-2",
+      "taskId": "L4",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 26,
+      "runId": "L4-A-2",
+      "taskId": "L4",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 27,
+      "runId": "L4-A-3",
+      "taskId": "L4",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 28,
+      "runId": "L4-B-3",
+      "taskId": "L4",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 29,
+      "runId": "C2-A-1",
+      "taskId": "C2",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 30,
+      "runId": "C2-B-1",
+      "taskId": "C2",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 31,
+      "runId": "L6-B-1",
+      "taskId": "L6",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 32,
+      "runId": "L6-A-1",
+      "taskId": "L6",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 33,
+      "runId": "C1-A-2",
+      "taskId": "C1",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 34,
+      "runId": "C1-B-2",
+      "taskId": "C1",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 35,
+      "runId": "N1-B-1",
+      "taskId": "N1",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 36,
+      "runId": "N1-A-1",
+      "taskId": "N1",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 37,
+      "runId": "N2-B-1",
+      "taskId": "N2",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 38,
+      "runId": "N2-A-1",
+      "taskId": "N2",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 39,
+      "runId": "C4-B-2",
+      "taskId": "C4",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 40,
+      "runId": "C4-A-2",
+      "taskId": "C4",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 41,
+      "runId": "C3-A-2",
+      "taskId": "C3",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 42,
+      "runId": "C3-B-2",
+      "taskId": "C3",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 43,
+      "runId": "L8-B-3",
+      "taskId": "L8",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 44,
+      "runId": "L8-A-3",
+      "taskId": "L8",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 45,
+      "runId": "L5-B-2",
+      "taskId": "L5",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 46,
+      "runId": "L5-A-2",
+      "taskId": "L5",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 47,
+      "runId": "L2-B-2",
+      "taskId": "L2",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 48,
+      "runId": "L2-A-2",
+      "taskId": "L2",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 49,
+      "runId": "N3-B-1",
+      "taskId": "N3",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 50,
+      "runId": "N3-A-1",
+      "taskId": "N3",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 51,
+      "runId": "L3-B-1",
+      "taskId": "L3",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 52,
+      "runId": "L3-A-1",
+      "taskId": "L3",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 53,
+      "runId": "L7-B-3",
+      "taskId": "L7",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 54,
+      "runId": "L7-A-3",
+      "taskId": "L7",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 55,
+      "runId": "L2-A-1",
+      "taskId": "L2",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 56,
+      "runId": "L2-B-1",
+      "taskId": "L2",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 57,
+      "runId": "N1-A-2",
+      "taskId": "N1",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 58,
+      "runId": "N1-B-2",
+      "taskId": "N1",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 59,
+      "runId": "C1-A-3",
+      "taskId": "C1",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 60,
+      "runId": "C1-B-3",
+      "taskId": "C1",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 61,
+      "runId": "C4-B-1",
+      "taskId": "C4",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 62,
+      "runId": "C4-A-1",
+      "taskId": "C4",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 63,
+      "runId": "N2-B-3",
+      "taskId": "N2",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 64,
+      "runId": "N2-A-3",
+      "taskId": "N2",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 65,
+      "runId": "L1-B-3",
+      "taskId": "L1",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 66,
+      "runId": "L1-A-3",
+      "taskId": "L1",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 67,
+      "runId": "N1-B-3",
+      "taskId": "N1",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 68,
+      "runId": "N1-A-3",
+      "taskId": "N1",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 69,
+      "runId": "L6-B-2",
+      "taskId": "L6",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 70,
+      "runId": "L6-A-2",
+      "taskId": "L6",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 71,
+      "runId": "L3-A-2",
+      "taskId": "L3",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 72,
+      "runId": "L3-B-2",
+      "taskId": "L3",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 73,
+      "runId": "L7-B-1",
+      "taskId": "L7",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 74,
+      "runId": "L7-A-1",
+      "taskId": "L7",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 75,
+      "runId": "L5-B-3",
+      "taskId": "L5",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 76,
+      "runId": "L5-A-3",
+      "taskId": "L5",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 77,
+      "runId": "L8-A-1",
+      "taskId": "L8",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 78,
+      "runId": "L8-B-1",
+      "taskId": "L8",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 79,
+      "runId": "L2-A-3",
+      "taskId": "L2",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 80,
+      "runId": "L2-B-3",
+      "taskId": "L2",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 81,
+      "runId": "N3-A-3",
+      "taskId": "N3",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 82,
+      "runId": "N3-B-3",
+      "taskId": "N3",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 83,
+      "runId": "C3-A-1",
+      "taskId": "C3",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 84,
+      "runId": "C3-B-1",
+      "taskId": "C3",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 85,
+      "runId": "L8-B-2",
+      "taskId": "L8",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 86,
+      "runId": "L8-A-2",
+      "taskId": "L8",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 87,
+      "runId": "C4-A-3",
+      "taskId": "C4",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 88,
+      "runId": "C4-B-3",
+      "taskId": "C4",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 89,
+      "runId": "L3-A-3",
+      "taskId": "L3",
+      "cond": "A",
+      "rep": 3
+    },
+    {
+      "seq": 90,
+      "runId": "L3-B-3",
+      "taskId": "L3",
+      "cond": "B",
+      "rep": 3
+    },
+    {
+      "seq": 91,
+      "runId": "C1-B-1",
+      "taskId": "C1",
+      "cond": "B",
+      "rep": 1
+    },
+    {
+      "seq": 92,
+      "runId": "C1-A-1",
+      "taskId": "C1",
+      "cond": "A",
+      "rep": 1
+    },
+    {
+      "seq": 93,
+      "runId": "C2-A-2",
+      "taskId": "C2",
+      "cond": "A",
+      "rep": 2
+    },
+    {
+      "seq": 94,
+      "runId": "C2-B-2",
+      "taskId": "C2",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 95,
+      "runId": "L7-B-2",
+      "taskId": "L7",
+      "cond": "B",
+      "rep": 2
+    },
+    {
+      "seq": 96,
+      "runId": "L7-A-2",
+      "taskId": "L7",
+      "cond": "A",
+      "rep": 2
+    }
+  ]
+}

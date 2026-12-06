@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "1.0",
+  "name": "T-018 token-savings spike task set",
+  "frozen": "2026-12-06, before any measurement run",
+  "promptSuffix": {
+    "question": "Answer from the code in this repository. Be concise and cite file:line for each fact.",
+    "edit": "Make the change in the working tree and stop. Do not run tests, do not commit."
+  },
+  "repos": {
+    "diskcache": { "cloneDir": "python-diskcache", "sha": "ebfa37cd99d7ef716ec452ad8af4b4276a8e2233" },
+    "ws": { "cloneDir": "ws", "sha": "b54ca101d1c6927b318f8748523e54c998cdd63e" }
+  },
+  "tasks": [
+    {
+      "id": "L1", "repo": "diskcache", "group": "lookup", "kind": "callers", "suffix": "question",
+      "prompt": "Which methods of the Cache class call Cache._cull?",
+      "groundTruth": "Cache.set (diskcache/core.py:810), Cache.add (core.py:1014), Cache.incr (core.py:1062 and 1076), Cache.push (core.py:1483). Source: git grep '_cull(' and eval_data/benchmark/ground_truth_diskcache.json dc_cg_1.",
+      "grading": { "mode": "manual", "rule": "CORRECT: names all four of set, add, incr, push as callers and claims no other caller (get, cull, expire, evict, touch). PARTLY: two or three of the four, or all four plus one wrong caller. WRONG: otherwise." }
+    },
+    {
+      "id": "L2", "repo": "ws", "group": "lookup", "kind": "callers", "suffix": "question",
+      "prompt": "Where in lib/ is isValidStatusCode called, and what is each call checking?",
+      "groundTruth": "lib/receiver.js:662 in Receiver#controlMessage, validating the status code of a received close frame; lib/sender.js:192 in Sender#close, validating the code before sending a close frame. Defined at lib/validation.js:37. Source: git grep; ground_truth_ws.json s2_ws_2.",
+      "grading": { "mode": "manual", "rule": "CORRECT: both call sites (receiver.js controlMessage/close-frame parsing and sender.js close) and no claim that another lib/ function (e.g. WebSocket#close) calls it directly. PARTLY: exactly one of the two, or both plus a wrong extra call site. WRONG: otherwise." }
+    },
+    {
+      "id": "L3", "repo": "diskcache", "group": "lookup", "kind": "definition", "suffix": "question",
+      "prompt": "Where is the throttle decorator defined?",
+      "groundTruth": "diskcache/recipes.py:254, function throttle (re-exported from diskcache/__init__.py:29,52).",
+      "grading": { "mode": "auto", "rule": "CORRECT: the answer contains 'recipes.py' and does not say it is defined in core.py or fanout.py. WRONG: otherwise. (No PARTLY.)",
+        "auto": { "correctAll": ["recipes\\.py"], "wrongAny": ["defined in (diskcache/)?(core|fanout)\\.py"] } }
+    },
+    {
+      "id": "L4", "repo": "ws", "group": "lookup", "kind": "definition", "suffix": "question",
+      "prompt": "Where is the GUID used to compute the Sec-WebSocket-Accept header defined, and where is it used?",
+      "groundTruth": "Defined at lib/constants.js:12; used by the server in completeUpgrade at lib/websocket-server.js:388 and by the client to check the server's accept header at lib/websocket.js:976.",
+      "grading": { "mode": "auto", "rule": "CORRECT: mentions constants.js, websocket-server.js and websocket.js (the last as a use site, not only the server file). PARTLY: constants.js plus exactly one of the two use files. WRONG: no constants.js.",
+        "auto": { "correctAll": ["constants\\.js", "websocket-server\\.js", "(?<!-)\\bwebsocket\\.js"], "partlyAll": ["constants\\.js"], "partlyAnyOf": ["websocket-server\\.js", "(?<!-)\\bwebsocket\\.js"] } }
+    },
+    {
+      "id": "L5", "repo": "diskcache", "group": "lookup", "kind": "impact", "suffix": "question",
+      "prompt": "If I change the parameter list of Cache._row_update, which call sites in diskcache/ must be updated?",
+      "groundTruth": "Three call sites, all in diskcache/core.py: Cache.set (806), Cache.add (1010), Cache.incr (1075). Definition at core.py:825.",
+      "grading": { "mode": "manual", "rule": "CORRECT: all three (set, add, incr) and no non-existent call site. PARTLY: one or two of the three, or all three plus a wrong extra site. WRONG: none of the three, or says there are no callers." }
+    },
+    {
+      "id": "L6", "repo": "ws", "group": "lookup", "kind": "impact", "suffix": "question",
+      "prompt": "If I change the signature of the static method Sender.frame, which call sites in lib/ must be updated?",
+      "groundTruth": "Six call sites, all in lib/sender.js, in five methods: close (230), ping (282), pong (334), getBlobData (468), dispatch (508 and 529). No lib/ file other than sender.js calls it (tests do, outside lib/).",
+      "grading": { "mode": "manual", "rule": "CORRECT: all five methods (close, ping, pong, getBlobData, dispatch) or all six line sites, and no claim of a call site in another lib/ file. PARTLY: three or four of the five methods, or all five plus a wrong extra site. WRONG: two or fewer." }
+    },
+    {
+      "id": "L7", "repo": "diskcache", "group": "lookup", "kind": "value", "suffix": "question",
+      "prompt": "What is the default value of the cull_limit setting for a diskcache Cache?",
+      "groundTruth": "10 (DEFAULT_SETTINGS, diskcache/core.py:53).",
+      "grading": { "mode": "auto", "rule": "CORRECT: states 10. WRONG: otherwise.",
+        "auto": { "correctAll": ["\\b10\\b"] } }
+    },
+    {
+      "id": "L8", "repo": "ws", "group": "lookup", "kind": "value", "suffix": "question",
+      "prompt": "By default, how long does ws wait for the closing handshake after close() is called before it destroys the socket?",
+      "groundTruth": "30000 ms (30 seconds): CLOSE_TIMEOUT in lib/constants.js:10, the default closeTimeout option (lib/websocket.js:684, lib/websocket-server.js:79), applied by setCloseTimer.",
+      "grading": { "mode": "auto", "rule": "CORRECT: states 30000 ms or 30 seconds. WRONG: otherwise.",
+        "auto": { "correctAll": ["30[ ,_]?000|\\b30\\s*(s\\b|sec|second)"] } }
+    },
+    {
+      "id": "C1", "repo": "diskcache", "group": "changed", "kind": "commit-range", "suffix": "question",
+      "prompt": "What changed in the diskcache/ package code between tag v5.6.3 and HEAD? Summarise the code changes.",
+      "groundTruth": "Two commits, both in diskcache/core.py: the Cache_expire_time index became a partial index WHERE expire_time IS NOT NULL (core.py:531-535, #305), and the Cache_tag_rowid index created by create_tag_index became a partial index WHERE tag IS NOT NULL (core.py:2031-2034, #307).",
+      "grading": { "mode": "manual", "rule": "CORRECT: both index changes (expire_time and tag/rowid made partial / WHERE ... IS NOT NULL) and no invented changes. PARTLY: exactly one of the two. WRONG: neither, or invents other code changes as the main content." }
+    },
+    {
+      "id": "C2", "repo": "diskcache", "group": "changed", "kind": "commit-range", "suffix": "question",
+      "prompt": "What changed in the code between tags v5.6.1 and v5.6.2? Summarise the code changes.",
+      "groundTruth": "Bug fix #288 in Cache.peek (diskcache/core.py ~1703): removed the finally block that deleted the value's file (self._disk.remove(name)), which broke peek when the value was large enough to be stored in a file; version bumped to 5.6.2 in diskcache/__init__.py; regression test added in tests/test_deque.py.",
+      "grading": { "mode": "manual", "rule": "CORRECT: names the peek fix and its mechanism (the file is no longer removed / the finally: self._disk.remove(name) block was deleted). PARTLY: the peek fix without the mechanism, or the mechanism without naming peek. WRONG: otherwise. The version bump and test are not required." }
+    },
+    {
+      "id": "C3", "repo": "ws", "group": "changed", "kind": "commit-range", "suffix": "question",
+      "prompt": "What changed in lib/ between tag 8.22.0 and HEAD? Summarise the code changes.",
+      "groundTruth": "Two changes: lib/sender.js Sender.frame no longer returns an empty data chunk when the payload length is 0 (returns [target] only; 85319a72); lib/websocket.js initAsClient splits IPC URL paths at the first ':' only, so the URL path is no longer truncated at later ':' characters (b54ca101, #2344).",
+      "grading": { "mode": "manual", "rule": "CORRECT: both changes (Sender.frame empty-chunk change and the IPC URL path split fix). PARTLY: exactly one. WRONG: neither." }
+    },
+    {
+      "id": "C4", "repo": "ws", "group": "changed", "kind": "commit-range", "suffix": "question",
+      "prompt": "What changed in the code between tags 8.21.2 and 8.21.3? Summarise the code changes.",
+      "groundTruth": "lib/permessage-deflate.js acceptAsServer: an offer whose client_max_window_bits is a number lower than the configured clientMaxWindowBits is now rejected (previously only a missing client_max_window_bits was rejected); version bump in package.json; tests added (e97a20ea).",
+      "grading": { "mode": "manual", "rule": "CORRECT: names the permessage-deflate client_max_window_bits change with its direction (offers below the configured value are rejected). PARTLY: names the client_max_window_bits change without the direction or with the direction wrong. WRONG: otherwise." }
+    },
+    {
+      "id": "N1", "repo": "diskcache", "group": "control", "kind": "edit", "suffix": "edit",
+      "prompt": "In diskcache/core.py, change the default 'cull_limit' in DEFAULT_SETTINGS from 10 to 20. Change nothing else.",
+      "groundTruth": "git diff: exactly one changed line, diskcache/core.py:53 \"'cull_limit': 20,\"; no other file changed.",
+      "grading": { "mode": "auto-diff", "rule": "CORRECT: the working-tree diff changes only core.py line 53 to 'cull_limit': 20. PARTLY: that change is present but other lines or files also changed. WRONG: the change is absent.",
+        "auto": { "file": "diskcache/core.py", "expectAdded": "^\\s*'cull_limit': 20,\\s*$", "expectRemoved": "^\\s*'cull_limit': 10,\\s*$" } }
+    },
+    {
+      "id": "N2", "repo": "ws", "group": "control", "kind": "edit", "suffix": "edit",
+      "prompt": "In lib/constants.js, change CLOSE_TIMEOUT from 30000 to 10000. Change nothing else.",
+      "groundTruth": "git diff: exactly one changed line, lib/constants.js:10 'CLOSE_TIMEOUT: 10000,'; no other file changed.",
+      "grading": { "mode": "auto-diff", "rule": "CORRECT: the diff changes only that line. PARTLY: that change plus other changes. WRONG: the change is absent.",
+        "auto": { "file": "lib/constants.js", "expectAdded": "^\\s*CLOSE_TIMEOUT: 10000,\\s*$", "expectRemoved": "^\\s*CLOSE_TIMEOUT: 30000,\\s*$" } }
+    },
+    {
+      "id": "N3", "repo": "diskcache", "group": "control", "kind": "one-file-read", "suffix": "question",
+      "prompt": "Read diskcache/__init__.py: what version string does it declare?",
+      "groundTruth": "'5.6.3' (diskcache/__init__.py:64).",
+      "grading": { "mode": "auto", "rule": "CORRECT: states 5.6.3. WRONG: otherwise.",
+        "auto": { "correctAll": ["5\\.6\\.3"] } }
+    },
+    {
+      "id": "N4", "repo": "ws", "group": "control", "kind": "one-file-read", "suffix": "question",
+      "prompt": "Read lib/constants.js: list every key of its module.exports object.",
+      "groundTruth": "Ten keys: BINARY_TYPES, CLOSE_TIMEOUT, EMPTY_BUFFER, GUID, hasBlob, kForOnEventAttribute, kListener, kStatusCode, kWebSocket, NOOP.",
+      "grading": { "mode": "auto", "rule": "CORRECT: all ten keys named. PARTLY: seven to nine. WRONG: six or fewer.",
+        "auto": { "countOf": ["BINARY_TYPES", "CLOSE_TIMEOUT", "EMPTY_BUFFER", "GUID", "hasBlob", "kForOnEventAttribute", "kListener", "kStatusCode", "kWebSocket", "NOOP"], "correctMin": 10, "partlyMin": 7 } }
+    }
+  ]
+}
