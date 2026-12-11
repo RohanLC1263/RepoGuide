@@ -191,6 +191,7 @@ import { GATHER_EVIDENCE_MAX_PER_KIND } from './gatherEvidenceResponseBuilder.js
 import { GATHER_EVIDENCE_UI_URI, GATHER_EVIDENCE_CARD_HTML } from './gatherEvidenceCardHtml.js';
 import { computeIndexAge } from './indexAge.js';
 import { readQueryEvidence } from '../query/queryEvidenceExporter.js';
+import { guardOutboundValue } from '../query/evidencePathGuard';
 import { buildLastChatEvidenceResponse } from './lastChatEvidenceResponseBuilder.js';
 import { assessEvidenceRelevance } from './evidenceRelevance.js';
 
@@ -406,7 +407,7 @@ async function main() {
         lanceStoreProvider,
         bm25Provider,
         flowContextProvider
-    ]);
+    ], { workspaceRoot: workspaceRoot });
     const executionPlanner = new ExecutionPlanner(context, unitStore, intentClassifier, entryPointsIndex, programGraphStore);
 
     const manifestStore = new IndexManifestStore(repoguideDir);
@@ -575,7 +576,14 @@ async function main() {
         throw new Error(`Unknown resource: ${uri}`);
     });
 
-    server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    // Every tool response passes the local-path guard on its way out (T-005): answers,
+    // evidence JSON, gather_evidence markdown, the stored last-chat evidence (which may predate
+    // the repo-relative ids) and error text. Strict mode (tests) throws; production redacts.
+    server.setRequestHandler(CallToolRequestSchema, async (request) =>
+        guardOutboundValue(await handleCallTool(request), workspaceRoot, `MCP ${request.params.name}`)
+    );
+
+    async function handleCallTool(request: { params: { name: string; arguments?: Record<string, unknown> } }) {
         try {
             // Recomputed per call (not cached at startup) so it reflects a reindex
             // that happened, and an MCP server restart that picked it up, partway
@@ -823,7 +831,7 @@ async function main() {
                 content: [{ type: "text", text: `Error: ${error.message}` }]
             };
         }
-    });
+    }
 
     const transport = new StdioServerTransport();
     await server.connect(transport);

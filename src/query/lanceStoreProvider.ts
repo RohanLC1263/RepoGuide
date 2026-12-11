@@ -2,6 +2,7 @@ import { LanceStore } from '../store/lanceStore';
 import { CodeChunk } from '../store/storeTypes';
 import { EvidenceItem, SemanticCategory } from './evidencePacket';
 import { withNormalizedEvidenceFields } from './normalizedEvidence';
+import { toRepoRelativeEvidenceId, toRepoRelativePath } from '../store/pathNormalization';
 import { embedText } from '../ollama/embedder';
 import { RepositoryContext } from '../context/repositoryContext';
 import {
@@ -130,7 +131,7 @@ export class LanceStoreProvider implements EvidenceProvider {
         const items: EvidenceItem[] = [];
         for (const [, chunks] of chunksByFolder.entries()) {
             for (const chunk of chunks.slice(0, request.limits.maxItems)) {
-                items.push(chunkToEvidenceItem(chunk, this.id, 'documentation_sample'));
+                items.push(chunkToEvidenceItem(chunk, this.id, 'documentation_sample', this.context?.workspaceRoot));
             }
         }
         return items;
@@ -140,17 +141,20 @@ export class LanceStoreProvider implements EvidenceProvider {
         if (!this.context) return [];
         const vector = await embedText(this.context, request.query);
         const chunks = await this.store.queryByVector(vector, request.limits.maxItems || 10);
-        return chunks.map(chunk => chunkToEvidenceItem(chunk, this.id, 'vector_chunk'));
+        return chunks.map(chunk => chunkToEvidenceItem(chunk, this.id, 'vector_chunk', this.context?.workspaceRoot));
     }
 }
 
-function chunkToEvidenceItem(chunk: CodeChunk, providerId: string, type: string): EvidenceItem {
+function chunkToEvidenceItem(chunk: CodeChunk, providerId: string, type: string, workspaceRoot: string | undefined): EvidenceItem {
+    // LanceDB rows store absolute paths; evidence carries them repo-relative (T-005).
+    const file = toRepoRelativePath(chunk.filePath, workspaceRoot);
+    const chunkId = toRepoRelativeEvidenceId(chunk.id, workspaceRoot);
     return withNormalizedEvidenceFields({
-        id: `lance_${chunk.id}`,
-        file: chunk.filePath,
+        id: `lance_${chunkId}`,
+        file: file,
         startLine: chunk.startLine,
         endLine: chunk.endLine,
-        role: inferRole(chunk.filePath),
+        role: inferRole(file),
         type,
         content: chunk.text,
         retrieval_signal: type,
@@ -165,17 +169,17 @@ function chunkToEvidenceItem(chunk: CodeChunk, providerId: string, type: string)
         provenance: {
             providerId,
             source: 'LanceStore',
-            sourceId: chunk.id,
+            sourceId: chunkId,
             sourceType: 'code_chunk',
             confidence: 0.75,
             metadata: { language: chunk.language, hash: chunk.hash }
         },
         canonicalSource: {
             providerId,
-            file: chunk.filePath,
+            file: file,
             startLine: chunk.startLine,
             endLine: chunk.endLine,
-            sourceId: chunk.id,
+            sourceId: chunkId,
             sourceType: 'code_chunk'
         }
     });

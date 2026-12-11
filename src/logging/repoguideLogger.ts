@@ -14,6 +14,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { redactLocalPaths } from '../store/pathNormalization';
 
 import { Logger, StageProgressOptions, ArtifactWriteOptions, QueryLogOptions, RepairLogOptions, LogLevel } from '../context/repositoryContext';
 
@@ -64,7 +65,12 @@ export class RepoGuideLogger implements Logger {
     private debugEnabled = false;
     private etaTrackers = new Map<string, ETATracker>();
 
-    constructor(outputChannel: vscode.OutputChannel, repoguideDir?: string) {
+    /**
+     * @param workspaceRoot when given, the repository root and the home directory are redacted
+     * from every line written to the stored log file (T-005). The live output channel is not
+     * persisted and keeps the full text for debugging on this machine.
+     */
+    constructor(outputChannel: vscode.OutputChannel, repoguideDir?: string, private readonly workspaceRoot?: string) {
         this.outputChannel = outputChannel;
         if (repoguideDir) {
             this.setLogDir(repoguideDir);
@@ -123,7 +129,7 @@ export class RepoGuideLogger implements Logger {
         }
 
         try {
-            this.logStream?.write(line + '\n');
+            this.logStream?.write(redactLocalPaths(line, this.workspaceRoot) + '\n');
         } catch { /* non-critical */ }
     }
 

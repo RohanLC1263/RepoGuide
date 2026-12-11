@@ -581,7 +581,7 @@ export async function activate(context: vscode.ExtensionContext) {
             bm25Provider,
             repositoryBrainProvider,
             flowContextProvider
-        ]);
+        ], { workspaceRoot: workspaceRoot });
         const executionPlanner = new ExecutionPlanner(repoGuideContext, indexManager.getUnitStore(), intentClassifier, entryPointsIndex, programGraphStore);
 
         scheduleRepositoryBrainRebuild(repositoryBrainOrchestrator, repositoryBrainDb, commitIngestionEngine, adrIngestionEngine, adrStore, adrCodeLinkBuilder, repositoryBrain, workspaceRoot, outputChannel);

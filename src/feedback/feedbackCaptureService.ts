@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import { redactLocalPaths } from '../store/pathNormalization';
 
 export type FeedbackEventType =
     | 'explicit_negative'
@@ -281,7 +282,8 @@ export class FeedbackCaptureService {
         };
 
         try {
-            fs.appendFileSync(this.logFile, `${JSON.stringify(event)}\n`, 'utf8');
+            // Stored log: the repository root and home directory are redacted (T-005).
+            fs.appendFileSync(this.logFile, `${redactLocalPaths(JSON.stringify(event), this.workspaceRoot)}\n`, 'utf8');
             this.outputChannel?.appendLine(`[Info] FeedbackCapture: captured ${event.eventType}`);
         } catch (error) {
             this.outputChannel?.appendLine(`[Warn] FeedbackCapture: failed to append event: ${String(error)}`);

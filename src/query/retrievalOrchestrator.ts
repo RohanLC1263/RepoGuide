@@ -7,6 +7,8 @@ import {
     EvidenceProviderResponse,
     ProviderDiagnostic
 } from './retrievalProvider';
+import { guardEvidenceItems } from './evidencePathGuard';
+import { LocalPathLeakError } from '../store/pathNormalization';
 
 export { EvidenceGap };
 
@@ -38,8 +40,21 @@ export interface RetrievalOrchestrationResult {
     };
 }
 
+export interface RetrievalOrchestratorOptions {
+    /**
+     * Repository root for the local-path guard (T-005). Every provider item passes through
+     * guardEvidenceItems here, because this is the one place that also feeds the MCP
+     * raw-evidence tools, which skip the EvidencePacketBuilder. Without a root the guard
+     * still catches drive-letter, UNC, /Users/ and /home/ paths in ids and file fields.
+     */
+    workspaceRoot?: string;
+}
+
 export class RetrievalOrchestrator {
-    constructor(private readonly providers: EvidenceProvider[]) {}
+    constructor(
+        private readonly providers: EvidenceProvider[],
+        private readonly options: RetrievalOrchestratorOptions = {}
+    ) {}
 
     async execute(plan: ExecutionPlan): Promise<RetrievalOrchestrationResult> {
         const startedAt = performance.now();
@@ -88,13 +103,24 @@ export class RetrievalOrchestrator {
 
             providersInvoked.push(provider.id);
             try {
-                const result = await provider.retrieve(request);
+                const raw = await provider.retrieve(request);
+                // Guarded per provider result, not only the merged list: the MCP raw-evidence
+                // tools read providerResults directly (queryDispatcher.retrieveRawEvidence).
+                const result = {
+                    ...raw,
+                    items: guardEvidenceItems(raw.items, this.options.workspaceRoot, `RetrievalOrchestrator/${provider.id}`, m => console.error(m))
+                };
                 providerResults.push(result);
                 diagnostics.push(...result.diagnostics.map(toRetrievalDiagnostic));
                 if (result.status === 'failed' || result.status === 'timeout') {
                     providersFailed.push(provider.id);
                 }
             } catch (error) {
+                // A strict-mode path-guard failure is a test signal, not a provider outage:
+                // swallowing it here as "provider failed" would hide the leaking producer.
+                if (error instanceof LocalPathLeakError) {
+                    throw error;
+                }
                 providersFailed.push(provider.id);
                 diagnostics.push({
                     level: 'error',

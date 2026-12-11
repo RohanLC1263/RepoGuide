@@ -4,6 +4,7 @@ import { UnderstandingHealthService } from '../comprehension/understandingHealth
 import { FlowContextBuilder } from './flowContextBuilder';
 import { EvidenceItem, SemanticCategory } from './evidencePacket';
 import { withNormalizedEvidenceFields } from './normalizedEvidence';
+import { toRepoRelativePath } from '../store/pathNormalization';
 import {
     EvidenceProvider,
     EvidenceProviderCapabilities,
@@ -43,6 +44,8 @@ export class FlowContextProvider implements EvidenceProvider {
     };
 
     private initialized = false;
+    /** call_graph_v1.json keys nodes by absolute path; evidence carries them repo-relative (T-005). */
+    private workspaceRoot: string | undefined;
 
     constructor(
         private readonly comprehensionEngine: ComprehensionEngine,
@@ -50,8 +53,9 @@ export class FlowContextProvider implements EvidenceProvider {
         private readonly healthService: UnderstandingHealthService | undefined
     ) {}
 
-    async initialize(_context: ProviderContext): Promise<ProviderInitResult> {
+    async initialize(context: ProviderContext): Promise<ProviderInitResult> {
         this.initialized = true;
+        this.workspaceRoot = context.repositoryContext.workspaceRoot;
         const ready = this.comprehensionEngine.getFlowExtractor() !== null;
         return { ready, diagnostics: ready ? [] : [{ level: 'warn', providerId: this.id, message: 'Call graph not yet built; flow context unavailable until the next comprehension pass.' }] };
     }
@@ -107,7 +111,7 @@ export class FlowContextProvider implements EvidenceProvider {
             );
             const enriched = builder.build(request.query, true);
             const items = enriched.flowContext
-                ? enriched.flowContext.contextBlocks.slice(0, request.limits.maxItems).map(block => flowBlockToEvidenceItem(block, this.id, enriched.reliability.source))
+                ? enriched.flowContext.contextBlocks.slice(0, request.limits.maxItems).map(block => flowBlockToEvidenceItem(block, this.id, enriched.reliability.source, this.workspaceRoot))
                 : [];
 
             return {
@@ -143,18 +147,20 @@ export class FlowContextProvider implements EvidenceProvider {
 function flowBlockToEvidenceItem(
     block: { filePath: string; functionName: string; startLine: number; endLine: number; bodyPreview: string; callsNext: string; depth: number },
     providerId: string,
-    source: string
+    source: string,
+    workspaceRoot: string | undefined
 ): EvidenceItem {
     const confidence = source === 'call_graph' ? 0.9 : source === 'merged' ? 0.75 : 0.6;
+    const file = toRepoRelativePath(block.filePath, workspaceRoot);
     return withNormalizedEvidenceFields({
-        id: `${providerId}_${block.filePath}_${block.functionName}_${block.depth}`,
-        file: block.filePath,
+        id: `${providerId}_${file}_${block.functionName}_${block.depth}`,
+        file,
         startLine: block.startLine,
         endLine: block.endLine,
         role: 'implementation',
         symbol: block.functionName,
         type: 'flow_trace',
-        content: `Traced execution step (depth ${block.depth}): ${block.functionName}()\nFile: ${block.filePath}\n${block.bodyPreview}\nNext: ${block.callsNext}`,
+        content: `Traced execution step (depth ${block.depth}): ${block.functionName}()\nFile: ${file}\n${block.bodyPreview}\nNext: ${block.callsNext}`,
         retrieval_signal: 'flow_trace',
         semanticCategory: SemanticCategory.BEHAVIOR,
         score: confidence,
@@ -167,14 +173,14 @@ function flowBlockToEvidenceItem(
         provenance: {
             providerId,
             source: 'FlowContextBuilder',
-            sourceId: `${block.filePath}:${block.functionName}`,
+            sourceId: `${file}:${block.functionName}`,
             sourceType: 'flow_trace',
             confidence,
             metadata: { depth: block.depth, flowSource: source }
         },
         canonicalSource: {
             providerId,
-            file: block.filePath,
+            file,
             startLine: block.startLine,
             endLine: block.endLine,
             symbol: block.functionName,

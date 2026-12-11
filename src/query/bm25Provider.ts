@@ -1,6 +1,7 @@
 import { Bm25Store } from '../store/bm25Store';
 import { EvidenceItem, SemanticCategory } from './evidencePacket';
 import { withNormalizedEvidenceFields } from './normalizedEvidence';
+import { toRepoRelativeEvidenceId, toRepoRelativePath } from '../store/pathNormalization';
 import {
     EvidenceProvider,
     EvidenceProviderCapabilities,
@@ -37,11 +38,14 @@ export class BM25Provider implements EvidenceProvider {
     };
 
     private initialized = false;
+    /** BM25 rows store absolute paths; evidence carries them repo-relative (T-005). */
+    private workspaceRoot: string | undefined;
 
     constructor(private readonly store: Bm25Store) {}
 
-    async initialize(_context: ProviderContext): Promise<ProviderInitResult> {
+    async initialize(context: ProviderContext): Promise<ProviderInitResult> {
         this.initialized = true;
+        this.workspaceRoot = context.repositoryContext.workspaceRoot;
         return { ready: true, diagnostics: [] };
     }
 
@@ -76,40 +80,44 @@ export class BM25Provider implements EvidenceProvider {
         const startedAt = performance.now();
         try {
             const results = await this.store.search(request.query, request.limits.maxItems || 10);
-            const items = results.map(result => withNormalizedEvidenceFields({
-                id: `bm25_${result.id}`,
-                file: result.filePath,
-                startLine: 0,
-                endLine: 0,
-                role: inferRole(result.filePath),
-                type: 'bm25_chunk',
-                content: result.text,
-                retrieval_signal: 'bm25',
-                semanticCategory: SemanticCategory.GENERAL,
-                score: result.score > 10 ? 0.9 : result.score > 0 ? 0.7 : 0.5,
-                confidence: 0.7,
-                extractionMethod: 'bm25_store'
-            }, {
-                providerId: this.id,
-                evidenceType: 'bm25_chunk',
-                freshness: 'unknown',
-                provenance: {
-                    providerId: this.id,
-                    source: 'Bm25Store',
-                    sourceId: result.id,
-                    sourceType: 'code_chunk',
-                    confidence: 0.7,
-                    metadata: { bm25Score: result.score }
-                },
-                canonicalSource: {
-                    providerId: this.id,
-                    file: result.filePath,
+            const items = results.map(result => {
+                const file = toRepoRelativePath(result.filePath, this.workspaceRoot);
+                const resultId = toRepoRelativeEvidenceId(result.id, this.workspaceRoot);
+                return withNormalizedEvidenceFields({
+                    id: `bm25_${resultId}`,
+                    file: file,
                     startLine: 0,
                     endLine: 0,
-                    sourceId: result.id,
-                    sourceType: 'code_chunk'
-                }
-            }));
+                    role: inferRole(file),
+                    type: 'bm25_chunk',
+                    content: result.text,
+                    retrieval_signal: 'bm25',
+                    semanticCategory: SemanticCategory.GENERAL,
+                    score: result.score > 10 ? 0.9 : result.score > 0 ? 0.7 : 0.5,
+                    confidence: 0.7,
+                    extractionMethod: 'bm25_store'
+                }, {
+                    providerId: this.id,
+                    evidenceType: 'bm25_chunk',
+                    freshness: 'unknown',
+                    provenance: {
+                        providerId: this.id,
+                        source: 'Bm25Store',
+                        sourceId: resultId,
+                        sourceType: 'code_chunk',
+                        confidence: 0.7,
+                        metadata: { bm25Score: result.score }
+                    },
+                    canonicalSource: {
+                        providerId: this.id,
+                        file: file,
+                        startLine: 0,
+                        endLine: 0,
+                        sourceId: resultId,
+                        sourceType: 'code_chunk'
+                    }
+                });
+            });
             return {
                 providerId: this.id,
                 status: items.length > 0 ? 'success' : 'empty',

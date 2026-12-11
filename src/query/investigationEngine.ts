@@ -4,6 +4,7 @@ import * as path from 'path';
 import { streamChat } from '../ollama/inferencer';
 import { AnnotationSignal } from '../comprehension/fileAnnotationEngine';
 import { CodeChunk } from '../store/storeTypes';
+import { toRepoRelativeEvidenceId, toRepoRelativePath } from '../store/pathNormalization';
 import { HybridRetrievalFusion } from './hybridRetrievalFusion';
 import { ErrorAnchor, preprocessError, PreprocessedError } from './errorPreprocessor';
 import { TerminalErrorRecord } from '../watchers/terminalErrorService';
@@ -329,7 +330,7 @@ export class InvestigationEngine {
                 const chunks = await this.hybridRetrieval.getChunksForEvidenceFile(symbol.filePath);
                 const chunk = chunks.find(item => item.startLine <= symbol.endLine && item.endLine >= symbol.startLine) ?? chunks[0];
                 if (chunk) {
-                    addEvidence(evidence, seen, chunk, 'symbol_anchor', `Symbol anchor ${anchor.value} resolved to ${symbol.name}.`);
+                    addEvidence(evidence, seen, chunk, 'symbol_anchor', `Symbol anchor ${anchor.value} resolved to ${symbol.name}.`, this.context.workspaceRoot);
                 }
             }
         }
@@ -344,7 +345,7 @@ export class InvestigationEngine {
         for (const query of preprocessed.search_queries.slice(0, 4)) {
             const chunks = await this.hybridRetrieval.searchBm25Evidence(query, 5);
             for (const chunk of chunks) {
-                addEvidence(evidence, seen, chunk, 'bm25_error_search', `BM25 matched the terminal error query: ${query}`);
+                addEvidence(evidence, seen, chunk, 'bm25_error_search', `BM25 matched the terminal error query: ${query}`, this.context.workspaceRoot);
             }
         }
 
@@ -404,7 +405,7 @@ export class InvestigationEngine {
             const chunk = anchor.line
                 ? chunks.find(item => item.startLine + 1 <= anchor.line! && item.endLine + 1 >= anchor.line!) ?? chunks[0]
                 : chunks[0];
-            addEvidence(evidence, seen, chunk, source, `${anchor.type} anchor from terminal error (${anchor.value}).`);
+            addEvidence(evidence, seen, chunk, source, `${anchor.type} anchor from terminal error (${anchor.value}).`, this.context.workspaceRoot);
             return;
         }
     }
@@ -475,16 +476,20 @@ function addEvidence(
     seen: Set<string>,
     chunk: CodeChunk,
     source: InvestigationEvidenceItem['source'],
-    whyItMatters: string
+    whyItMatters: string,
+    repoRoot: string | undefined
 ): void {
-    const id = `${source}:${chunk.id || chunk.filePath}:${chunk.startLine}`;
+    // Chunk rows (BM25/LanceDB) store absolute paths; the report and its ids carry them
+    // repo-relative like every other evidence item (T-005).
+    const file = toRepoRelativePath(chunk.filePath, repoRoot);
+    const id = `${source}:${chunk.id ? toRepoRelativeEvidenceId(chunk.id, repoRoot) : file}:${chunk.startLine}`;
     if (seen.has(id)) {
         return;
     }
     seen.add(id);
     evidence.push({
         id,
-        file: chunk.filePath,
+        file,
         line_start: chunk.startLine + 1,
         line_end: chunk.endLine + 1,
         excerpt: chunk.text.slice(0, 1200),

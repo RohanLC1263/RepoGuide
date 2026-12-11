@@ -2,6 +2,7 @@ import { LogicalUnitRole } from '../indexing/logicalUnitTypes';
 import { DegradedChannel, HybridContextAssembly, HybridRetrievalFusion } from './hybridRetrievalFusion';
 import { EvidenceItem, SemanticCategory } from './evidencePacket';
 import { withNormalizedEvidenceFields } from './normalizedEvidence';
+import { toRepoRelativeEvidenceId, toRepoRelativePath } from '../store/pathNormalization';
 import {
     EvidenceGap,
     EvidenceProvider,
@@ -43,14 +44,17 @@ export class HybridRetrievalProvider implements EvidenceProvider {
     };
 
     private initialized = false;
+    /** LanceDB/BM25 chunk rows store absolute paths; evidence carries them repo-relative (T-005). */
+    private workspaceRoot: string | undefined;
 
     constructor(
         private readonly fusion: HybridRetrievalFusion,
         private readonly options: HybridRetrievalProviderOptions = {}
     ) {}
 
-    async initialize(_context: ProviderContext): Promise<ProviderInitResult> {
+    async initialize(context: ProviderContext): Promise<ProviderInitResult> {
         this.initialized = true;
+        this.workspaceRoot = context.repositoryContext.workspaceRoot;
         return { ready: true, diagnostics: [] };
     }
 
@@ -100,7 +104,7 @@ export class HybridRetrievalProvider implements EvidenceProvider {
         );
 
         const items = this.options.emitEvidenceItems
-            ? assemblyToEvidenceItems(assembly)
+            ? assemblyToEvidenceItems(assembly, this.workspaceRoot)
             : [];
 
         const hasResults = items.length > 0 || assembly.chunks.length > 0;
@@ -140,15 +144,17 @@ export class HybridRetrievalProvider implements EvidenceProvider {
     }
 }
 
-function assemblyToEvidenceItems(assembly: HybridContextAssembly): EvidenceItem[] {
+function assemblyToEvidenceItems(assembly: HybridContextAssembly, workspaceRoot: string | undefined): EvidenceItem[] {
     const items: EvidenceItem[] = [];
     for (const fused of assembly.chunks) {
+        const chunkFile = toRepoRelativePath(fused.chunk.filePath, workspaceRoot);
+        const chunkId = toRepoRelativeEvidenceId(fused.chunk.id, workspaceRoot);
         items.push(withNormalizedEvidenceFields({
-            id: `hybrid_${fused.chunk.id}`,
-            file: fused.chunk.filePath,
+            id: `hybrid_${chunkId}`,
+            file: chunkFile,
             startLine: fused.chunk.startLine,
             endLine: fused.chunk.endLine,
-            role: inferRole(fused.chunk.filePath),
+            role: inferRole(chunkFile),
             type: 'hybrid_chunk',
             content: fused.chunk.text,
             retrieval_signal: 'hybrid_retrieval',
@@ -163,7 +169,7 @@ function assemblyToEvidenceItems(assembly: HybridContextAssembly): EvidenceItem[
             provenance: {
                 providerId: 'hybrid_retrieval',
                 source: 'HybridRetrievalFusion',
-                sourceId: fused.chunk.id,
+                sourceId: chunkId,
                 sourceType: 'code_chunk',
                 confidence: 0.8,
                 metadata: {
@@ -184,22 +190,23 @@ function assemblyToEvidenceItems(assembly: HybridContextAssembly): EvidenceItem[
             },
             canonicalSource: {
                 providerId: 'hybrid_retrieval',
-                file: fused.chunk.filePath,
+                file: chunkFile,
                 startLine: fused.chunk.startLine,
                 endLine: fused.chunk.endLine,
-                sourceId: fused.chunk.id,
+                sourceId: chunkId,
                 sourceType: 'code_chunk'
             }
         }));
     }
 
     for (const annotation of assembly.annotations) {
+        const annotationFile = toRepoRelativePath(annotation.file, workspaceRoot);
         items.push(withNormalizedEvidenceFields({
-            id: `hybrid_annotation_${annotation.file}`,
-            file: annotation.file,
+            id: `hybrid_annotation_${annotationFile}`,
+            file: annotationFile,
             startLine: 1,
             endLine: 1,
-            role: inferRole(annotation.file),
+            role: inferRole(annotationFile),
             type: 'annotation',
             content: annotation.what,
             retrieval_signal: 'hybrid_annotation',
@@ -214,7 +221,7 @@ function assemblyToEvidenceItems(assembly: HybridContextAssembly): EvidenceItem[
             provenance: {
                 providerId: 'hybrid_retrieval',
                 source: 'HybridRetrievalFusion',
-                sourceId: annotation.file,
+                sourceId: annotationFile,
                 sourceType: 'file_annotation',
                 confidence: annotation.confidence,
                 metadata: {
@@ -228,22 +235,23 @@ function assemblyToEvidenceItems(assembly: HybridContextAssembly): EvidenceItem[
             },
             canonicalSource: {
                 providerId: 'hybrid_retrieval',
-                file: annotation.file,
+                file: annotationFile,
                 startLine: 1,
                 endLine: 1,
-                sourceId: annotation.file,
+                sourceId: annotationFile,
                 sourceType: 'file_annotation'
             }
         }));
     }
 
     for (const community of assembly.communities) {
+        const centralFile = toRepoRelativePath(community.central_file, workspaceRoot);
         items.push(withNormalizedEvidenceFields({
             id: `hybrid_community_${community.id}`,
-            file: community.central_file,
+            file: centralFile,
             startLine: 1,
             endLine: 1,
-            role: inferRole(community.central_file),
+            role: inferRole(centralFile),
             type: 'community_summary',
             content: community.summary,
             retrieval_signal: 'hybrid_community',
@@ -269,7 +277,7 @@ function assemblyToEvidenceItems(assembly: HybridContextAssembly): EvidenceItem[
             },
             canonicalSource: {
                 providerId: 'hybrid_retrieval',
-                file: community.central_file,
+                file: centralFile,
                 startLine: 1,
                 endLine: 1,
                 sourceId: community.id,

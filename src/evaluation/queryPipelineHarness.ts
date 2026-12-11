@@ -207,7 +207,7 @@ export class QueryPipelineHarness {
             programGraphProvider,
             hybridRetrievalProvider,
             flowContextProvider
-        ]);
+        ], { workspaceRoot: this.context.workspaceRoot });
         const executionPlanner = new ExecutionPlanner(this.context, this.unitStore, intentClassifier, entryPointsIndex, programGraphStore);
 
         this.queryDispatcher = new QueryDispatcher(history, {

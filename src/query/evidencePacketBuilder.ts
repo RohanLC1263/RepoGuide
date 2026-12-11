@@ -12,7 +12,8 @@ import { expandConstantsAndFacts } from './factExpansion';
 import { IndexManifestStore } from '../indexing/indexManifest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { isAbsolutePathAnyOs, toWorkspaceRelativePath } from '../store/pathNormalization';
+import { isAbsolutePathAnyOs, toRepoRelativePath } from '../store/pathNormalization';
+import { guardEvidencePacket } from './evidencePathGuard';
 import { ProgramGraphStore } from '../store/programGraphStore';
 import { buildCallEdgeFactsItem } from './callEdgeFacts';
 import { FileAnnotationEngine } from '../comprehension/fileAnnotationEngine';
@@ -109,8 +110,9 @@ export class EvidencePacketBuilder {
     ) {}
 
     /**
-     * Canonicalizes an evidence item's file path to one form (workspace-relative,
-     * forward-slashed) regardless of which provider produced it. Different stores
+     * Canonicalizes an evidence item's file path to one form (repo-relative,
+     * forward-slashed; outside the root, a placeholder -- see toRepoRelativePath, T-005)
+     * regardless of which provider produced it. Different stores
      * populate `.file` differently -- symbol-index/hybrid-retrieval-injected items
      * use absolute paths, LogicalUnitStore/FactStore/annotations use workspace-
      * relative ones -- and without this, the same real file can end up cited twice
@@ -121,8 +123,8 @@ export class EvidencePacketBuilder {
         // this process's own filesystem walk, so a Windows-style absolute path can arrive
         // while running on Linux -- where `path.isAbsolute` reports it RELATIVE and the
         // normalization silently no-ops, leaving `C:/workspace/src/widget.ts` as a dedup
-        // key alongside the real `src/widget.ts`. See toWorkspaceRelativePath.
-        return toWorkspaceRelativePath(filePath, this.workspaceRoot);
+        // key alongside the real `src/widget.ts`. See toRepoRelativePath.
+        return toRepoRelativePath(filePath, this.workspaceRoot);
     }
 
     /**
@@ -437,13 +439,13 @@ export class EvidencePacketBuilder {
                     for (const fileStr of assessment.actionableFiles) {
                         const reason = assessment.reasoning[fileStr] || 'Actionable usage found';
                         const item: EvidenceItem = {
-                            id: `impact_actionable_${fileStr}`,
+                            id: `impact_actionable_${this.normalizeFilePath(fileStr)}`,
                             file: this.normalizeFilePath(fileStr),
                             startLine: 0,
                             endLine: 0,
                             role: 'implementation',
                             type: 'impact_analysis',
-                            content: `Actionable Impact Dependency\nFile: ${fileStr}\nReason: ${reason}\nThis file MUST be modified.`,
+                            content: `Actionable Impact Dependency\nFile: ${this.normalizeFilePath(fileStr)}\nReason: ${reason}\nThis file MUST be modified.`,
                             retrieval_signal: 'semantic_impact_actionable',
                             semanticCategory: SemanticCategory.DEPENDENCY,
                             score: 1.0,
@@ -457,13 +459,13 @@ export class EvidencePacketBuilder {
                     for (const fileStr of assessment.safeFiles) {
                         const reason = assessment.reasoning[fileStr] || 'Safe usage found';
                         const item: EvidenceItem = {
-                            id: `impact_safe_${fileStr}`,
+                            id: `impact_safe_${this.normalizeFilePath(fileStr)}`,
                             file: this.normalizeFilePath(fileStr),
                             startLine: 0,
                             endLine: 0,
                             role: 'implementation',
                             type: 'impact_analysis',
-                            content: `Safe Impact Dependency\nFile: ${fileStr}\nReason: ${reason}\nThis file is structurally connected but safe from modification.`,
+                            content: `Safe Impact Dependency\nFile: ${this.normalizeFilePath(fileStr)}\nReason: ${reason}\nThis file is structurally connected but safe from modification.`,
                             retrieval_signal: 'semantic_impact_safe',
                             semanticCategory: SemanticCategory.DEPENDENCY,
                             score: 0.5,
@@ -726,7 +728,9 @@ export class EvidencePacketBuilder {
             }
         }
 
-        return packet;
+        // Last step on the way out (T-005): no absolute local path may leave in an id, file
+        // field or composed text. Throws in tests, re-keys and redacts in production.
+        return guardEvidencePacket(packet, this.workspaceRoot, m => console.error(m));
     }
 
     /**
@@ -758,7 +762,7 @@ export class EvidencePacketBuilder {
         const truncationGap = await this.getTruncationGap();
         const retrievalGaps = (retrievalResult?.gaps ?? []).map(gap => gap.message);
 
-        return {
+        return guardEvidencePacket({
             query: selection.text,
             plan,
             items: itemsList,
@@ -769,7 +773,7 @@ export class EvidencePacketBuilder {
             coverageScore: itemsList.length > 0 || factsList.length > 0 ? 1 : 0,
             matchedEvidenceTypes: [],
             selection
-        };
+        }, this.workspaceRoot, m => console.error(m));
     }
 
     private isFactEvidence(item: EvidenceItem): boolean {
@@ -814,7 +818,7 @@ export class EvidencePacketBuilder {
             // item stale, and every such citation is wrongly flagged.
             const absolutePath = isAbsolutePathAnyOs(item.file) ? item.file : path.join(this.workspaceRoot, item.file);
             const stat = fs.statSync(absolutePath);
-            const relPath = toWorkspaceRelativePath(absolutePath, this.workspaceRoot);
+            const relPath = toRepoRelativePath(absolutePath, this.workspaceRoot);
             const entry = this.stores.manifestStore.getEntry(relPath) || this.stores.manifestStore.getEntry(item.file.replace(/\\/g, '/'));
             if (!entry) return true;
             if (entry.mtimeMs !== stat.mtimeMs || entry.size !== stat.size) {

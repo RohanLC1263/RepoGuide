@@ -2,6 +2,7 @@ import { ProgramGraphNode } from '../graph/programGraphTypes';
 import { ProgramGraphStore } from '../store/programGraphStore';
 import { EvidenceItem, SemanticCategory } from './evidencePacket';
 import { withNormalizedEvidenceFields } from './normalizedEvidence';
+import { toRepoRelativePath } from '../store/pathNormalization';
 import {
     EvidenceProvider,
     EvidenceProviderCapabilities,
@@ -32,11 +33,13 @@ export class ProgramGraphProvider implements EvidenceProvider {
     };
 
     private initialized = false;
+    private workspaceRoot: string | undefined;
 
     constructor(private readonly graphStore: ProgramGraphStore) {}
 
-    async initialize(_context: ProviderContext): Promise<ProviderInitResult> {
+    async initialize(context: ProviderContext): Promise<ProviderInitResult> {
         this.initialized = true;
+        this.workspaceRoot = context.repositoryContext.workspaceRoot;
         return { ready: this.graphStore.isLoaded(), diagnostics: this.graphStore.isLoaded() ? [] : [{ level: 'warn', providerId: this.id, message: 'Program graph is not loaded.' }] };
     }
 
@@ -149,18 +152,18 @@ export class ProgramGraphProvider implements EvidenceProvider {
             for (const nodeId of this.graphStore.getNodesBySymbol(target)) {
                 const node = this.graphStore.getNode(nodeId);
                 if (node) {
-                    items.push(nodeToEvidenceItem(node, this.id, 'graph_symbol_node', 'HIGH'));
+                    items.push(nodeToEvidenceItem(node, this.id, 'graph_symbol_node', 'HIGH', this.workspaceRoot));
                     symbolNodes.push(node);
                 }
             }
 
             // 2. Dependents ("who depends on this," get_dependents).
             const dependents = this.graphStore.getDependents(target);
-            for (const node of dependents.callers) items.push(nodeToEvidenceItem(node, this.id, 'graph_caller_dependency', dependents.confidence));
-            for (const node of dependents.readers) items.push(nodeToEvidenceItem(node, this.id, 'graph_reader_dependency', dependents.confidence));
-            for (const node of dependents.importers) items.push(nodeToEvidenceItem(node, this.id, 'graph_import_dependency', dependents.confidence));
-            for (const node of dependents.instantiators) items.push(nodeToEvidenceItem(node, this.id, 'graph_instantiation_dependency', dependents.confidence));
-            for (const node of dependents.fallbackConsumers) items.push(nodeToEvidenceItem(node, this.id, 'graph_fallback_dependency', dependents.confidence));
+            for (const node of dependents.callers) items.push(nodeToEvidenceItem(node, this.id, 'graph_caller_dependency', dependents.confidence, this.workspaceRoot));
+            for (const node of dependents.readers) items.push(nodeToEvidenceItem(node, this.id, 'graph_reader_dependency', dependents.confidence, this.workspaceRoot));
+            for (const node of dependents.importers) items.push(nodeToEvidenceItem(node, this.id, 'graph_import_dependency', dependents.confidence, this.workspaceRoot));
+            for (const node of dependents.instantiators) items.push(nodeToEvidenceItem(node, this.id, 'graph_instantiation_dependency', dependents.confidence, this.workspaceRoot));
+            for (const node of dependents.fallbackConsumers) items.push(nodeToEvidenceItem(node, this.id, 'graph_fallback_dependency', dependents.confidence, this.workspaceRoot));
             // Framework-dispatched invocation (issue #3, both sub-capabilities) -- kept as its
             // own signal family, not folded into graph_caller_dependency, since it rests on a
             // decorator/keyword-argument pattern classification rather than a parsed call site
@@ -177,7 +180,7 @@ export class ProgramGraphProvider implements EvidenceProvider {
                 const signal = node.symbol === 'lifespan_dispatch'
                     ? 'graph_framework_lifespan_dependency'
                     : 'graph_framework_route_dependency';
-                items.push(nodeToEvidenceItem(node, this.id, signal, dependents.confidence));
+                items.push(nodeToEvidenceItem(node, this.id, signal, dependents.confidence, this.workspaceRoot));
             }
 
             // 3. Outbound mirror -- "what does this itself depend on," backing the
@@ -185,18 +188,18 @@ export class ProgramGraphProvider implements EvidenceProvider {
             // dependents -- get_dependents' own response builder already ignores
             // signals it doesn't recognize, so this is additive to it.
             const dependencies = this.graphStore.getDependencies(target);
-            for (const node of dependencies.callees) items.push(nodeToEvidenceItem(node, this.id, 'graph_callee_dependency', dependencies.confidence));
-            for (const node of dependencies.readTargets) items.push(nodeToEvidenceItem(node, this.id, 'graph_read_target_dependency', dependencies.confidence));
-            for (const node of dependencies.importTargets) items.push(nodeToEvidenceItem(node, this.id, 'graph_import_target_dependency', dependencies.confidence));
-            for (const node of dependencies.instantiationTargets) items.push(nodeToEvidenceItem(node, this.id, 'graph_instantiation_target_dependency', dependencies.confidence));
-            for (const node of dependencies.fallbackTargets) items.push(nodeToEvidenceItem(node, this.id, 'graph_fallback_target_dependency', dependencies.confidence));
+            for (const node of dependencies.callees) items.push(nodeToEvidenceItem(node, this.id, 'graph_callee_dependency', dependencies.confidence, this.workspaceRoot));
+            for (const node of dependencies.readTargets) items.push(nodeToEvidenceItem(node, this.id, 'graph_read_target_dependency', dependencies.confidence, this.workspaceRoot));
+            for (const node of dependencies.importTargets) items.push(nodeToEvidenceItem(node, this.id, 'graph_import_target_dependency', dependencies.confidence, this.workspaceRoot));
+            for (const node of dependencies.instantiationTargets) items.push(nodeToEvidenceItem(node, this.id, 'graph_instantiation_target_dependency', dependencies.confidence, this.workspaceRoot));
+            for (const node of dependencies.fallbackTargets) items.push(nodeToEvidenceItem(node, this.id, 'graph_fallback_target_dependency', dependencies.confidence, this.workspaceRoot));
 
             // 4. The symbol nodes' own outbound edges (lowest priority -- kept last so
             //    they never crowd out the anchor or the dependency lists above).
             for (const node of symbolNodes) {
                 for (const edge of this.graphStore.getOutboundEdges(node.id)) {
                     const related = this.graphStore.getNode(edge.to);
-                    if (related) items.push(nodeToEvidenceItem(related, this.id, `graph_${edge.type}`, edge.weight >= 0.8 ? 'HIGH' : edge.weight >= 0.5 ? 'MEDIUM' : 'LOW'));
+                    if (related) items.push(nodeToEvidenceItem(related, this.id, `graph_${edge.type}`, edge.weight >= 0.8 ? 'HIGH' : edge.weight >= 0.5 ? 'MEDIUM' : 'LOW', this.workspaceRoot));
                 }
             }
         }
@@ -208,20 +211,25 @@ export class ProgramGraphProvider implements EvidenceProvider {
 function unique<T>(values: T[]): T[] {
     return Array.from(new Set(values));
 }
-function nodeToEvidenceItem(node: ProgramGraphNode, providerId: string, signal: string, confidenceLabel: 'HIGH' | 'MEDIUM' | 'LOW'): EvidenceItem {
+function nodeToEvidenceItem(node: ProgramGraphNode, providerId: string, signal: string, confidenceLabel: 'HIGH' | 'MEDIUM' | 'LOW', workspaceRoot: string | undefined): EvidenceItem {
+    // Graph node ids and paths are repo-relative already (built from LogicalUnit paths); the
+    // file still goes through the one converter so a future absolute path cannot slip out
+    // (T-005). node.id is a store key (unitId lookups) and is deliberately not rewritten; the
+    // path guard in RetrievalOrchestrator would flag it if it ever carried an absolute path.
+    const file = toRepoRelativePath(node.filePath, workspaceRoot);
     const confidence = confidenceLabel === 'HIGH' ? 0.9 : confidenceLabel === 'MEDIUM' ? 0.7 : 0.45;
     const startLine = node.startLine ?? 0;
     const endLine = node.endLine ?? startLine;
     return withNormalizedEvidenceFields({
         id: `${providerId}_${signal}_${node.id}`,
-        file: node.filePath,
+        file,
         startLine,
         endLine,
         role: node.role,
         unitId: node.id,
         symbol: node.symbol,
         type: 'graph_dependency',
-        content: `Graph relationship ${signal}\nNode: ${node.symbol ?? node.id}\nType: ${node.type}\nFile: ${node.filePath}`,
+        content: `Graph relationship ${signal}\nNode: ${node.symbol ?? node.id}\nType: ${node.type}\nFile: ${file}`,
         retrieval_signal: signal,
         semanticCategory: SemanticCategory.DEPENDENCY,
         score: confidence,
@@ -241,7 +249,7 @@ function nodeToEvidenceItem(node: ProgramGraphNode, providerId: string, signal: 
         },
         canonicalSource: {
             providerId,
-            file: node.filePath,
+            file,
             startLine,
             endLine,
             symbol: node.symbol,

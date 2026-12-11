@@ -14,7 +14,7 @@ export class VSCodeContext implements RepositoryContext {
     ) {
         this.workspaceRoot = workspaceRoot;
         this.repoguideDataDir = repoguideDataDir;
-        this.logger = new RepoGuideLogger(outputChannel, repoguideDataDir);
+        this.logger = new RepoGuideLogger(outputChannel, repoguideDataDir, workspaceRoot);
     }
 
     getConfig<T>(key: string, defaultValue?: T): T {

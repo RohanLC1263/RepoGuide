@@ -102,6 +102,11 @@ const JEST_EXCLUDED = new Map([]);
  * mocha run either -- importing @jest/globals outside jest throws at LOAD and aborts
  * mocha's entire run, not just that file. Hence a dedicated lane.
  */
+// T-005: in every lane, the local-path guards (src/query/evidencePathGuard.ts) throw instead
+// of redacting, so a producer that lets an absolute path into evidence or MCP output fails a
+// test rather than being silently patched up. Child processes inherit process.env.
+process.env.REPOGUIDE_PATH_GUARD = process.env.REPOGUIDE_PATH_GUARD || 'strict';
+
 const JEST_MARKER = /@jest\/globals|jest\.mock\(/;
 const NODE_TEST_IMPORT = /^import .* from 'node:test'|require\('node:test'\)/m;
 const VSCODE_IMPORT = /^import .* from 'vscode'/m;

@@ -2,6 +2,7 @@ import { SymbolIndex } from '../indexing/symbolIndex';
 import { SymbolEntry } from '../store/storeTypes';
 import { EvidenceItem, SemanticCategory } from './evidencePacket';
 import { withNormalizedEvidenceFields } from './normalizedEvidence';
+import { toRepoRelativePath } from '../store/pathNormalization';
 import {
     EvidenceProvider,
     EvidenceProviderCapabilities,
@@ -34,11 +35,14 @@ export class SymbolIndexProvider implements EvidenceProvider {
     };
 
     private initialized = false;
+    /** symbols.json stores absolute paths; evidence carries them repo-relative (T-005). */
+    private workspaceRoot: string | undefined;
 
     constructor(private readonly symbolIndex: SymbolIndex) {}
 
-    async initialize(_context: ProviderContext): Promise<ProviderInitResult> {
+    async initialize(context: ProviderContext): Promise<ProviderInitResult> {
         this.initialized = true;
+        this.workspaceRoot = context.repositoryContext.workspaceRoot;
         return { ready: true, diagnostics: [] };
     }
 
@@ -91,7 +95,7 @@ export class SymbolIndexProvider implements EvidenceProvider {
             }
             const items = dedupeMatches(matches)
                 .slice(0, request.limits.maxItems)
-                .map(match => symbolToEvidenceItem(match.entry, match.confidence, match.signal, this.id));
+                .map(match => symbolToEvidenceItem(match.entry, match.confidence, match.signal, this.id, this.workspaceRoot));
             return {
                 providerId: this.id,
                 status: items.length > 0 ? 'success' : 'empty',
@@ -119,16 +123,17 @@ export class SymbolIndexProvider implements EvidenceProvider {
     }
 }
 
-function symbolToEvidenceItem(entry: SymbolEntry, confidence: number, signal: string, providerId: string): EvidenceItem {
+function symbolToEvidenceItem(entry: SymbolEntry, confidence: number, signal: string, providerId: string, workspaceRoot: string | undefined): EvidenceItem {
+    const file = toRepoRelativePath(entry.filePath, workspaceRoot);
     return withNormalizedEvidenceFields({
-        id: `${providerId}_${entry.filePath}_${entry.startLine}_${entry.endLine}_${entry.name}`,
-        file: entry.filePath,
+        id: `${providerId}_${file}_${entry.startLine}_${entry.endLine}_${entry.name}`,
+        file,
         startLine: entry.startLine,
         endLine: entry.endLine,
         role: 'implementation',
         symbol: entry.name,
         type: 'symbol_match',
-        content: `Symbol ${entry.name} (${entry.kind}) located at ${entry.filePath}:${entry.startLine}-${entry.endLine}`,
+        content: `Symbol ${entry.name} (${entry.kind}) located at ${file}:${entry.startLine}-${entry.endLine}`,
         retrieval_signal: signal,
         semanticCategory: SemanticCategory.GENERAL,
         score: confidence,
@@ -141,18 +146,18 @@ function symbolToEvidenceItem(entry: SymbolEntry, confidence: number, signal: st
         provenance: {
             providerId,
             source: 'SymbolIndex',
-            sourceId: `${entry.filePath}:${entry.startLine}:${entry.endLine}:${entry.name}`,
+            sourceId: `${file}:${entry.startLine}:${entry.endLine}:${entry.name}`,
             sourceType: entry.kind,
             confidence,
             metadata: { canonicalId: entry.canonicalId, signal }
         },
         canonicalSource: {
             providerId,
-            file: entry.filePath,
+            file,
             startLine: entry.startLine,
             endLine: entry.endLine,
             symbol: entry.name,
-            sourceId: `${entry.filePath}:${entry.startLine}:${entry.endLine}:${entry.name}`,
+            sourceId: `${file}:${entry.startLine}:${entry.endLine}:${entry.name}`,
             sourceType: entry.kind
         }
     });

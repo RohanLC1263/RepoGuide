@@ -292,6 +292,9 @@ src/
   external server.
 - The index is stored in `.repoguide/` inside your workspace. Add `.repoguide/` to your
   `.gitignore`.
+- File paths in evidence, prompts, answers and MCP responses are relative to the repository
+  root, so they do not reveal where the repository lives on your machine or your user name.
+  The stored log files have the repository root and your home directory removed.
 - `repoguide.ollamaUrl` is machine-scoped, so a workspace's `.vscode/settings.json` cannot
   redirect your indexed code to a host someone else chose; pointing it off-machine
   additionally requires opting in via `repoguide.allowRemoteOllama`.

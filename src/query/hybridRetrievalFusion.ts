@@ -14,6 +14,7 @@ import { SymbolIndex } from '../indexing/symbolIndex';
 import { isOnboardingQuestion } from '../prompts/chatPrompt';
 import { StrategyRouter, RoutedStrategy } from './strategyRouter';
 import { trimToTokenBudget } from './tokenBudget';
+import { toRepoRelativePath } from '../store/pathNormalization';
 import { ImportGraphSearcher } from '../comprehension/importGraphSearcher';
 import { ConceptMapSearcher } from '../comprehension/conceptMapSearcher';
 import { ComprehensionEngine } from '../comprehension/comprehensionEngine';
@@ -389,7 +390,8 @@ export class HybridRetrievalFusion {
                             const text = lines.slice(start, end + 1).join('\n');
 
                             const syntheticChunk: CodeChunk = {
-                                id: `symbol_${match.filePath}_${match.startLine}`,
+                                // Repo-relative id (T-005): the chunk keeps the store's path form, the id never does.
+                                id: `symbol_${toRepoRelativePath(match.filePath, this.workspaceRoot)}_${match.startLine}`,
                                 filePath: match.filePath,
                                 language: 'unknown',
                                 startLine: start,
@@ -1029,7 +1031,7 @@ export class HybridRetrievalFusion {
                 const content = await fs.promises.readFile(match, 'utf-8');
                 const lines = content.split(/\r?\n/);
                 upsertChunk({
-                    id: `path_fallback_${match}_0`,
+                    id: `path_fallback_${toRepoRelativePath(match, this.workspaceRoot)}_0`,
                     filePath: match,
                     language: 'unknown',
                     startLine: 0,

@@ -9,6 +9,7 @@ import { StrategyRouter, RoutedStrategy } from './strategyRouter';
 import { ClassifiedIntent, IntentType } from '../comprehension/types';
 import { EntryPointsIndexReader } from '../comprehension/entryPointsIndexReader';
 import { ProgramGraphStore } from '../store/programGraphStore';
+import { toRepoRelativePath } from '../store/pathNormalization';
 
 export type QueryCategory =
     | 'factual_lookup'
@@ -516,7 +517,7 @@ export class ExecutionPlanner {
             ...extractIdentifierKeywords(selection.text).slice(0, 8),
             ...extractIdentifierKeywords(request.query).slice(0, 8)
         ]);
-        const evidencePlan = buildSyntheticEvidencePlan(request.query || `Explain the selected code in ${selection.file}.`, 'behavior_explanation', 'grounded', targetConcepts);
+        const evidencePlan = buildSyntheticEvidencePlan(request.query || `Explain the selected code in ${toRepoRelativePath(selection.file, request.workspaceRoot)}.`, 'behavior_explanation', 'grounded', targetConcepts);
 
         return {
             planId: buildPlanId(),

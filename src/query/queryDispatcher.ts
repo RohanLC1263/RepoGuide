@@ -37,6 +37,7 @@ import { FunctionCallGraph } from '../comprehension/types';
 import { ConditionFact, definitionLookupSymbols, extractCandidateSymbols } from './branchConsistencyVerifier';
 import { ParsedConditionValue } from '../indexing/conditionAstTypes';
 import { FactRecord } from '../indexing/factTypes';
+import { toRepoRelativePath } from '../store/pathNormalization';
 
 /** Upper bound on the by-type condition scan (see `lookupConditionFactsByFile`). Keeps the
  *  per-answer cost flat on a large repository; the symbol-keyed pass remains the precise path. */
@@ -1058,7 +1059,8 @@ export class QueryDispatcher implements ChatPipeline {
                     estimatedTokens += Math.ceil(m.content.length / 4);
                     packet.items.push({
                         id: `memory_${m.id}`,
-                        file: m.externalId || m.scopeKeys[0] || 'memory',
+                        // Appended after the packet guard ran, so converted here (T-005).
+                        file: toRepoRelativePath(m.externalId || m.scopeKeys[0] || 'memory', this.context.workspaceRoot),
                         startLine: 1,
                         endLine: 1,
                         role: 'docs',
@@ -1330,7 +1332,8 @@ export class QueryDispatcher implements ChatPipeline {
         abortSignal?: AbortSignal,
         question?: string
     ): AsyncGenerator<string> {
-        const effectiveQuestion = question ?? `Explain selected code in ${filePath}`;
+        // Repo-relative (T-005): this text is the question the model and the logs see.
+        const effectiveQuestion = question ?? `Explain selected code in ${toRepoRelativePath(filePath, this.context.workspaceRoot)}`;
         // TELEMETRY (ledger #26). query() reports its evidence pipeline through telemetrySink at
         // all three of its exits; this path never did, so every selection-path question was
         // flagged "Evidence telemetry was not produced" by validateEvidenceContracts -- a recording

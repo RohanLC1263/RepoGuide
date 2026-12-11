@@ -13,6 +13,7 @@ import {
     ProviderInitResult,
     ProviderReadinessStatus
 } from './retrievalProvider';
+import { toRepoRelativePath } from '../store/pathNormalization';
 
 const FACT_TYPES = new Set<FactType>([
     'constant',
@@ -57,11 +58,14 @@ export class FactStoreProvider implements EvidenceProvider {
     };
 
     private initialized = false;
+    /** Evidence paths go through the one repo-relative converter (T-005). */
+    private workspaceRoot: string | undefined;
 
     constructor(private readonly factStore: FactStore) {}
 
-    async initialize(_context: ProviderContext): Promise<ProviderInitResult> {
+    async initialize(context: ProviderContext): Promise<ProviderInitResult> {
         this.initialized = true;
+        this.workspaceRoot = context.repositoryContext.workspaceRoot;
         return { ready: true, diagnostics: [] };
     }
 
@@ -110,7 +114,7 @@ export class FactStoreProvider implements EvidenceProvider {
             const facts = await this.retrieveFacts(request);
             const items = dedupeFacts(facts)
                 .slice(0, request.limits.maxItems)
-                .map(fact => factToEvidenceItem(fact, this.id));
+                .map(fact => factToEvidenceItem(fact, this.id, this.workspaceRoot));
             const confidences = items.map(item => confidenceToNumber(item.confidence));
             return {
                 providerId: this.id,
@@ -280,11 +284,12 @@ function compareFacts(a: FactRecord, b: FactRecord): number {
 function unique<T>(values: T[]): T[] {
     return Array.from(new Set(values));
 }
-function factToEvidenceItem(fact: FactRecord, providerId: string): EvidenceItem {
+function factToEvidenceItem(fact: FactRecord, providerId: string, workspaceRoot: string | undefined): EvidenceItem {
+    const file = toRepoRelativePath(fact.filePath, workspaceRoot);
     const content = fact.sourceText || String(fact.value);
     return withNormalizedEvidenceFields({
         id: fact.factId,
-        file: fact.filePath,
+        file,
         startLine: fact.startLine,
         endLine: fact.endLine,
         role: fact.role,
@@ -318,7 +323,7 @@ function factToEvidenceItem(fact: FactRecord, providerId: string): EvidenceItem 
         },
         canonicalSource: {
             providerId,
-            file: fact.filePath,
+            file,
             startLine: fact.startLine,
             endLine: fact.endLine,
             symbol: fact.symbol,

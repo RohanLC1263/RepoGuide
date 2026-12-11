@@ -1,7 +1,7 @@
 import test from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as path from 'path';
-import { isAbsolutePathAnyOs, toWorkspaceRelativePath } from '../../store/pathNormalization';
+import { isAbsolutePathAnyOs, OUTSIDE_REPO_PREFIX, toRepoRelativePath } from '../../store/pathNormalization';
 import { resolveWorkspaceFilePath } from '../../ui/workspacePathResolver';
 
 /**
@@ -38,52 +38,53 @@ test('isAbsolutePathAnyOs rejects relative forms, including drive-relative', () 
     assert.equal(isAbsolutePathAnyOs(''), false);
 });
 
-test('toWorkspaceRelativePath strips a Windows root on every host (the CI failure)', () => {
+test('toRepoRelativePath strips a Windows root on every host (the CI failure)', () => {
     // Verbatim from evidencePacketBuilder.test.ts, which asserted 'src/widget.ts' and got
     // 'C:/workspace/src/widget.ts' on Linux.
-    assert.equal(toWorkspaceRelativePath('C:\\workspace\\src\\widget.ts', 'C:\\workspace'), 'src/widget.ts');
-    assert.equal(toWorkspaceRelativePath('C:\\workspace\\src\\gadget.ts', 'C:\\workspace'), 'src/gadget.ts');
-    assert.equal(toWorkspaceRelativePath('C:/workspace/src/gadget.ts', 'C:\\workspace'), 'src/gadget.ts');
+    assert.equal(toRepoRelativePath('C:\\workspace\\src\\widget.ts', 'C:\\workspace'), 'src/widget.ts');
+    assert.equal(toRepoRelativePath('C:\\workspace\\src\\gadget.ts', 'C:\\workspace'), 'src/gadget.ts');
+    assert.equal(toRepoRelativePath('C:/workspace/src/gadget.ts', 'C:\\workspace'), 'src/gadget.ts');
 });
 
-test('toWorkspaceRelativePath strips a POSIX root on every host', () => {
+test('toRepoRelativePath strips a POSIX root on every host', () => {
     assert.equal(
-        toWorkspaceRelativePath('/home/runner/work/repo/src/a.ts', '/home/runner/work/repo'),
+        toRepoRelativePath('/home/runner/work/repo/src/a.ts', '/home/runner/work/repo'),
         'src/a.ts'
     );
 });
 
-test('toWorkspaceRelativePath folds case only for Windows-style paths', () => {
+test('toRepoRelativePath folds case only for Windows-style paths', () => {
     // Windows filesystems are case-insensitive, so this must still strip.
-    assert.equal(toWorkspaceRelativePath('c:\\Workspace\\src\\a.ts', 'C:\\workspace'), 'src/a.ts');
+    assert.equal(toRepoRelativePath('c:\\Workspace\\src\\a.ts', 'C:\\workspace'), 'src/a.ts');
     // POSIX is case-sensitive: a different-cased root is a DIFFERENT directory and must
     // not be silently treated as the workspace.
-    assert.equal(
-        toWorkspaceRelativePath('/home/Runner/repo/src/a.ts', '/home/runner/repo'),
-        '/home/Runner/repo/src/a.ts'
-    );
+    // T-005: outside the root it is never emitted absolute, only as the placeholder.
+    const differentCase = toRepoRelativePath('/home/Runner/repo/src/a.ts', '/home/runner/repo');
+    assert.ok(differentCase.startsWith(OUTSIDE_REPO_PREFIX + '/'), differentCase);
+    assert.ok(differentCase.endsWith('/a.ts'));
 });
 
-test('toWorkspaceRelativePath leaves relative paths alone but normalises slashes', () => {
-    assert.equal(toWorkspaceRelativePath('src\\widget.ts', 'C:\\workspace'), 'src/widget.ts');
-    assert.equal(toWorkspaceRelativePath('src/widget.ts', '/home/runner/repo'), 'src/widget.ts');
+test('toRepoRelativePath leaves relative paths alone but normalises slashes', () => {
+    assert.equal(toRepoRelativePath('src\\widget.ts', 'C:\\workspace'), 'src/widget.ts');
+    assert.equal(toRepoRelativePath('src/widget.ts', '/home/runner/repo'), 'src/widget.ts');
 });
 
-test('toWorkspaceRelativePath returns the absolute form for a path outside the root', () => {
+test('toRepoRelativePath replaces a path outside the root with a placeholder, never the absolute form', () => {
     // Deliberately not a '../..' chain: the result is used as a dedup/lookup key, and a
-    // fabricated relative chain could collide with a real in-workspace key.
-    assert.equal(
-        toWorkspaceRelativePath('C:\\elsewhere\\other.ts', 'C:\\workspace'),
-        'C:/elsewhere/other.ts'
-    );
+    // fabricated relative chain could collide with a real in-workspace key. Since T-005 it
+    // is not the absolute form either (that leaked the local path): the placeholder keeps
+    // the basename and a digest of the full path, so two outside files stay distinct.
+    const outside = toRepoRelativePath('C:\\elsewhere\\other.ts', 'C:\\workspace');
+    assert.match(outside, /^<outside-repo>\/[0-9a-f]{8}\/other\.ts$/);
+    assert.ok(!outside.includes('elsewhere'));
+    assert.notEqual(outside, toRepoRelativePath('C:\\elsewhere2\\other.ts', 'C:\\workspace'));
 });
 
 test('a root that merely shares a name prefix is not treated as the workspace', () => {
     // 'C:/workspace-evil/...' must not be relativised against 'C:/workspace'.
-    assert.equal(
-        toWorkspaceRelativePath('C:\\workspace-evil\\secret.ts', 'C:\\workspace'),
-        'C:/workspace-evil/secret.ts'
-    );
+    const evil = toRepoRelativePath('C:\\workspace-evil\\secret.ts', 'C:\\workspace');
+    assert.ok(evil.startsWith(OUTSIDE_REPO_PREFIX + '/'), evil);
+    assert.ok(!evil.includes('workspace-evil'));
 });
 
 test('SECURITY: a foreign-OS absolute path is refused, not reinterpreted as relative', () => {

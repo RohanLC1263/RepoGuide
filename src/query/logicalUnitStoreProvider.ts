@@ -13,6 +13,7 @@ import {
     ProviderInitResult,
     ProviderReadinessStatus
 } from './retrievalProvider';
+import { toRepoRelativePath } from '../store/pathNormalization';
 
 export class LogicalUnitStoreProvider implements EvidenceProvider {
     readonly id = 'logical_unit_store';
@@ -35,11 +36,14 @@ export class LogicalUnitStoreProvider implements EvidenceProvider {
     };
 
     private initialized = false;
+    /** Evidence paths go through the one repo-relative converter (T-005). */
+    private workspaceRoot: string | undefined;
 
     constructor(private readonly unitStore: LogicalUnitStore) {}
 
-    async initialize(_context: ProviderContext): Promise<ProviderInitResult> {
+    async initialize(context: ProviderContext): Promise<ProviderInitResult> {
         this.initialized = true;
+        this.workspaceRoot = context.repositoryContext.workspaceRoot;
         return { ready: true, diagnostics: [] };
     }
 
@@ -88,7 +92,7 @@ export class LogicalUnitStoreProvider implements EvidenceProvider {
             const units = await this.retrieveUnits(request);
             const items = dedupeUnits(units)
                 .slice(0, request.limits.maxItems)
-                .map(unit => unitToEvidenceItem(unit, this.id));
+                .map(unit => unitToEvidenceItem(unit, this.id, this.workspaceRoot));
             const confidences = items.map(item => confidenceToNumber(item.confidence));
             return {
                 providerId: this.id,
@@ -179,11 +183,12 @@ function splitIdentifier(value: string): string[] {
         .split(/[^A-Za-z0-9_$]+|_/)
         .filter(Boolean);
 }
-function unitToEvidenceItem(unit: LogicalUnit, providerId: string): EvidenceItem {
+function unitToEvidenceItem(unit: LogicalUnit, providerId: string, workspaceRoot: string | undefined): EvidenceItem {
+    const file = toRepoRelativePath(unit.filePath, workspaceRoot);
     const confidence = unit.metadata.confidence;
     return withNormalizedEvidenceFields({
         id: unit.id,
-        file: unit.filePath,
+        file,
         startLine: unit.startLine,
         endLine: unit.endLine,
         role: unit.role,
@@ -218,7 +223,7 @@ function unitToEvidenceItem(unit: LogicalUnit, providerId: string): EvidenceItem
         },
         canonicalSource: {
             providerId,
-            file: unit.filePath,
+            file,
             startLine: unit.startLine,
             endLine: unit.endLine,
             symbol: unit.symbol,
