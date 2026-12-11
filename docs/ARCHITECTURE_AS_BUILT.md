@@ -196,7 +196,8 @@ MCP server ---+--> QueryDispatcher |
 | Event | What runs | Where |
 |---|---|---|
 | Activation, no valid index (or stale `symbols.json`) | `rebuildIndexWithProgress` → `IndexManager.forceFullReindex()` | `extension.ts:698-758`, `indexManager.ts:329` |
-| Activation, `startupCheck` not ready (Ollama down or a model missing) | Indexing skipped; chat explains why | `extension.ts:759-764` ([ledger] #19) |
+| Activation, `startupCheck` not ready (Ollama down or a model missing) | **T-019:** with `repoguide.embeddings` `auto` (default) or `off`, the rebuild runs without a model (see 3.4); only `on` still skips indexing and explains why in chat | `health/startupGate.ts` `decideStartupIndexAction` ([ledger] #19, #117) |
+| Activation with an index that has chunks waiting for embeddings; an incremental re-index; a question whose vector channel had no vectors | Lazy embedding upgrade `IndexManager.fillPendingEmbeddings` (background, no re-parse) | `extension.ts` `startEmbeddingBackfill`, `indexManager.ts` (T-019) |
 | Save of an implementation/config/script file | 2 s debounce → `reindexChanged()` → logical-unit BM25 staged rebuild → program graph rebuild → reload artifacts | `extension.ts:831-896, 639-678`, `indexManager.ts:760` |
 | Save / delete / rename (comprehension side) | `FileChangeHandler` marks comprehension artifacts stale and queues regeneration; `FileLifecycleHandler` reacts to create/delete. A second save listener, independent of the one above | `comprehension/fileChangeHandler.ts:127-137`, `fileLifecycleHandler.ts:45-51` |
 | Git HEAD / index change | `registerGitWatcher` (watches `.git/HEAD` and `.git/index`, debounced) | `watchers/gitWatcher.ts:30-101` |
@@ -211,7 +212,7 @@ MCP server ---+--> QueryDispatcher |
 | 2 | Language detection | `detectLanguage` (`indexManager.ts:482`) | Path → language, or skip. `.env` values are redacted before anything else sees them (`:494`) | no |
 | 3 | Logical units | `extractionCoordinator.extractFile` (`:496`) | Tree-sitter AST (or a regex fallback) → units (function, method, class, config_block, constant_block, import_block, prompt_template, …) with role (implementation, test, docs, config). [ledger] #67 shapes are handled here. Example on ws: 172 units, `Parse=complete:160, regex_fallback:12` [verified-live, Measurement B log] | no |
 | 4 | Facts | `extractFacts(u)` (`:503`) → `storagePipeline.upsertFacts` | Units → facts of 21 types: `constant, numeric_threshold, list_literal, list_count, dict_literal, string_literal, prompt_template, config_value, environment_variable, fallback_chain, guard_clause, dependency_injection, instantiation, import, exported_symbol, call_site, calls_method, implements_interface, assignment, parsed_condition` (`indexing/factTypes.ts`). Units also get a stable UUID from the entity registry (`store/storagePipeline.ts:22-49`) | no |
-| 5 | Chunks and embeddings | `astChunk` → `embedText` (`:520-555`; `ollama/embedder.ts:26`) | Code → AST chunks; each embedded with **`nomic-embed-text`** via Ollama `/api/embeddings` (truncated to 1,500 chars) → LanceDB plus chunk BM25 | **embedding (Ollama)** |
+| 5 | Chunks and embeddings | `astChunk` → `embedText` (`ollama/embedder.ts:26`) | Code → AST chunks; each embedded with **`nomic-embed-text`** via Ollama `/api/embeddings` (truncated to 1,500 chars) → LanceDB plus chunk BM25. **T-019:** without a model (or for a chunk whose embedding fails) the chunk goes to chunk BM25 plus the pending list (`pending_embeddings.json`) instead of being dropped; see 3.4 | **embedding (Ollama), optional since T-019** |
 | 6 | Symbols | `extractSymbols` → `SymbolIndex` (`:524-527, 651`) | → `symbols.json` | no |
 | 7 | PageRank inputs | `pageRankGraphBuilder.updateFile` (`:566`), then `buildGraph` (`:656`) | → `pagerank_cache.json`, `pagerank_graph.json` | no |
 | 8 | Manifest | `manifestStore.setEntry` (`:569`) | → `manifest.json` (hash, size, unit and fact counts) | no |
@@ -221,7 +222,7 @@ MCP server ---+--> QueryDispatcher |
 | 12 | Comprehension job | `setTimeout(5 s)` → `ComprehensionJobRunner.run` (`:703-708`) | Static analysis → `understanding/` artifacts: `file-structures.json`, `call_graph_v1.json`, `lexical_map.json`, `import_graph.json`, `type_annotation_map.json`, `decorator_map.json`, `inheritance_map.json`, `entry_points.json`, module/file/project understanding (`comprehension/comprehensionEngine.ts:110-346`) | no LLM in these stages [source: no `streamChat`/`fetch` in `comprehensionEngine.ts`] |
 | 13 | File annotations | `setTimeout(2 s)` → `annotationEngine.annotateFiles(files, 3)` (`:726-740`) | Changed files → one JSON annotation per file (role, key symbols, signals) → `annotations/<hash>.json` | **LLM (default inference model, 7B)** (`comprehension/fileAnnotationEngine.ts:149`). Observed: on the stage-2 runs these calls interleave with question answering on the same model (6 of 7 `/api/chat` calls during `s2_ws_2` were annotations) [verified-live, `prompts.json.gz`] |
 | 14 | Q&A pre-generation | `setTimeout(30 s)` → `qaGenerator.generateAll` (`:743-749`), plus `ComprehensionQAGenerator` (`extension.ts:1418-1440`) | → `qa_cache.db` | **LLM (planning model, 3B)** (`cache/qaGenerator.ts:73`; `comprehensionQAGenerator.ts:158`). Never read (see 2.4) |
-| 15 | ADR ingestion (only ADR-looking files) | `getAdrIngester` (`:515-518`) | → memory store; loads `Xenova/all-MiniLM-L6-v2` | **local embedding via `@huggingface/transformers`; downloads weights on first use** (`memory/embeddings/localEmbeddingProvider.ts:10-11`) |
+| 15 | ADR ingestion (only ADR-looking files; T-019: not in a model-free run) | `getAdrIngester` | → memory store; loads `Xenova/all-MiniLM-L6-v2` | **local embedding via `@huggingface/transformers`; downloads weights on first use** (`memory/embeddings/localEmbeddingProvider.ts:10-11`) |
 | 16 | RepositoryBrain rebuild | `scheduleRepositoryBrainRebuild` (`extension.ts:1578-1593`) | git log (`LocalGitCommitProvider`), ADRs → commits, ADR links → 13 builders → `repository_brain.sqlite` | no |
 
 **Cost [verified-live, from this session's no-comprehension index of the three benchmark repos]:**
@@ -236,8 +237,8 @@ All paths are under `<workspace>/.repoguide/` (`preparation/repositoryPaths.ts:2
 
 | Store | Format / schema summary | Written by | Read by | Read on an answer path? |
 |---|---|---|---|---|
-| `chunks*.lance` (LanceDB) | code chunks plus `nomic-embed-text` vectors | `IndexManager` (`:554`) | `HybridRetrievalFusion` (vector channel), `LanceStoreProvider`, daily brief, artifact graph | **yes** (fusion) |
-| `bm25_index_segments*` | chunk keyword index | `IndexManager` (`:555`) | `HybridRetrievalFusion` (bm25 channel), `BM25Provider` (never selected) | **yes** (fusion) |
+| `chunks*.lance` (LanceDB) | code chunks plus `nomic-embed-text` vectors; empty in a model-free index (T-019) | `IndexManager`, `fillPendingEmbeddings` | `HybridRetrievalFusion` (vector channel), `LanceStoreProvider`, daily brief, artifact graph | **yes** (fusion) |
+| `bm25_index_segments*` | chunk keyword index; every chunk, with or without a vector | `IndexManager` | `HybridRetrievalFusion` (bm25 channel), `BM25Provider` (never selected) | **yes** (fusion) |
 | `logical_units.db` (SQLite) | units: file, lines, type, role, content, uuid | `StoragePipeline` | `LogicalUnitStoreProvider`, packet builder, planner (`partitionHints`) | **yes** |
 | `logical_unit_bm25_segments*` | unit keyword index | `IndexManager` (`:619`), save path (`extension.ts:653`) | packet builder Step 4 (`evidencePacketBuilder.ts:292`) | **yes** |
 | `facts.db` (SQLite) | facts: type, symbol, file, line, value, unit, subject uuid | `StoragePipeline` | `FactStoreProvider`, packet builder Step 6, gate (numeric, condition facts) | **yes** |
@@ -251,10 +252,21 @@ All paths are under `<workspace>/.repoguide/` (`preparation/repositoryPaths.ts:2
 | `qa_cache.db` (SQLite) | Q&A pairs | Q&A generators | nobody on an answer path | **no** ([ledger] #79) |
 | `entity_registry.db` (SQLite) | unit signature → stable UUID | `StoragePipeline` (`EntityRegistryStore`) | the same pipeline; uuids are then copied onto units and facts | indirectly (uuids in items) |
 | `repository_brain.sqlite` (SQLite) | `repository_knowledge` plus ~40 domain tables (commits, adrs, drift_*, hotspot_*, causal_*, outcome_*, …) | 13 builders, commit/ADR ingestion, `OrchestratorStore` | `RepositoryBrainProvider` (`repository_knowledge` only) | effectively **no** (0 rows; [ledger] #3) |
-| `manifest.json`, `meta.json`, `file_hashes.json`, `active_generation.json`, `repository_readiness.json` | bookkeeping | `IndexManager`, `MerkleHashTracker`, readiness report | startup validity check, MCP readiness | control only |
+| `pending_embeddings.json` (T-019) | chunks (text, lines, hash; no vector) still waiting for their embedding; absent when none wait | `IndexManager` (full, incremental, delete), `fillPendingEmbeddings` | the lazy upgrade; `getAllChunkRows` (artifact dependency graph) | no |
+| `.gitignore` (T-019) | `*`, so the folder never appears in `git status`; the workspace's own `.gitignore` is not touched | `ensureRepoguideDirIgnored` (`store/repoguideDirIgnore.ts`), from `IndexManager` and the MCP server | git | no |
+| `manifest.json`, `meta.json`, `file_hashes.json`, `active_generation.json`, `repository_readiness.json` | bookkeeping. `meta.json` gains `embeddings: 'on'|'off'` and `pendingEmbeddings` (T-019); readiness requires LanceDB rows only when `embeddings` is not `off` | `IndexManager`, `MerkleHashTracker`, readiness report | startup validity check, MCP readiness | control only |
 | `last_query_evidence.json` | the last answer plus its evidence | `exportQueryEvidence` (`queryDispatcher.ts:946`) | MCP `get_last_chat_evidence` | MCP only |
 | `logs/repoguide-<date>.log` | logger output | `RepoGuideLogger` (`logging/repoguideLogger.ts:88-136`) | humans | no |
 | `feedback/feedback_events.jsonl` | answer contexts (query text, cited files), file-open navigation | `FeedbackCaptureService` (`feedback/feedbackCaptureService.ts:86-92, 284`) | the same service | no |
+
+### 3.4 Indexing without a model (T-019) [source; verified-live in `docs/tasks/T-019-model-free-index.report.md`]
+
+- **Setting:** `repoguide.embeddings` = `auto` (default) | `on` | `off`; outside VS Code the `REPOGUIDE_EMBEDDINGS` environment variable (eval CLI `--embeddings`). Decided once per run by `decideEmbeddings` (`indexing/embeddingMode.ts`): `off` makes no model call; `on` embeds and fails the run if no chunk gets a vector (the pre-T-019 behaviour); `auto` probes the embedding model once (3 s timeout) and indexes without it if it does not answer, and stops embedding for the rest of the run after 3 failures in a row.
+- **What a model-free run commits:** logical units, facts, symbols, the program graph, PageRank inputs, the manifest, unit BM25 and chunk BM25 hold the same contents as an embeddings-on run of the same tree (units, facts, chunks and files equal on 6 of 6 measured repos; chunk keyword ranking order can differ because segment boundaries differ, ledger #132); LanceDB is empty and every chunk is in `pending_embeddings.json`. The empty-index guard stays absolute on chunk BM25, so "the walk found files but the chunker produced nothing" is still refused, with a message that no longer blames the embedding model; with `on`, "no chunk got a vector" is refused with its own message.
+- **No background model work:** file annotations, community summaries, Q&A pre-generation (index-time and activation-time) and ADR memory ingestion are not started by a run without a model, nor by a run with `on` whose model never answered.
+- **Lazy upgrade:** `IndexManager.fillPendingEmbeddings` embeds the pending chunks from their stored text (no file is read or parsed), in batches of 32, inserting into the live LanceDB generation, serialised with incremental updates; it stops at the first failure and leaves the rest pending, and a full re-index cancels it first.
+- **Readers:** the vector channel of `HybridRetrievalFusion` and `LanceStoreProvider` report `Semantic search unavailable (no embedding model). Keyword, symbol and structure search were used instead.` as a gap whatever the channel weight, instead of an empty result, and make no model call when the index has no vectors. The git watcher reconciles against all files with chunks (`IndexManager.getIndexedFilePaths`) and deletes through `IndexManager.deleteFile`. The segmented keyword index serialises its writes (concurrent file workers had lost chunks on disk, ledger #131).
+- **First run:** one plain information message, once per machine (`globalState`), instead of the Ollama warning on every activation.
 
 ---
 
@@ -424,7 +436,7 @@ User -> QueryDispatcher -> ExecutionPlanner (3B intent; 7B plan if complex)
 | `ollama/inferencer.ts:83-112` `streamChat` | `qwen2.5-coder:7b` (`inferenceModel`) | synthesis, LLM planning, file annotations, community summaries, investigation, plan analysis | Ollama `/api/chat` |
 | `query/intentClassifier.ts:134` | `qwen2.5-coder:3b` (`planningModel`), `num_ctx 4096, num_gpu 0` (CPU) (`inferencer.ts:25-30`) | intent per question | `/api/generate` |
 | `cache/qaGenerator.ts:120`, `cache/comprehensionQAGenerator.ts:158, 233` | 3B | Q&A cache (never read) | `/api/generate` |
-| `ollama/embedder.ts:26` | `nomic-embed-text` | chunk embeddings at index time and query embeddings for vector search | `/api/embeddings` |
+| `ollama/embedder.ts:26` | `nomic-embed-text` | chunk embeddings at index time (optional since T-019, see 3.4), the lazy upgrade, and query embeddings for vector search (skipped when the index has no vectors) | `/api/embeddings` |
 | `retrieval/crossEncoderReranker.ts:190-193` | `Xenova/bge-reranker-base` (default `bge`) | reranking, CPU, in-process | none after download |
 | `memory/embeddings/localEmbeddingProvider.ts:10-11` | `Xenova/all-MiniLM-L6-v2` | ADR/memory embeddings | none after download |
 | `ollama/modelStateReset.ts:61-72`, `extension.ts:1315-1343`, `performance/modelManager.ts:45` | — | unload a model (`keep_alive 0`), list loaded models, flush 7B/3B on start | `/api/generate`, `/api/ps`, `/api/tags` |

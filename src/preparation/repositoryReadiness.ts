@@ -9,6 +9,7 @@ import { FactStore } from '../store/factStore';
 import { SymbolIndex } from '../indexing/symbolIndex';
 import { ProgramGraphStore } from '../store/programGraphStore';
 import { IndexManifestStore } from '../indexing/indexManifest';
+import { readIndexEmbeddingState } from '../indexing/embeddingMode';
 
 export type ReadinessStatus = 'READY' | 'PARTIAL' | 'EMPTY' | 'FAILED';
 
@@ -177,11 +178,19 @@ async function inspectLogicalUnitBm25(paths: RepositoryArtifactPaths): Promise<A
 
 async function inspectLance(paths: RepositoryArtifactPaths): Promise<ArtifactHealth> {
     const chunksTablePath = path.join(paths.lanceDbDir, 'chunks.lance');
-    return inspectStore('lance_chunks', chunksTablePath, true, async () => {
+    // T-019: an index built without a model has no vectors by design (its chunks are in the
+    // chunk BM25 store and the pending list), so vectors are required only when the index
+    // says it has them. Indexes from before T-019 have no flag and are read as embedded.
+    const embeddingState = readIndexEmbeddingState(paths.repoguideDir);
+    const health = await inspectStore('lance_chunks', chunksTablePath, embeddingState.embeddings, async () => {
         const store = new LanceStore(paths.lanceDbDir);
         await store.init();
         return await store.getChunkCount();
     }, () => fs.existsSync(chunksTablePath) || fs.existsSync(path.join(paths.lanceDbDir, 'chunks_alt.lance')));
+    if (!embeddingState.embeddings) {
+        health.diagnostics.push(`Index built without an embedding model; ${embeddingState.pendingEmbeddings} chunk(s) wait for embeddings (search by meaning unavailable until then).`);
+    }
+    return health;
 }
 
 async function inspectManifest(paths: RepositoryArtifactPaths): Promise<ArtifactHealth> {

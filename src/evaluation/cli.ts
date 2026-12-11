@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as moduleObj from 'module';
+import { EMBEDDING_SETTING_ENV, parseEmbeddingSetting } from '../indexing/embeddingMode';
 
 interface CliArgs {
     repo: string;
@@ -97,6 +98,17 @@ function parseArgs(argv: string[]): CliArgs {
             case '--use-existing-artifacts':
                 args.useExistingArtifacts = true;
                 break;
+            case '--embeddings': {
+                // T-019: auto | on | off. Passed to the indexer through the environment
+                // variable, which every non-VS Code host reads (the shim has no settings).
+                const value = requireValue(arg, next);
+                if (!parseEmbeddingSetting(value)) {
+                    throw new Error('--embeddings must be auto, on or off');
+                }
+                process.env[EMBEDDING_SETTING_ENV] = value.trim().toLowerCase();
+                i += 1;
+                break;
+            }
             case '--shadow-eval':
                 args.shadowEval = true;
                 break;
@@ -157,6 +169,7 @@ function printHelp(): void {
         '  --prepare     Rebuild RepoGuide index/comprehension before evaluating.',
         '  --use-existing-artifacts  Use the current .repoguide artifacts without rebuilding comprehension.',
         '  --output      Override output directory. Defaults to <repo>/.repoguide/eval.',
+        '  --embeddings  auto (default) | on | off. Index with the embedding model when it answers (auto), require it (on), or never use it (off).',
         '  --help        Show this help.'
     ].join('\n'));
 }

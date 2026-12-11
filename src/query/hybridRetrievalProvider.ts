@@ -3,6 +3,7 @@ import { DegradedChannel, HybridContextAssembly, HybridRetrievalFusion } from '.
 import { EvidenceItem, SemanticCategory } from './evidencePacket';
 import { withNormalizedEvidenceFields } from './normalizedEvidence';
 import { toRepoRelativeEvidenceId, toRepoRelativePath } from '../store/pathNormalization';
+import { SEMANTIC_SEARCH_UNAVAILABLE } from '../indexing/embeddingMode';
 import {
     EvidenceGap,
     EvidenceProvider,
@@ -299,7 +300,9 @@ function degradedChannelDiagnostics(providerId: string, degradedChannels: Degrad
 function degradedChannelGaps(degradedChannels: DegradedChannel[]): EvidenceGap[] {
     return degradedChannels.map(dc => ({
         type: dc.isCorruption ? 'index_corruption' : 'degraded_channel',
-        message: dc.isCorruption
+        message: dc.noEmbeddingModel
+            ? SEMANTIC_SEARCH_UNAVAILABLE
+            : dc.isCorruption
             ? `The code-search index appears corrupted (a referenced data fragment is missing for the ${dc.channel} channel) -- results may be incomplete. Run 'RepoGuide: Re-sync Index' to repair this.`
             : `${dc.channel} retrieval was unavailable for this query (it errored rather than finding no matches), and was weighted meaningfully by the routed strategy. Evidence from this channel may be missing.`
     }));

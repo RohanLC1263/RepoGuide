@@ -54,6 +54,7 @@ import { ArtifactVersionChecker, setArtifactBuilderVersionProvider } from './com
 import { FeedbackCaptureService } from './feedback/feedbackCaptureService';
 import { RepairQueueManager } from './feedback/repairQueueManager';
 import { ArtifactDependencyGraph } from './comprehension/artifactDependencyGraph';
+import { describeModelFreeIndex, readIndexEmbeddingState, resolveEmbeddingSetting } from './indexing/embeddingMode';
 import { FileChangeHandler } from './comprehension/fileChangeHandler';
 import { FileLifecycleHandler } from './comprehension/fileLifecycleHandler';
 import { StalenessRegistry } from './comprehension/stalenessRegistry';
@@ -607,7 +608,7 @@ export async function activate(context: vscode.ExtensionContext) {
                 return;
             }
             context.subscriptions.push(
-                registerGitWatcher(indexManager, store, workspaceRoot, repoGuideContext.logger)
+                registerGitWatcher(indexManager, workspaceRoot, repoGuideContext.logger)
             );
             gitWatcherRegistered = true;
         };
@@ -623,7 +624,8 @@ export async function activate(context: vscode.ExtensionContext) {
             entryPointsIndex.load(repoguideDir);
             importGraphSearcher.load(repoguideDir);
             await programGraphStore.load(workspaceRoot);
-            const chunks = await store.getAllChunks();
+            // T-019: chunks with or without vectors, so a model-free index builds the same graph.
+            const chunks = await indexManager.getAllChunkRows();
             artifactDependencyGraph.build(chunks);
             // P1-2: the index just changed, so the dispatcher's technology-presence snapshot
             // is now stale. Hooked HERE rather than at each reindex call site because both
@@ -675,6 +677,8 @@ export async function activate(context: vscode.ExtensionContext) {
             );
             await reloadPostIndexArtifacts();
             repositoryLivenessGate.invalidate();
+            // T-019 lazy upgrade trigger: after an incremental re-index (the model may be back).
+            startEmbeddingBackfill('incremental re-index');
         };
 
         const runStartupComprehensionRepair = async () => {
@@ -694,6 +698,33 @@ export async function activate(context: vscode.ExtensionContext) {
         };
 
         const repositoryLivenessGate = new RepositoryLivenessGate(workspaceRoot, repoguideDir);
+
+        // T-019: the lazy embedding upgrade. Fire-and-forget; fillPendingEmbeddings() returns at
+        // once when nothing is pending, no model answers, or it is already running.
+        const startEmbeddingBackfill = (trigger: string) => {
+            if (indexManager.getPendingEmbeddingCount() === 0) {
+                return;
+            }
+            void indexManager.fillPendingEmbeddings(trigger).then(result => {
+                if (result.embedded > 0) {
+                    outputChannel.appendLine(`[Info] Search by meaning: ${result.embedded} chunk(s) embedded, ${result.remaining} still pending.`);
+                }
+            }).catch(e => outputChannel.appendLine(`[Warn] Embedding backfill failed: ${e instanceof Error ? e.message : String(e)}`));
+        };
+        phase10Fusion.onSemanticSearchUnavailable = () => startEmbeddingBackfill('question without vectors');
+
+        // T-019: one plain notice, the first time a workspace is indexed without a model.
+        const showModelFreeNoticeOnce = () => {
+            if (readIndexEmbeddingState(repoguideDir).embeddings) {
+                return;
+            }
+            const key = 'repoguide.modelFreeNoticeShown';
+            if (context.globalState.get<boolean>(key)) {
+                return;
+            }
+            void context.globalState.update(key, true);
+            void vscode.window.showInformationMessage(`RepoGuide: ${describeModelFreeIndex(getProfile().embeddingModel)}`);
+        };
 
         const rebuildIndexWithProgress = async (reason: string) => {
             indexReady = false;
@@ -722,6 +753,7 @@ export async function activate(context: vscode.ExtensionContext) {
                 void vscode.window.showInformationMessage(
                     `RepoGuide: Index built — ${diagnostics.logicalUnitCount} units, ${diagnostics.factCount} facts indexed.`
                 );
+                showModelFreeNoticeOnce();
                 // A full reindex is a significant index change — refresh RepositoryBrain
                 // knowledge against it. Incremental saves do not trigger this; they already
                 // refresh the evidence stores via refreshEvidenceStoresAfterIncrementalReindex().
@@ -746,7 +778,8 @@ export async function activate(context: vscode.ExtensionContext) {
         const startupIndexAction = decideStartupIndexAction({
             verdict: startupVerdict,
             indexValid: startupIndexValid,
-            rebuildSymbols
+            rebuildSymbols,
+            embeddingSetting: resolveEmbeddingSetting(repoGuideContext)
         });
 
         if (startupIndexAction === 'rebuild') {
@@ -755,7 +788,10 @@ export async function activate(context: vscode.ExtensionContext) {
                     ? 'Stale symbol index detected. Building a fresh RepoGuide index.'
                     : 'Missing or incomplete RepoGuide index detected. Building a fresh index.'
             );
-            void runStartupComprehensionRepair();
+            // Comprehension Q&A pre-generation calls the LLM (T-019: not without a model).
+            if (startupVerdict === 'ready') {
+                void runStartupComprehensionRepair();
+            }
         } else if (startupIndexAction === 'skip-setup-needed' && startupVerdict !== 'ready') {
             // No extra popup: startupCheck() already showed the actionable warning
             // (`ollama serve` / `ollama pull ...`). The extension still activates; the index is
@@ -767,8 +803,10 @@ export async function activate(context: vscode.ExtensionContext) {
             outputChannel.appendLine(`[Info] Existing index loaded. ${indexedFiles.length} files indexed.`);
             registerGitWatcherOnce();
             indexReady = true;
+            // T-019 lazy upgrade trigger: activation with chunks still waiting for embeddings.
+            startEmbeddingBackfill('activation');
 
-            if (qaCache.getCount() === 0 && symbolIndex.getStats().totalSymbols > 0) {
+            if (startupVerdict === 'ready' && qaCache.getCount() === 0 && symbolIndex.getStats().totalSymbols > 0) {
                 scheduleComprehensionQAGeneration(
                     workspaceRoot,
                     comprehensionEngine,
@@ -1232,11 +1270,11 @@ export async function activate(context: vscode.ExtensionContext) {
             async () => {
                 behavioralPathSearcher.load(repoguideDir);
                 entryPointsIndex.load(repoguideDir);
-                const chunks = await store.getAllChunks();
+                const chunks = await indexManager.getAllChunkRows();
                 artifactDependencyGraph.build(chunks);
             },
             async () => {
-                const chunks = await store.getAllChunks();
+                const chunks = await indexManager.getAllChunkRows();
                 artifactDependencyGraph.build(chunks);
             },
             async () => { await vscode.commands.executeCommand('repoguide.processRepairQueue'); },

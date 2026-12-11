@@ -63,7 +63,13 @@ TypeScript, JavaScript, Python, Java, Go, Rust, C++, and C# get real tree-sitter
 | Ollama | Latest (https://ollama.com/download) |
 | Node.js | 22.5+ (for development only -- matches `package.json`'s `engines.node`; `node:sqlite` is a hard, unguarded dependency that does not exist before 22.5) |
 
-### Required Ollama Models
+### Ollama models (optional for indexing)
+
+RepoGuide indexes a workspace with or without Ollama. Without a model it still builds and
+commits the full index of symbols, facts, callers and callees, structure and keyword search,
+and the MCP fact tools (`get_facts`, `get_dependents`, `get_dependencies`,
+`retrieve_raw_evidence`, `gather_evidence`) answer from it. Search by meaning (embeddings) and
+answers written by RepoGuide (`ask_repoguide`, chat) need the models below.
 
 ```bash
 # Embedding model (fast, ~275MB)
@@ -79,11 +85,16 @@ Make sure Ollama is running before launching VS Code:
 ollama serve
 ```
 
-If Ollama is not reachable, or either model above is not pulled, when a workspace that needs
-indexing opens, RepoGuide shows the fix (`ollama serve` / `ollama pull ...`) and **does not
-start indexing**. Rather than letting every embedding call fail, it waits. Once the fix is in
-place, run **RepoGuide: Rebuild Index** from the command palette. A workspace that already has a
-valid index loads normally either way.
+If Ollama is not reachable when a workspace needs indexing, RepoGuide indexes it without a
+model and says so once, in a plain notice. The chunks wait for their embeddings; when the
+embedding model answers later (at the next activation, after a file is re-indexed, or when a
+question needs search by meaning) RepoGuide adds the embeddings by itself, from the stored
+chunk text, without re-reading or re-parsing any file. Until then, retrieval reports
+"Semantic search unavailable (no embedding model)" rather than returning a quieter result.
+The setting `repoguide.embeddings` controls this: `auto` (default, as above), `on` (require
+the embedding model; indexing waits until it answers, the behaviour before this setting
+existed) or `off` (never use an embedding model). Outside VS Code (MCP server, evaluation CLI)
+the `REPOGUIDE_EMBEDDINGS` environment variable or the eval CLI's `--embeddings` flag sets it.
 
 **GPU recommended:** RepoGuide works best with 5GB or more free VRAM. It will show a warning if GPU memory is low. CPU-only inference works but will be slower.
 
@@ -254,6 +265,7 @@ being technically connectable:
 | `repoguide.inferenceModel` | `qwen2.5-coder:7b` | Ollama model for inference |
 | `repoguide.embeddingModel` | `nomic-embed-text` | Ollama model for embeddings |
 | `repoguide.ollamaUrl` | `http://localhost:11434` | Ollama server URL |
+| `repoguide.embeddings` | `auto` | `auto`: use the embedding model when it answers, otherwise index without it and add embeddings later; `on`: require it; `off`: never use it |
 | `repoguide.tokenBudget` | `6000` | Max tokens of code context per query |
 | `repoguide.excludePatterns` | common generated/dependency folders | Folders excluded from indexing, including `node_modules`, `.venv`, `venv`, `dist`, `build`, `.git`, `.repoguide`, `local_models`, `artifacts`, and `logs` |
 | `repoguide.idleUnloadTimeout` | `300` | Seconds before suggesting model unload (0 = never) |
@@ -290,8 +302,12 @@ src/
 - All embedding and inference runs locally via Ollama.
 - No repository content -- file text, code chunks, questions, or answers -- is sent to any
   external server.
-- The index is stored in `.repoguide/` inside your workspace. Add `.repoguide/` to your
-  `.gitignore`.
+- The index is stored in `.repoguide/` inside your workspace. RepoGuide writes
+  `.repoguide/.gitignore` containing `*` when it creates the folder, so the folder never shows
+  up in `git status` and cannot be committed by accident; your own `.gitignore` is not touched.
+  The folder holds the index (logical units, facts, symbols, graphs, keyword and vector
+  stores, chunks waiting for embeddings), your questions and the evidence for recent answers,
+  logs, and evaluation reports.
 - File paths in evidence, prompts, answers and MCP responses are relative to the repository
   root, so they do not reveal where the repository lives on your machine or your user name.
   The stored log files have the repository root and your home directory removed.

@@ -208,7 +208,26 @@ export class SegmentedMiniSearchIndex<T extends Record<string, unknown> = Record
         await fs.promises.writeFile(this.activePath, JSON.stringify(this.active), 'utf8');
     }
 
+    /**
+     * Mutations are serialised (found in T-019). The full index inserts from several file
+     * workers at once; two overlapping addAllAsync calls could both seal the same active
+     * segment (written twice: duplicate documents on disk), and documents added while a sealed
+     * segment's file was being written stayed in memory but never reached disk -- the committed
+     * index then lost them on the next load (ws: 99 and 74 of 1,766 chunks in two runs).
+     */
+    private writeChain: Promise<unknown> = Promise.resolve();
+
+    private serialised<R>(fn: () => Promise<R>): Promise<R> {
+        const run = this.writeChain.then(fn, fn);
+        this.writeChain = run.catch(() => undefined);
+        return run;
+    }
+
     async addAllAsync(docs: T[]): Promise<void> {
+        return this.serialised(() => this.addAllAsyncUnlocked(docs));
+    }
+
+    private async addAllAsyncUnlocked(docs: T[]): Promise<void> {
         if (docs.length === 0) {
             return;
         }
@@ -265,6 +284,10 @@ export class SegmentedMiniSearchIndex<T extends Record<string, unknown> = Record
     }
 
     async discard(id: string): Promise<void> {
+        return this.serialised(() => this.discardUnlocked(id));
+    }
+
+    private async discardUnlocked(id: string): Promise<void> {
         if (!this.has(id) || this.tombstones.has(id)) {
             return;
         }
@@ -273,6 +296,10 @@ export class SegmentedMiniSearchIndex<T extends Record<string, unknown> = Record
     }
 
     async discardMany(ids: string[]): Promise<void> {
+        return this.serialised(() => this.discardManyUnlocked(ids));
+    }
+
+    private async discardManyUnlocked(ids: string[]): Promise<void> {
         let changed = false;
         for (const id of ids) {
             if (this.has(id) && !this.tombstones.has(id)) {

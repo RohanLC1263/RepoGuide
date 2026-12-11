@@ -1562,6 +1562,18 @@ export class QueryDispatcher implements ChatPipeline {
         query: string,
         options: { seedFiles?: string[]; targetSymbols?: string[]; forceProviderIds?: string[] } = {}
     ): Promise<EvidenceItem[]> {
+        return (await this.retrieveRawEvidenceWithGaps(query, options)).items;
+    }
+
+    /**
+     * retrieveRawEvidence plus the retrieval gaps the providers reported (T-019): without them
+     * a caller cannot tell "searched by meaning, found nothing" from "could not search by
+     * meaning" (no embedding model), which is exactly the silent result T-019 rules out.
+     */
+    async retrieveRawEvidenceWithGaps(
+        query: string,
+        options: { seedFiles?: string[]; targetSymbols?: string[]; forceProviderIds?: string[] } = {}
+    ): Promise<{ items: EvidenceItem[]; gaps: string[] }> {
         const executionPlan = await this.executionPlanner.plan({
             requestId: buildQueryRequestId(),
             query,
@@ -1587,10 +1599,13 @@ export class QueryDispatcher implements ChatPipeline {
         }
 
         if (!this.retrievalOrchestrator) {
-            return [];
+            return { items: [], gaps: [] };
         }
         const retrievalResult = await this.retrievalOrchestrator.execute(executionPlan);
-        return interleaveAndCapEvidence(retrievalResult.providerResults, RAW_EVIDENCE_AGGREGATE_CAP);
+        return {
+            items: interleaveAndCapEvidence(retrievalResult.providerResults, RAW_EVIDENCE_AGGREGATE_CAP),
+            gaps: Array.from(new Set((retrievalResult.gaps ?? []).map(g => g.message)))
+        };
     }
 }
 function buildQueryRequestId(): string {

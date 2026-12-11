@@ -9,6 +9,14 @@ export interface IndexMeta {
     embeddingModel: string;
     truncated?: boolean;
     totalDiscovered?: number;
+    /**
+     * T-019: 'off' when the vector store holds no embeddings (model-free index); readers then
+     * report "semantic search unavailable" and readiness does not require vectors. Absent on
+     * indexes built before T-019, which always embedded (read as 'on').
+     */
+    embeddings?: 'on' | 'off';
+    /** T-019: chunks searchable by keyword that still wait for their embedding. */
+    pendingEmbeddings?: number;
 }
 
 function getMetaPath(repoguideDir: string): string {

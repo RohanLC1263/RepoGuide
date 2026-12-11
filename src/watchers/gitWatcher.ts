@@ -1,7 +1,6 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import { IndexManager } from '../indexing/indexManager';
-import { LanceStore } from '../store/lanceStore';
 import { walkFiles } from '../indexing/fileWalker';
 import { hashFileContent } from '../indexing/chunkHasher';
 import {
@@ -23,7 +22,6 @@ export { reconcileFileLists, fileNeedsReindex, setFileHash, getFileHash, deleteF
  */
 export function registerGitWatcher(
     indexManager: IndexManager,
-    store: LanceStore,
     workspaceRoot: string,
     logger: import('../context/repositoryContext').Logger
 ): vscode.Disposable {
@@ -49,15 +47,19 @@ export function registerGitWatcher(
             isReconciling = true;
 
             try {
-                const storePaths = await store.getAllFilePaths();
+                // T-019: files with chunks, with or without vectors. The vector store alone is
+                // empty for an index built without a model, which made every file look new.
+                const storePaths = await indexManager.getIndexedFilePaths();
                 const { filePaths: workspacePaths } = await walkFiles(workspaceRoot);
 
                 const { toAdd, toCheck, toRemove } = reconcileFileLists(workspacePaths, storePaths);
 
-                // Process deletions first (fast, no embedding needed)
+                // Process deletions first (fast, no embedding needed). Through IndexManager, so
+                // the file leaves keyword search, the pending list and the units too, not only
+                // the vector store (T-019).
                 for (const p of toRemove) {
                     try {
-                        await store.deleteChunksByFile(p);
+                        await indexManager.deleteFile(p);
                         deleteFileHash(p);
                     } catch (e) {
                         logger.error(`Git watcher: failed to delete chunks for ${p}: ${e}`);

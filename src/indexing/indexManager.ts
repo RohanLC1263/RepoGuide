@@ -18,7 +18,10 @@ import { Bm25Store } from '../store/bm25Store';
 import { PageRankGraphBuilder } from './pageRankGraphBuilder';
 import { SymbolIndex } from './symbolIndex';
 import { extractSymbols } from './symbolExtractor';
-import { saveMeta, updateSyncTime } from '../store/indexMeta';
+import { loadMeta, saveMeta, updateSyncTime } from '../store/indexMeta';
+import { decideEmbeddings, describeModelFreeIndex, probeEmbeddings, resolveEmbeddingSetting } from './embeddingMode';
+import { PendingChunk, PendingEmbeddingStore } from '../store/pendingEmbeddingStore';
+import { ensureRepoguideDirIgnored } from '../store/repoguideDirIgnore';
 import { QAGenerator } from '../cache/qaGenerator';
 import { QACache } from '../cache/qaCache';
 import { getProfile } from '../config/performanceConfig';
@@ -107,6 +110,8 @@ export class IndexManager {
     /** Files the last fullIndex() actually walked. Zero chunks from a non-zero walk means the
      *  indexing pipeline failed, not that the repository is empty -- see forceFullReindex(). */
     private lastWalkedFileCount = 0;
+    /** Text chunks the last fullIndex() produced, embedded or pending (T-019 commit messages). */
+    private lastRunChunkCount = 0;
     private isIndexing = false;
     private isAnnotating = false;
     private indexingProgress: { current: number; total: number } | null = null;
@@ -143,6 +148,14 @@ export class IndexManager {
     };
     private adrIngester: AdrIngester | null = null;
     private storagePipeline: StoragePipeline;
+    /** Chunks indexed without a vector, waiting for the lazy upgrade (T-019). */
+    private pendingStore: PendingEmbeddingStore;
+    /** Whether the current (or last) index run embeds chunks and may start other model work. */
+    private embeddingsEnabled = true;
+    private embeddingBackfillRunning = false;
+    private embeddingBackfillCancelled = false;
+    /** Serialises chunk-store writes between incremental updates and the embedding backfill. */
+    private chunkWriteChain: Promise<unknown> = Promise.resolve();
     private extractionCoordinator: ExtractionCoordinator;
 
     constructor(
@@ -168,6 +181,9 @@ export class IndexManager {
         this.logicalUnitBm25Store = new LogicalUnitBm25Store(this.repoguideDir);
         this.programGraphStore = new ProgramGraphStore();
         this.manifestStore = new IndexManifestStore(this.repoguideDir, this.context.logger);
+        this.pendingStore = new PendingEmbeddingStore(this.repoguideDir);
+        // T-019 / F-13: the index directory never shows up in the user's git status.
+        ensureRepoguideDirIgnored(this.repoguideDir);
 
         // CP3A Semantic Framework Setup (Shadow Mode)
         const policy = new ExtractionExecutionPolicy();
@@ -335,6 +351,15 @@ export class IndexManager {
         this.statusBar.setIndexing();
         this.context.logger.info('Starting full re-index...');
 
+        // A running embedding backfill writes into the live stores; stop it before the
+        // rebuild stages new generations (it resumes from the new pending list later).
+        if (this.embeddingBackfillRunning) {
+            this.embeddingBackfillCancelled = true;
+            while (this.embeddingBackfillRunning) {
+                await new Promise(r => setTimeout(r, 100));
+            }
+        }
+
         try {
             await this.storagePipeline.init(this.workspaceRoot);
             // await this.factStore.init(this.workspaceRoot);
@@ -378,28 +403,42 @@ export class IndexManager {
             // being replaced by an empty index.
             await this.store.beginRebuild();
             await this.bm25Store.beginRebuild();
+            await this.pendingStore.beginRebuild();
             try {
                 this.lastWalkedFileCount = 0;
                 await this.fullIndex();
                 // A walk that found files but produced no chunks is a pipeline failure
-                // (embeddings down, chunker throwing), NOT an empty repository. Passing this
-                // makes the guard absolute rather than relative to the previous chunk count,
-                // which is what lets it fire on a FIRST run -- where previousChunkCount is 0
-                // by definition and the old guard could never trigger.
+                // (chunker throwing, or -- when embeddings are on -- the model failing on
+                // every chunk), NOT an empty repository. Passing this makes the guard absolute
+                // rather than relative to the previous chunk count, which is what lets it fire
+                // on a FIRST run -- where previousChunkCount is 0 by definition.
                 const expectedNonEmpty = this.lastWalkedFileCount > 0;
-                const lanceCommitted = await this.store.commitRebuild(previousChunkCount, expectedNonEmpty);
-                const bm25Committed = await this.bm25Store.commitRebuild(previousBm25Count, expectedNonEmpty);
+                // T-019: chunk keyword search (BM25) never depends on a model, so its guard is
+                // unchanged and still catches "walk found nothing" vs "chunker produced nothing".
+                // The vector store is expected to be empty when this run indexed without
+                // embeddings: every chunk is then in the pending list, and the previous
+                // vectors are dropped with the generation (one consistent set of chunk ids).
+                const lanceCommitted = this.embeddingsEnabled
+                    ? await this.store.commitRebuild(previousChunkCount, expectedNonEmpty)
+                    : await this.store.commitRebuild(0, false);
+                const bm25Committed = lanceCommitted
+                    ? await this.bm25Store.commitRebuild(previousBm25Count, expectedNonEmpty)
+                    : false;
                 if (!lanceCommitted || !bm25Committed) {
                     throw new Error(
-                        previousChunkCount === 0 && previousBm25Count === 0
-                            ? `Indexing walked ${this.lastWalkedFileCount} file(s) but produced no searchable chunks, so the index was not committed. This usually means the embedding model is unreachable -- check that Ollama is running and the embedding model is pulled, then re-index.`
-                            : `Reindex produced no chunks (had ${previousChunkCount} Lance / ${previousBm25Count} BM25 chunks before) -- keeping the previous chunk index intact instead of replacing it with an empty one.`
+                        this.lastRunChunkCount === 0
+                            ? (previousBm25Count === 0
+                                ? `Indexing walked ${this.lastWalkedFileCount} file(s) but produced no searchable text chunks, so the index was not committed. The file chunker produced nothing (this does not depend on any model). Re-index, and report this if it repeats.`
+                                : `Reindex produced no text chunks (had ${previousBm25Count} before) -- keeping the previous chunk index intact instead of replacing it with an empty one.`)
+                            : `Indexing produced ${this.lastRunChunkCount} text chunk(s) but the embedding model answered for none of them, so the index was not committed. Start Ollama and pull the embedding model, or set repoguide.embeddings to "auto" to index without it.`
                     );
                 }
+                await this.pendingStore.commitRebuild();
                 this.lastIndexCompletedAt = new Date();
             } catch (e) {
                 await this.store.abortRebuild();
                 await this.bm25Store.abortRebuild();
+                await this.pendingStore.abortRebuild();
                 throw e;
             }
         } catch (e) {
@@ -456,7 +495,22 @@ export class IndexManager {
             const logicalDiagnostics = createLogicalUnitDiagnostics();
             let totalFacts = 0;
 
-            let skippedChunks = 0;
+            let pendingChunks = 0;
+            this.lastRunChunkCount = 0;
+
+            // T-019: decide once per run whether chunks are embedded. `auto` probes the model;
+            // without one the index is built and committed with every deterministic part and
+            // chunk keyword search, and the chunks wait in the pending list for the lazy upgrade.
+            ensureRepoguideDirIgnored(this.repoguideDir);
+            const embeddingDecision = await decideEmbeddings(this.context);
+            this.embeddingsEnabled = embeddingDecision.enabled;
+            if (!this.embeddingsEnabled) {
+                this.context.logger.appendLine(`[Info] Indexing without embeddings: ${embeddingDecision.reason}. ${describeModelFreeIndex(getProfile().embeddingModel)}`);
+            }
+            // In `auto`, a model that stops answering mid-run must not cost 2 s of retry per
+            // remaining chunk: after this many failures in a row the rest of the run is model-free.
+            const MAX_CONSECUTIVE_EMBED_FAILURES = 3;
+            let consecutiveEmbedFailures = 0;
 
             const embedWithRetry = async (text: string, retries = 1): Promise<number[]> => {
                 try {
@@ -512,13 +566,16 @@ export class IndexManager {
                     // AdrIngester transitively initializes LocalEmbeddingProvider, which
                     // downloads a model on first use -- that must only fire for files
                     // that are actually ADRs, not on the first file of every index run.
-                    if (isAdrFilePath(filePath, this.workspaceRoot)) {
+                    // T-019: ADR memory ingestion needs a downloaded embedding model, so it is
+                    // part of the model work a model-free run does not start.
+                    if (this.embeddingsEnabled && isAdrFilePath(filePath, this.workspaceRoot)) {
                         const ingester = await this.getAdrIngester();
                         await ingester.processFile(filePath, content, 'local-repo', this.workspaceRoot);
                     }
 
                     const rawChunks = astChunk(filePath, content, language, this.context.logger);
                     const codeChunks: CodeChunk[] = [];
+                    const textOnlyChunks: PendingChunk[] = [];
 
                     // Extract and index symbols
                     const symbols = extractSymbols(filePath, content, language);
@@ -532,31 +589,47 @@ export class IndexManager {
                         }
                         const id = chunkId(filePath, chunk.startLine, hashText(chunk.text));
                         const hash = hashText(chunk.text);
-                        let vector: number[] = [];
-                        try {
-                            vector = await embedWithRetry(chunk.text);
-                        } catch (e) {
-                            this.context.logger.appendLine(`[Error] Embedding chunk from ${filePath}:${chunk.startLine}: ${e}`);
-                            log.warn(`Embedding failed for ${filePath}:${chunk.startLine}`);
-                            skippedChunks++;
-                            continue;
-                        }
-
-                        codeChunks.push({
+                        const row: PendingChunk = {
                             id, filePath, language,
                             startLine: chunk.startLine, endLine: chunk.endLine,
-                            text: chunk.text, vector, hash
-                        });
+                            text: chunk.text, hash
+                        };
+                        if (!this.embeddingsEnabled) {
+                            textOnlyChunks.push(row);
+                            continue;
+                        }
+                        try {
+                            const vector = await embedWithRetry(chunk.text);
+                            consecutiveEmbedFailures = 0;
+                            codeChunks.push({ ...row, vector });
+                        } catch (e) {
+                            // Before T-019 a failed chunk was dropped from keyword search too.
+                            // It now stays searchable by keyword and waits for its vector.
+                            this.context.logger.appendLine(`[Error] Embedding chunk from ${filePath}:${chunk.startLine}: ${e}`);
+                            log.warn(`Embedding failed for ${filePath}:${chunk.startLine}`);
+                            textOnlyChunks.push(row);
+                            consecutiveEmbedFailures++;
+                            if (embeddingDecision.setting === 'auto' && consecutiveEmbedFailures >= MAX_CONSECUTIVE_EMBED_FAILURES && this.embeddingsEnabled) {
+                                this.embeddingsEnabled = false;
+                                this.context.logger.appendLine(`[Warn] The embedding model stopped answering (${MAX_CONSECUTIVE_EMBED_FAILURES} failures in a row); the rest of this index run continues without embeddings.`);
+                            }
+                        }
                     }
 
-                    if (codeChunks.length > 0) {
-                        try {
+                    try {
+                        if (codeChunks.length > 0) {
                             await this.store.insertChunks(codeChunks);
                             await this.bm25Store.insertChunks(codeChunks);
-                            totalChunks += codeChunks.length;
-                        } catch (e) {
-                            this.context.logger.appendLine(`[Error] Inserting chunks for ${filePath}: ${e}`);
                         }
+                        if (textOnlyChunks.length > 0) {
+                            await this.bm25Store.insertChunks(textOnlyChunks.map(c => ({ ...c, vector: [] })));
+                            this.pendingStore.add(textOnlyChunks);
+                            pendingChunks += textOnlyChunks.length;
+                        }
+                        totalChunks += codeChunks.length + textOnlyChunks.length;
+                        this.lastRunChunkCount += codeChunks.length + textOnlyChunks.length;
+                    } catch (e) {
+                        this.context.logger.appendLine(`[Error] Inserting chunks for ${filePath}: ${e}`);
                     }
 
                     // Record file-level hash for git watcher
@@ -651,24 +724,33 @@ export class IndexManager {
                 await this.symbolIndex.save(this.repoguideDir);
             }
 
+            // T-019: file annotations, community summaries and Q&A pre-generation all call the
+            // LLM. A run without a model (or whose model stopped answering) starts none of them.
+            // A run with `on` whose model never answered (every chunk pending) counts as no model too.
+            const modelWorkAllowed = embeddingDecision.enabled && this.embeddingsEnabled
+                && (totalChunks === 0 || pendingChunks < totalChunks);
+
             // Build PageRank graph
             try {
                 await this.pageRankGraphBuilder.buildGraph(filePaths);
                 
-                // Run community summary generation in background
-                setTimeout(async () => {
-                    try {
-                        await this.communityClustering.clusterAndSummarize();
-                    } catch (e) {
-                        this.context.logger.appendLine(`[Warn] Community clustering failed: ${e}`);
-                    }
-                }, 10000);
+                // Run community summary generation in background (needs the LLM; T-019:
+                // not started when this run has no model).
+                if (modelWorkAllowed) {
+                    setTimeout(async () => {
+                        try {
+                            await this.communityClustering.clusterAndSummarize();
+                        } catch (e) {
+                            this.context.logger.appendLine(`[Warn] Community clustering failed: ${e}`);
+                        }
+                    }, 10000);
+                }
             } catch (e) {
                 this.context.logger.appendLine(`[Error] PageRank graph building failed: ${e}`);
             }
 
-            if (skippedChunks > 0) {
-                this.context.logger.appendLine(`[Warn] ${skippedChunks} chunks failed to embed and were excluded from the index.`);
+            if (pendingChunks > 0) {
+                this.context.logger.appendLine(`[Info] ${pendingChunks} chunk(s) are searchable by keyword and wait for their embeddings (added later without re-parsing).`);
             }
 
             log.stageComplete('vector_indexing', { total: totalChunks });
@@ -676,8 +758,9 @@ export class IndexManager {
             log.artifactWritten({ artifactName: 'symbols.json', stats: { symbols: this.symbolIndex.getStats().totalSymbols } });
 
             // Output true post-index stats directly from the store to confirm health
-            const finalChunkCount = await this.store.getChunkCount();
-            const finalFilePaths = await this.store.getAllFilePaths();
+            const vectorChunkCount = await this.store.getChunkCount();
+            const finalChunkCount = await this.bm25Store.getChunkCount();
+            const finalFilePaths = await this.chunkedFilePaths();
             const symStats = this.symbolIndex.getStats();
             const embeddingModel = getProfile().embeddingModel;
             this.lastDiagnostics = {
@@ -695,10 +778,12 @@ export class IndexManager {
                 fileCount: finalFilePaths.length,
                 embeddingModel,
                 truncated,
-                totalDiscovered
+                totalDiscovered,
+                embeddings: vectorChunkCount > 0 ? 'on' : 'off',
+                pendingEmbeddings: this.pendingStore.count()
             });
-            this.context.logger.appendLine(`[Info] Full index complete: Embedded and pushed ${totalChunks} new chunks.`);
-            this.context.logger.appendLine(`[Info] Index Health Check: Store contains exactly ${finalChunkCount} chunks. Symbols map tracked ${symStats.totalSymbols} symbols across ${symStats.totalFiles} files.`);
+            this.context.logger.appendLine(`[Info] Full index complete: ${totalChunks} chunks indexed, ${totalChunks - pendingChunks} with embeddings, ${pendingChunks} waiting for embeddings.`);
+            this.context.logger.appendLine(`[Info] Index Health Check: Store contains exactly ${finalChunkCount} chunks (${vectorChunkCount} with vectors). Symbols map tracked ${symStats.totalSymbols} symbols across ${symStats.totalFiles} files.`);
 
             if (this.comprehensionJobRunner) {
                 setTimeout(() => {
@@ -719,7 +804,7 @@ export class IndexManager {
                 } catch { /* skip unreadable files */ }
             }
 
-            if (filesToAnnotate.length > 0) {
+            if (filesToAnnotate.length > 0 && modelWorkAllowed) {
                 this.context.logger.appendLine(`[Info] Queuing ${filesToAnnotate.length} files for annotation...`);
                 // Run in background, don't block indexing
                 this.setIsAnnotating(true);
@@ -740,7 +825,7 @@ export class IndexManager {
                 }, 2000);
             }
 
-            if (this.qaGenerator) {
+            if (this.qaGenerator && modelWorkAllowed) {
                 setTimeout(() => {
                     this.qaGenerator!.generateAll(this.workspaceRoot).catch(e =>
                         this.context.logger.appendLine(`[Warn] Q&A pre-generation error: ${e}`)
@@ -877,6 +962,12 @@ export class IndexManager {
      * Also updates the file-level hash cache for git watcher.
      */
     async incrementalUpdate(filePath: string): Promise<void> {
+        // Serialised with the embedding backfill (T-019), so a chunk this update removes can
+        // never be re-inserted with a vector by a backfill batch that read it a moment earlier.
+        return this.withChunkLock(() => this.incrementalUpdateLocked(filePath));
+    }
+
+    private async incrementalUpdateLocked(filePath: string): Promise<void> {
         if (this.isIndexing) {
             this.context.logger.appendLine(`[Info] Incremental update deferred for ${filePath} — full index in progress.`);
             return;
@@ -891,9 +982,19 @@ export class IndexManager {
             await this.storagePipeline.init(this.workspaceRoot);
             // await this.factStore.init(this.workspaceRoot);
             await this.pageRankGraphBuilder.init();
-            // Get existing chunks for this file from the store
-            const existingChunks = await this.store.getChunksByFile(filePath);
-            const existingMap = new Map<string, CodeChunk>();
+            await this.pendingStore.init();
+            // T-019: decided per update (the probe is cached for a minute), so an index built
+            // without a model keeps working model-free, and one built with a model degrades
+            // instead of dropping chunks if the model has gone away since.
+            const embeddingDecision = await decideEmbeddings(this.context);
+            const embedNow = embeddingDecision.enabled;
+            // Existing chunks for this file: the ones with vectors (Lance) and the ones still
+            // waiting for them (pending list). Both are in the chunk BM25 store.
+            const existingChunks: PendingChunk[] = [
+                ...(await this.store.getChunksByFile(filePath)),
+                ...this.pendingStore.getChunksByFile(filePath)
+            ];
+            const existingMap = new Map<string, PendingChunk>();
             for (const chunk of existingChunks) {
                 existingMap.set(chunk.id, chunk);
             }
@@ -919,20 +1020,23 @@ export class IndexManager {
                 if (existingChunks.length > 0) {
                     await this.store.deleteChunksByFile(filePath);
                     await this.bm25Store.deleteChunksByIds(existingChunks.map(c => c.id));
+                    this.pendingStore.deleteByFile(filePath);
+                    await this.pendingStore.save();
                 }
                 const relPath = this.toRepoRelativePath(filePath);
                 await this.storagePipeline.deleteFile(relPath);
                 // await this.factStore.deleteFile(relPath);
                 await this.pageRankGraphBuilder.removeFile(filePath);
-                if (isAdrFilePath(filePath, this.workspaceRoot)) {
+                if (embedNow && isAdrFilePath(filePath, this.workspaceRoot)) {
                     const ingester = await this.getAdrIngester();
                     await ingester.processDelete(filePath, 'local-repo', this.workspaceRoot);
                 }
                 deleteFileHash(filePath);
                 this.manifestStore.removeEntry(relPath);
                 await this.manifestStore.save();
+                await this.writeEmbeddingStateToMeta();
                 await updateSyncTime(this.repoguideDir);
-                const allPaths = await this.store.getAllFilePaths();
+                const allPaths = await this.chunkedFilePaths();
                 await this.pageRankGraphBuilder.buildGraph(allPaths);
                 this.statusBar.setSynced();
                 return;
@@ -953,11 +1057,12 @@ export class IndexManager {
                 await this.storagePipeline.deleteFile(this.toRepoRelativePath(filePath));
                 // await this.factStore.deleteFile(this.toRepoRelativePath(filePath));
             }
-            if (isAdrFilePath(filePath, this.workspaceRoot)) {
+            if (embedNow && isAdrFilePath(filePath, this.workspaceRoot)) {
                 const ingester = await this.getAdrIngester();
                 await ingester.processFile(filePath, content, 'local-repo', this.workspaceRoot);
             }
             const newCodeChunks: CodeChunk[] = [];
+            const newTextOnlyChunks: PendingChunk[] = [];
             const idsSeen = new Set<string>();
 
             this.symbolIndex.removeSymbolsByFile(filePath);
@@ -983,28 +1088,25 @@ export class IndexManager {
                     // Chunk changed -- delete old version
                     await this.store.deleteChunkById(id);
                     await this.bm25Store.deleteChunkById(id);
-                    try {
-                        const vector = await embedText(this.context, chunk.text);
-                        newCodeChunks.push({
-                            id, filePath, language,
-                            startLine: chunk.startLine, endLine: chunk.endLine,
-                            text: chunk.text, vector, hash
-                        });
-                    } catch (e) {
-                        this.context.logger.appendLine(`[Error] Embedding changed chunk ${filePath}:${chunk.startLine}: ${e}`);
-                    }
-                } else {
-                    // New chunk -- embed and insert
-                    try {
-                        const vector = await embedText(this.context, chunk.text);
-                        newCodeChunks.push({
-                            id, filePath, language,
-                            startLine: chunk.startLine, endLine: chunk.endLine,
-                            text: chunk.text, vector, hash
-                        });
-                    } catch (e) {
-                        this.context.logger.appendLine(`[Error] Embedding new chunk ${filePath}:${chunk.startLine}: ${e}`);
-                    }
+                    this.pendingStore.deleteByIds([id]);
+                }
+                // New or changed chunk: embed it, or (no model, or the model failed) keep it
+                // searchable by keyword and pending its vector (T-019).
+                const row: PendingChunk = {
+                    id, filePath, language,
+                    startLine: chunk.startLine, endLine: chunk.endLine,
+                    text: chunk.text, hash
+                };
+                if (!embedNow) {
+                    newTextOnlyChunks.push(row);
+                    continue;
+                }
+                try {
+                    const vector = await embedText(this.context, chunk.text);
+                    newCodeChunks.push({ ...row, vector });
+                } catch (e) {
+                    this.context.logger.appendLine(`[Error] Embedding ${existing ? 'changed' : 'new'} chunk ${filePath}:${chunk.startLine}: ${e}`);
+                    newTextOnlyChunks.push(row);
                 }
             }
 
@@ -1018,17 +1120,24 @@ export class IndexManager {
             }
             if (toDeleteIds.length > 0) {
                 await this.bm25Store.deleteChunksByIds(toDeleteIds);
+                this.pendingStore.deleteByIds(toDeleteIds);
             }
 
             // Insert all new/changed chunks in one batch
-            if (newCodeChunks.length > 0) {
-                try {
+            try {
+                if (newCodeChunks.length > 0) {
                     await this.store.insertChunks(newCodeChunks);
                     await this.bm25Store.insertChunks(newCodeChunks);
-                } catch (e) {
-                    this.context.logger.appendLine(`[Error] Incremental insert for ${filePath}: ${e}`);
                 }
+                if (newTextOnlyChunks.length > 0) {
+                    await this.bm25Store.insertChunks(newTextOnlyChunks.map(c => ({ ...c, vector: [] })));
+                    this.pendingStore.add(newTextOnlyChunks);
+                }
+            } catch (e) {
+                this.context.logger.appendLine(`[Error] Incremental insert for ${filePath}: ${e}`);
             }
+            await this.pendingStore.save();
+            await this.writeEmbeddingStateToMeta();
 
             // Update file-level hash for git watcher
             setFileHash(filePath, hashFileContent(rawContent));
@@ -1036,16 +1145,18 @@ export class IndexManager {
             await this.symbolIndex.save(this.repoguideDir);
             
             await this.pageRankGraphBuilder.updateFile(filePath, content, language);
-            const allPaths = await this.store.getAllFilePaths();
+            const allPaths = await this.chunkedFilePaths();
             await this.pageRankGraphBuilder.buildGraph(allPaths);
             
-            setTimeout(async () => {
-                try {
-                    await this.communityClustering.clusterAndSummarize();
-                } catch (e) {
-                    this.context.logger.appendLine(`[Warn] Community clustering failed: ${e}`);
-                }
-            }, 5000);
+            if (embedNow) {
+                setTimeout(async () => {
+                    try {
+                        await this.communityClustering.clusterAndSummarize();
+                    } catch (e) {
+                        this.context.logger.appendLine(`[Warn] Community clustering failed: ${e}`);
+                    }
+                }, 5000);
+            }
 
             this.context.logger.appendLine(
                 `[Info] Symbol index saved: ${this.symbolIndex.getStats().totalSymbols} symbols.`
@@ -1054,8 +1165,8 @@ export class IndexManager {
                 await this.comprehensionEngine.handleFileChange(filePath);
             }
 
-            // Annotate file if its hash changed
-            if (this.hashTracker.hasChanged(filePath, content)) {
+            // Annotate file if its hash changed (needs the LLM; T-019: not without a model)
+            if (embedNow && this.hashTracker.hasChanged(filePath, content)) {
                 try {
                     await this.annotationEngine.annotateFile(filePath, content);
                     this.hashTracker.updateHash(filePath, content);
@@ -1094,6 +1205,10 @@ export class IndexManager {
      * Used by watchers when a file is deleted.
      */
     async deleteFile(filePath: string): Promise<void> {
+        return this.withChunkLock(() => this.deleteFileLocked(filePath));
+    }
+
+    private async deleteFileLocked(filePath: string): Promise<void> {
         if (this.isIndexing) {
             this.context.logger.appendLine(`[Info] Delete deferred for ${filePath} — full index in progress.`);
             return;
@@ -1102,14 +1217,22 @@ export class IndexManager {
             await this.bm25Store.init();
             await this.storagePipeline.init(this.workspaceRoot);
             await this.pageRankGraphBuilder.init();
-            const existingChunks = await this.store.getChunksByFile(filePath);
+            await this.pendingStore.init();
+            const modelFree = !(await decideEmbeddings(this.context)).enabled;
+            const existingChunks: PendingChunk[] = [
+                ...(await this.store.getChunksByFile(filePath)),
+                ...this.pendingStore.getChunksByFile(filePath)
+            ];
             await this.store.deleteChunksByFile(filePath);
+            this.pendingStore.deleteByFile(filePath);
+            await this.pendingStore.save();
             const relPath = this.toRepoRelativePath(filePath);
             await this.storagePipeline.deleteFile(relPath);
             if (existingChunks.length > 0) {
                 await this.bm25Store.deleteChunksByIds(existingChunks.map(c => c.id));
             }
-            if (isAdrFilePath(filePath, this.workspaceRoot)) {
+            await this.writeEmbeddingStateToMeta();
+            if (!modelFree && isAdrFilePath(filePath, this.workspaceRoot)) {
                 const ingester = await this.getAdrIngester();
                 await ingester.processDelete(filePath, 'local-repo', this.workspaceRoot);
             }
@@ -1121,16 +1244,18 @@ export class IndexManager {
             await this.symbolIndex.save(this.repoguideDir);
             
             await this.pageRankGraphBuilder.removeFile(filePath);
-            const allPaths = await this.store.getAllFilePaths();
+            const allPaths = await this.chunkedFilePaths();
             await this.pageRankGraphBuilder.buildGraph(allPaths);
             
-            setTimeout(async () => {
-                try {
-                    await this.communityClustering.clusterAndSummarize();
-                } catch (e) {
-                    this.context.logger.appendLine(`[Warn] Community clustering failed: ${e}`);
-                }
-            }, 5000);
+            if (!modelFree) {
+                setTimeout(async () => {
+                    try {
+                        await this.communityClustering.clusterAndSummarize();
+                    } catch (e) {
+                        this.context.logger.appendLine(`[Warn] Community clustering failed: ${e}`);
+                    }
+                }, 5000);
+            }
             
             if (this.comprehensionEngine) {
                 await this.comprehensionEngine.handleFileChange(filePath);
@@ -1144,6 +1269,129 @@ export class IndexManager {
             this.statusBar.setSynced();
         } catch (e) {
             this.context.logger.appendLine(`[Error] Failed to delete chunks for ${filePath}: ${e}`);
+        }
+    }
+
+    private withChunkLock<T>(fn: () => Promise<T>): Promise<T> {
+        const run = this.chunkWriteChain.then(fn, fn);
+        this.chunkWriteChain = run.catch(() => undefined);
+        return run;
+    }
+
+    /**
+     * Files that have chunks, with or without vectors. Before T-019 this was the vector store's
+     * file list, which is empty for an index built without a model.
+     */
+    async getIndexedFilePaths(): Promise<string[]> {
+        await this.pendingStore.init();
+        return this.chunkedFilePaths();
+    }
+
+    private async chunkedFilePaths(): Promise<string[]> {
+        const paths = new Set(await this.store.getAllFilePaths());
+        for (const c of this.pendingStore.all()) {
+            paths.add(c.filePath);
+        }
+        return Array.from(paths);
+    }
+
+    /**
+     * Every indexed chunk, with its vector when it has one (T-019): consumers that read chunk
+     * text (the artifact dependency graph) see the same chunks with or without a model.
+     */
+    async getAllChunkRows(): Promise<CodeChunk[]> {
+        await this.pendingStore.init();
+        const embedded = await this.store.getAllChunks();
+        const seen = new Set(embedded.map(c => c.id));
+        return [...embedded, ...this.pendingStore.all().filter(c => !seen.has(c.id)).map(c => ({ ...c, vector: [] }))];
+    }
+
+    /** Number of chunks that are searchable by keyword but still wait for an embedding. */
+    getPendingEmbeddingCount(): number {
+        return this.pendingStore.count();
+    }
+
+    private async writeEmbeddingStateToMeta(): Promise<void> {
+        const meta = await loadMeta(this.repoguideDir);
+        if (!meta) {
+            return;
+        }
+        meta.embeddings = (await this.store.getChunkCount()) > 0 ? 'on' : 'off';
+        meta.pendingEmbeddings = this.pendingStore.count();
+        meta.chunkCount = await this.bm25Store.getChunkCount();
+        await saveMeta(this.repoguideDir, meta);
+    }
+
+    /**
+     * The lazy embedding upgrade (T-019). Embeds the chunks an index built without a model left
+     * pending, straight from the pending list: nothing is re-read or re-parsed. Runs when a
+     * model has become available (checked fresh, not from the cache); stops at the first failure
+     * and leaves the rest pending. Safe to call often: it returns at once when nothing is
+     * pending, when embeddings are turned off, during a full index, or while already running.
+     */
+    async fillPendingEmbeddings(trigger: string): Promise<{ status: 'done' | 'nothing-pending' | 'unavailable' | 'busy' | 'stopped'; embedded: number; remaining: number }> {
+        if (this.isIndexing || this.embeddingBackfillRunning) {
+            return { status: 'busy', embedded: 0, remaining: this.pendingStore.count() };
+        }
+        this.embeddingBackfillRunning = true;
+        let embedded = 0;
+        try {
+            await this.pendingStore.init();
+            if (this.pendingStore.count() === 0) {
+                return { status: 'nothing-pending', embedded, remaining: 0 };
+            }
+            if (resolveEmbeddingSetting(this.context) === 'off') {
+                return { status: 'unavailable', embedded, remaining: this.pendingStore.count() };
+            }
+            const probe = await probeEmbeddings(this.context, true);
+            if (!probe.available) {
+                return { status: 'unavailable', embedded, remaining: this.pendingStore.count() };
+            }
+            this.context.logger.appendLine(`[Info] Adding embeddings to ${this.pendingStore.count()} chunk(s) indexed without a model (trigger: ${trigger}). No file is re-parsed.`);
+            const BATCH = 32;
+            const SAVE_EVERY = 512;
+            let lastSavedAt = 0;
+            let stopped = false;
+            while (!stopped && !this.embeddingBackfillCancelled) {
+                const batch = this.pendingStore.all().slice(0, BATCH);
+                if (batch.length === 0) {
+                    break;
+                }
+                const withVectors: CodeChunk[] = [];
+                for (const c of batch) {
+                    try {
+                        withVectors.push({ ...c, vector: await embedText(this.context, c.text) });
+                    } catch (e) {
+                        this.context.logger.appendLine(`[Warn] Embedding backfill stopped: ${e}. ${this.pendingStore.count()} chunk(s) stay pending and searchable by keyword.`);
+                        stopped = true;
+                        break;
+                    }
+                }
+                await this.withChunkLock(async () => {
+                    // A concurrent incremental update may have removed some of these chunks.
+                    const stillPending = withVectors.filter(c => this.pendingStore.has(c.id));
+                    if (stillPending.length > 0) {
+                        await this.store.insertChunks(stillPending);
+                    }
+                    this.pendingStore.deleteByIds(withVectors.map(c => c.id));
+                    embedded += stillPending.length;
+                    // The whole list is rewritten on save, so not after every batch. A crash
+                    // between saves can leave up to SAVE_EVERY chunks both embedded and listed
+                    // as pending; the next backfill would then add a second vector row for them.
+                    if (embedded - lastSavedAt >= SAVE_EVERY) {
+                        await this.pendingStore.save();
+                        lastSavedAt = embedded;
+                    }
+                });
+            }
+            await this.withChunkLock(() => this.pendingStore.save());
+            await this.writeEmbeddingStateToMeta();
+            const remaining = this.pendingStore.count();
+            this.context.logger.appendLine(`[Info] Embedding backfill: ${embedded} chunk(s) embedded, ${remaining} still pending.`);
+            return { status: stopped ? 'stopped' : 'done', embedded, remaining };
+        } finally {
+            this.embeddingBackfillRunning = false;
+            this.embeddingBackfillCancelled = false;
         }
     }
 

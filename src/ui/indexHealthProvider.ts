@@ -49,9 +49,12 @@ export class IndexHealthProvider {
         const symbolStats = this.symbolIndex.getStats();
         const profile = getProfile();
 
+        // T-019: a model-free index has no vectors, so the vector store's counts would read 0;
+        // the counts the index run recorded cover chunks with and without embeddings.
+        const modelFree = meta?.embeddings === 'off';
         return {
-            chunkCount,
-            fileCount: filePaths.length,
+            chunkCount: modelFree ? (meta?.chunkCount ?? chunkCount) : chunkCount,
+            fileCount: modelFree ? (meta?.fileCount ?? filePaths.length) : filePaths.length,
             symbolCount: symbolStats.totalSymbols,
             lastIndexedAt: meta?.lastFullIndexAt ? new Date(meta.lastFullIndexAt) : null,
             lastSyncedAt: meta?.lastSyncAt ? new Date(meta.lastSyncAt) : null,

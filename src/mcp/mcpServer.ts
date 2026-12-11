@@ -194,6 +194,7 @@ import { readQueryEvidence } from '../query/queryEvidenceExporter.js';
 import { guardOutboundValue } from '../query/evidencePathGuard';
 import { buildLastChatEvidenceResponse } from './lastChatEvidenceResponseBuilder.js';
 import { assessEvidenceRelevance } from './evidenceRelevance.js';
+import { ensureRepoguideDirIgnored } from '../store/repoguideDirIgnore';
 
 async function main() {
     // 1. Parse arguments
@@ -257,6 +258,8 @@ async function main() {
 
     // 3. Initialize Stores & Searchers
     mcpLogger.info('Initializing RepoGuide data stores...');
+    // T-019: the index folder must never show up in the user's `git status`.
+    ensureRepoguideDirIgnored(repoguideDir);
     const artifactPaths = getRepositoryArtifactPaths(workspaceRoot, repoguideDir);
     const readinessReport = await buildRepositoryReadinessReport(workspaceRoot, repoguideDir);
     await writeRepositoryReadinessReport(readinessReport);
@@ -715,13 +718,15 @@ async function main() {
                     const query = request.params.arguments?.query as string;
                     const seedFiles = (request.params.arguments?.seedFiles as string[]) ?? [];
                     if (!query) throw new Error("Missing 'query' argument");
-                    const items = await queryDispatcher.retrieveRawEvidence(query, { seedFiles });
+                    const { items, gaps } = await queryDispatcher.retrieveRawEvidenceWithGaps(query, { seedFiles });
 
                     return {
                         content: [
                             {
                                 type: "text",
-                                text: JSON.stringify({ relevance: assessEvidenceRelevance(query, items), items: trimEvidenceItemsForMcp(items), index_age: indexAge }, null, 2)
+                                // `gaps` (T-019): e.g. "Semantic search unavailable (no embedding
+                                // model)..." -- present only when a retrieval channel could not run.
+                                text: JSON.stringify({ relevance: assessEvidenceRelevance(query, items), ...(gaps.length > 0 ? { gaps } : {}), items: trimEvidenceItemsForMcp(items), index_age: indexAge }, null, 2)
                             }
                         ]
                     };

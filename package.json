@@ -122,6 +122,17 @@
           "scope": "machine",
           "description": "Ollama server URL. MACHINE-SCOPED ON PURPOSE: a workspace's .vscode/settings.json cannot override it, so opening someone else's repository cannot redirect your indexed code to a host they chose. Change it in User settings only. Pointing it off this machine additionally requires repoguide.allowRemoteOllama."
         },
+        "repoguide.embeddings": {
+          "type": "string",
+          "enum": ["auto", "on", "off"],
+          "enumDescriptions": [
+            "Use the embedding model when it answers; otherwise index without it and add the embeddings later, without re-parsing.",
+            "Require the embedding model: indexing waits until it answers (the behaviour before this setting existed).",
+            "Never use an embedding model: keyword, symbol and structure search only."
+          ],
+          "default": "auto",
+          "description": "Whether indexing uses the local embedding model (search by meaning). Without it the index is still built: symbols, structure, facts and keyword search work, and search by meaning reports itself unavailable. The REPOGUIDE_EMBEDDINGS environment variable overrides this outside VS Code (MCP server, evaluation CLI)."
+        },
         "repoguide.allowRemoteOllama": {
           "type": "boolean",
           "default": false,

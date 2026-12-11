@@ -27,6 +27,8 @@ export async function startupCheck(context: vscode.ExtensionContext, logger: Log
     // users to ignore it, and staying silent when a remote URL is blocked would hide a
     // setting quietly not taking effect.
     const resolution = resolveOllamaUrlDetailed(vscodeConfigReader(config));
+    // T-019: only `on` makes the embedding model a requirement; `auto`/`off` index without it.
+    const embeddingsRequired = config.get<string>('embeddings', 'auto') === 'on';
     const ollamaUrl = resolution.url;
 
     const profile = getProfile();
@@ -109,20 +111,30 @@ export async function startupCheck(context: vscode.ExtensionContext, logger: Log
 
         } else {
             verdict = 'ollama-down';
-            vscode.window.showWarningMessage(
-                'RepoGuide: Ollama responded but may not be healthy. Start it with: ollama serve'
-            );
+            if (embeddingsRequired) {
+                vscode.window.showWarningMessage(
+                    'RepoGuide: Ollama responded but may not be healthy. Start it with: ollama serve'
+                );
+            } else {
+                logger.info(`Ollama answered ${response.status}; indexing runs without a model (repoguide.embeddings is not "on").`);
+            }
         }
     } catch (error) {
         verdict = 'ollama-down';
-        vscode.window.showWarningMessage(
-            'RepoGuide: Cannot connect to Ollama. Make sure it is running: ollama serve',
-            'Copy Command'
-        ).then(action => {
-            if (action === 'Copy Command') {
-                vscode.env.clipboard.writeText('ollama serve');
-            }
-        });
+        if (embeddingsRequired) {
+            vscode.window.showWarningMessage(
+                'RepoGuide: Cannot connect to Ollama. Make sure it is running: ollama serve',
+                'Copy Command'
+            ).then(action => {
+                if (action === 'Copy Command') {
+                    vscode.env.clipboard.writeText('ollama serve');
+                }
+            });
+        } else {
+            // T-019: without Ollama the index is built model-free; extension.ts tells the user
+            // once, plainly, instead of a warning on every activation.
+            logger.info('Ollama is not reachable; indexing runs without a model (repoguide.embeddings is not "on").');
+        }
     }
 
     // -- 3. VRAM check (best-effort, silent on CPU-only / macOS) --

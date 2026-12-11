@@ -7,6 +7,7 @@ import { PageRankGraph } from '../indexing/pageRankGraphBuilder';
 import { FileAnnotationEngine, FileAnnotation } from '../comprehension/fileAnnotationEngine';
 import { CommunityClusteringOutput, CommunitySummary } from '../comprehension/communityClustering';
 import { embedText } from '../ollama/embedder';
+import { readIndexEmbeddingState, SEMANTIC_SEARCH_UNAVAILABLE } from '../indexing/embeddingMode';
 import { IntentClassifier } from './intentClassifier';
 import { ClassifiedIntent } from '../comprehension/types';
 import { CodeChunk, SymbolEntry } from '../store/storeTypes';
@@ -58,6 +59,10 @@ export interface DegradedChannel {
      * than a transient failure. Callers use this to give a materially
      * different (more actionable, "run Re-sync Index") message. */
     isCorruption: boolean;
+    /** T-019: the channel could not run because there is no embedding model (model-free index,
+     * or the model does not answer). Reported whatever the channel's weight: a user must be told
+     * that search by meaning did not happen, not left with a quieter result. */
+    noEmbeddingModel?: boolean;
 }
 
 /** Below this weight, a channel's failure isn't worth surfacing as a gap --
@@ -84,7 +89,7 @@ export function isLanceCorruptionError(message: string): boolean {
  * etc.) -- filters channel errors down to the ones weighted meaningfully by
  * the routed strategy's config. */
 export function computeDegradedChannels(
-    channelErrors: Array<{ channel: DegradedChannel['channel']; error: string }>,
+    channelErrors: Array<{ channel: DegradedChannel['channel']; error: string; noEmbeddingModel?: boolean }>,
     config: HybridFusionConfig
 ): DegradedChannel[] {
     const channelWeights: Record<DegradedChannel['channel'], number> = {
@@ -93,12 +98,13 @@ export function computeDegradedChannels(
         pagerank: config.pagerankWeight
     };
     return channelErrors
-        .filter(ce => channelWeights[ce.channel] >= DEGRADED_CHANNEL_WEIGHT_THRESHOLD)
+        .filter(ce => ce.noEmbeddingModel || channelWeights[ce.channel] >= DEGRADED_CHANNEL_WEIGHT_THRESHOLD)
         .map(ce => ({
             channel: ce.channel,
             weight: channelWeights[ce.channel],
             error: ce.error,
-            isCorruption: isLanceCorruptionError(ce.error)
+            isCorruption: isLanceCorruptionError(ce.error),
+            ...(ce.noEmbeddingModel ? { noEmbeddingModel: true } : {})
         }));
 }
 
@@ -172,7 +178,11 @@ export class HybridRetrievalFusion {
     /** Reset at the start of every retrieveContext() call; not safe for
      * concurrent calls on the same instance (matching this class's existing
      * single-query-at-a-time usage pattern elsewhere in this file). */
-    private channelErrors: Array<{ channel: DegradedChannel['channel']; error: string }> = [];
+    private channelErrors: Array<{ channel: DegradedChannel['channel']; error: string; noEmbeddingModel?: boolean }> = [];
+
+    /** T-019: called when a question needed search by meaning and there was no embedding model;
+     * the extension uses it to start the lazy embedding upgrade in the background. */
+    onSemanticSearchUnavailable?: () => void;
 
     constructor(
         private store: LanceStore,
@@ -856,8 +866,24 @@ export class HybridRetrievalFusion {
     }
 
     private async searchVector(question: string): Promise<CodeChunk[]> {
+        // T-019: an index built without a model has no vectors. Say so (always, as a gap) and
+        // do not call a model at all; keyword, symbol and graph channels answer instead.
+        if (!readIndexEmbeddingState(this.repoguideDir).embeddings) {
+            this.channelErrors.push({ channel: 'vector', error: SEMANTIC_SEARCH_UNAVAILABLE, noEmbeddingModel: true });
+            this.onSemanticSearchUnavailable?.();
+            return [];
+        }
+        let vector: number[];
         try {
-            const vector = await embedText(this.context, question);
+            vector = await embedText(this.context, question);
+        } catch (e) {
+            // The index has vectors but the model does not answer now (Ollama stopped).
+            const message = e instanceof Error ? e.message : String(e);
+            this.context.logger.info(`[HybridRetrieval] Vector search skipped, no embedding model: ${message}`);
+            this.channelErrors.push({ channel: 'vector', error: `${SEMANTIC_SEARCH_UNAVAILABLE} (${message})`, noEmbeddingModel: true });
+            return [];
+        }
+        try {
             const rawResults = await this.store.queryByVector(vector, 15);
             return rawResults.filter(chunk =>
                 chunk.id !== 'dummy' &&

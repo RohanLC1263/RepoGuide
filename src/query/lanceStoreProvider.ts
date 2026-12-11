@@ -4,6 +4,8 @@ import { EvidenceItem, SemanticCategory } from './evidencePacket';
 import { withNormalizedEvidenceFields } from './normalizedEvidence';
 import { toRepoRelativeEvidenceId, toRepoRelativePath } from '../store/pathNormalization';
 import { embedText } from '../ollama/embedder';
+import * as path from 'path';
+import { readIndexEmbeddingState, SEMANTIC_SEARCH_UNAVAILABLE } from '../indexing/embeddingMode';
 import { RepositoryContext } from '../context/repositoryContext';
 import {
     EvidenceProvider,
@@ -82,6 +84,12 @@ export class LanceStoreProvider implements EvidenceProvider {
 
     async retrieve(request: EvidenceProviderRequest): Promise<EvidenceProviderResponse> {
         const startedAt = performance.now();
+        // T-019: vector search over an index built without a model, or with the model not
+        // answering, reports that plainly instead of an empty result that looks like an answer.
+        const repoguideDir = this.context?.repoguideDataDir ?? (this.context ? path.join(this.context.workspaceRoot, '.repoguide') : undefined);
+        if (request.category !== 'documentation' && repoguideDir && !readIndexEmbeddingState(repoguideDir).embeddings) {
+            return this.semanticUnavailable(startedAt);
+        }
         try {
             const items = request.category === 'documentation'
                 ? await this.retrieveDocumentationSample(request)
@@ -94,6 +102,9 @@ export class LanceStoreProvider implements EvidenceProvider {
                 metadata: { latencyMs: performance.now() - startedAt, sourceCount: items.length }
             };
         } catch (error) {
+            if (error instanceof NoEmbeddingModelError) {
+                return this.semanticUnavailable(startedAt);
+            }
             return {
                 providerId: this.id,
                 status: 'failed',
@@ -106,6 +117,17 @@ export class LanceStoreProvider implements EvidenceProvider {
 
     async shutdown(): Promise<void> {
         this.initialized = false;
+    }
+
+    private semanticUnavailable(startedAt: number): EvidenceProviderResponse {
+        return {
+            providerId: this.id,
+            status: 'empty',
+            items: [],
+            diagnostics: [{ level: 'warn', providerId: this.id, message: SEMANTIC_SEARCH_UNAVAILABLE }],
+            gaps: [{ type: 'degraded_channel', message: SEMANTIC_SEARCH_UNAVAILABLE }],
+            metadata: { latencyMs: performance.now() - startedAt, sourceCount: 0 }
+        };
     }
 
     /** Folder-bucketed whole-repo sample, moved verbatim (in spirit) from docReportPanel.ts. */
@@ -139,11 +161,19 @@ export class LanceStoreProvider implements EvidenceProvider {
 
     private async retrieveByVector(request: EvidenceProviderRequest): Promise<EvidenceItem[]> {
         if (!this.context) return [];
-        const vector = await embedText(this.context, request.query);
+        let vector: number[];
+        try {
+            vector = await embedText(this.context, request.query);
+        } catch {
+            throw new NoEmbeddingModelError();
+        }
         const chunks = await this.store.queryByVector(vector, request.limits.maxItems || 10);
         return chunks.map(chunk => chunkToEvidenceItem(chunk, this.id, 'vector_chunk', this.context?.workspaceRoot));
     }
 }
+
+/** The embedding model did not answer (T-019): reported as "semantic search unavailable", not as a provider failure. */
+class NoEmbeddingModelError extends Error {}
 
 function chunkToEvidenceItem(chunk: CodeChunk, providerId: string, type: string, workspaceRoot: string | undefined): EvidenceItem {
     // LanceDB rows store absolute paths; evidence carries them repo-relative (T-005).

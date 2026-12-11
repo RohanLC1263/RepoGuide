@@ -15,22 +15,27 @@ export type StartupIndexAction = 'rebuild' | 'load-existing' | 'skip-setup-neede
 /**
  * Whether activation should build the index, load the existing one, or hold off.
  *
- * A needed rebuild is skipped on any non-ready verdict: every chunk needs the embedding model, so
- * rebuilding against a down Ollama or a missing model can only fail -- and before the zero-chunk
- * guard (lanceStore.commitRebuild) it could commit an empty index reported as success. A VALID
- * existing index still loads regardless of the verdict: reading what is already on disk needs no
- * model, and refusing it would take working symbol/structure answers away for nothing.
+ * T-019: a needed rebuild runs on any verdict unless `repoguide.embeddings` is `on`. Without a
+ * model the index is built model-free (every deterministic part plus chunk keyword search) and
+ * the embeddings are added later. Only `on` -- "embeddings are required" -- still holds the
+ * rebuild off until the model answers, which is the pre-T-019 behaviour. A VALID existing index
+ * loads regardless of the verdict: reading what is already on disk needs no model.
  */
 export function decideStartupIndexAction(input: {
     verdict: StartupVerdict;
     indexValid: boolean;
     rebuildSymbols: boolean;
+    /** `repoguide.embeddings`; omitted means `auto`. */
+    embeddingSetting?: 'auto' | 'on' | 'off';
 }): StartupIndexAction {
     const needsRebuild = !input.indexValid || input.rebuildSymbols;
     if (!needsRebuild) {
         return 'load-existing';
     }
-    return input.verdict === 'ready' ? 'rebuild' : 'skip-setup-needed';
+    if (input.verdict === 'ready' || input.embeddingSetting !== 'on') {
+        return 'rebuild';
+    }
+    return 'skip-setup-needed';
 }
 
 /**
