@@ -38,6 +38,8 @@ Every piece of build, cleanup or measurement work gets one task file here. This 
 
 | T-016 | Independent product review of the design before building (fresh session) | Done (599055ae, 1e068115; `docs/design/PRODUCT_DESIGN_REVIEW.md`): build after specific changes; 18 required changes await owner decisions |
 | T-017 | Release 0 step 1: replace the unsupported `node-tree-sitter@0.0.1` with the official tree-sitter binding, with before/after equality check | Done (e71fac08; `T-017-replace-tree-sitter-package.report.md`): official `tree-sitter@0.21.1` via npm alias, zero index differences on 4,815 files |
+| T-019 | Release 0 step R0-5: model-free index mode (no Ollama needed) and git-ignored `.repoguide/` | Ready (`T-019-model-free-index.md`); run after T-005 is committed |
+| T-018 | Token-savings spike: Claude Code with vs without the existing RepoGuide MCP server on 12-16 fixed tasks (tokens, cost, correctness) | On hold by owner (2026-12-07): pilot done, pre-registration committed (96b80582); full 3-condition run (A, B, C) waits until the product is built |
 | T-015 | Problem statement research (comprehension debt): evidence, developer needs, landscape, differentiation, interview guide | Done (c05606da; `docs/design/research/PROBLEM_RESEARCH.md`) |
 
 **Run order in Claude Code (one at a time, they commit to the same repo):** T-015 (problem research, next), T-010 (done), T-002, T-008, T-013, T-014, T-006, T-009, T-007 (the most memory-heavy last). T-010 may refine the designs of the later measurement tasks before they run.

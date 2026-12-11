@@ -21,4 +21,12 @@ Approved and revised 2026-11-29 in `docs/design/REQUIREMENTS.md`: the tool that 
 3. The trust signals (gate reasons, badge) do not reliably separate right from wrong answers.
 
 ## Next milestone
-T-001, T-003 (requirements), T-010 (research), T-015 (problem research; positioning adopted) and T-011 (12 ADRs and the first-release design, all Proposed) done. Owner to answer the 10 questions in the T-011 report and approve the ADRs. The first-release build plan has 25 steps; it starts with T-002 cleanup and T-005 (repo-relative ids). Next in Claude Code, one at a time: T-002 cleanup, then phase 2 measurements T-008, T-013, T-014, T-006, T-009, T-007. Then phase 3 ADRs (T-011) and phase 4 target design and migration plan (T-012). See `docs/tasks/README.md`.
+**Updated 2026-12-05.** Done: T-001, T-003, T-010, T-015, T-011 (12 ADRs, all Proposed) and T-016 (independent product review: "build after specific changes", 26 findings, 18 required changes, `docs/design/PRODUCT_DESIGN_REVIEW.md`). No product code has changed since 2026-11-01.
+
+Owner decisions on T-016 so far: headline becomes "...with the facts checked against your code" with the stricter checkmark rule; 2-week briefing prototype on own agent sessions plus briefing questions in the 5 interviews; main agent is Claude Code in a terminal (file watcher is required); job and paper are must-have goals (open source assumed, to confirm). Release 0 scope (cut-down first release, about 55-80 days) not yet confirmed.
+
+Done 2026-12-05: T-017 replaced `node-tree-sitter@0.0.1` (a republished copy of official `tree-sitter@0.21.1`) with the official tarball under an npm alias; zero index differences on 4,815 files (ledger #115 fixed; #121 parser stuck at 0.21.1 until grammar peer ranges align; #122 stale `.js` files; #123 Ollama-dependent test timeout).
+
+Done 2026-12-11: T-005 (repo-relative evidence ids): 0 absolute paths in ids, packets, prompts and MCP replies after the change (ws: 509 of 11,506 ids before, 0 of 11,500 after); ledger #88/#108 fixed. Side effect: packed prompt set matches on only 5 of 18 ws questions vs 15 of 18 between two runs of the same build (#125, chat path only; deferred); absolute paths still stored inside `.repoguide/` (#124). T-018 (token savings) on hold by owner.
+
+Owner confirmed Release 0 first, then the rest (2026-12-07). Next: T-019 (model-free index, git-ignored `.repoguide/`), then trimmed cleanup (T-002), the briefing core and the rest of Release 0; Cowork folds the accepted T-016 changes into the ADRs and design. Phase 2 measurements (T-008 first, a small T-007 at 50k and 200k lines) feed which question classes are published. See `docs/tasks/README.md`.
