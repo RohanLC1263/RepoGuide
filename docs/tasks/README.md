@@ -27,7 +27,7 @@ Every piece of build, cleanup or measurement work gets one task file here. This 
 | T-002 | Code cleanup (archive unreachable code, split large files, no behaviour change) | Ready (Step 0 already done by T-010 in d3b9fe0c; skip it) |
 | T-003 | Redesign phase 1: requirements (`docs/design/REQUIREMENTS.md`) and goal numbers | Done (approved 2026-11-29) |
 | T-004 | Stage 3: deterministic call-graph answers via ExecutionPlanner | On hold (becomes part of the migration plan, T-012) |
-| T-005 | Fix absolute local paths in evidence ids (#88, #108) | Backlog |
+| T-005 | Fix absolute local paths in evidence ids (#88, #108); Release 0 step R0-4 | Done (2e096f22; `T-005-repo-relative-evidence-ids.report.md`): 0 of 13,219 ids with an absolute path on 21 questions (before 527 of 13,223), 0 guard firings; packing side effect filed as #125 |
 | T-006 | Redesign phase 2: SCIP/LSP resolution precision vs our call graphs, plus first Java measurement | Ready (`T-006-scip-lsp-precision.md`) |
 | T-007 | Redesign phase 2: large-repo scale test (200k, 1M, monorepo) | Ready (`T-007-large-repo-scale-test.md`) |
 | T-008 | Redesign phase 2: coverage study (are the facts for each benchmark question in the index?) | Ready (`T-008-coverage-study.md`) |
