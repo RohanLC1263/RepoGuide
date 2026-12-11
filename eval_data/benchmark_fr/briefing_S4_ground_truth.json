@@ -1,0 +1,4664 @@
+[
+ {
+  "id": "S4-01",
+  "repo": "ws",
+  "base": "80221f83c50924288addd1f3d67432631fedb22b",
+  "head": "21b04f2729a54951f8bf6424070cfe7ecc3b82f7",
+  "language": "javascript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "examples/serverstats/server.js",
+    "file": "examples/serverstats/server.js"
+   }
+  ],
+  "units": [
+   {
+    "file": "examples/serverstats/server.js",
+    "oldFile": null,
+    "name": "app",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 4,
+    "line": 4
+   },
+   {
+    "file": "examples/serverstats/server.js",
+    "oldFile": null,
+    "name": "wss",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 10,
+    "line": 8
+   },
+   {
+    "file": "examples/serverstats/server.js",
+    "name": "server",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 8
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-02",
+  "repo": "ws",
+  "base": "323db27415a3d35ee168756118e86fa10a985bcf",
+  "head": "8aa65e2f4da33083d1c20e46240aacc4fe40822c",
+  "language": "javascript",
+  "files": [
+   {
+    "status": "D",
+    "oldFile": "examples/serverstats-express_3/server.js",
+    "file": null
+   },
+   {
+    "status": "M",
+    "oldFile": "examples/serverstats/server.js",
+    "file": "examples/serverstats/server.js"
+   }
+  ],
+  "units": [
+   {
+    "file": "examples/serverstats/server.js",
+    "oldFile": null,
+    "name": "app",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 4,
+    "line": 4
+   },
+   {
+    "file": "examples/serverstats/server.js",
+    "oldFile": null,
+    "name": "wss",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 9,
+    "line": 9
+   },
+   {
+    "file": "examples/serverstats-express_3/server.js",
+    "name": "app",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 5
+   },
+   {
+    "file": "examples/serverstats-express_3/server.js",
+    "name": "server",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 9
+   },
+   {
+    "file": "examples/serverstats-express_3/server.js",
+    "name": "wss",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 12
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-03",
+  "repo": "ws",
+  "base": "4a9a7732ebdc40a56e02f52766ab3a4ac76862c6",
+  "head": "aca385806934f5cf7d27ff8a3063619731f0c36c",
+  "language": "javascript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "examples/express-session-parse/index.js",
+    "file": "examples/express-session-parse/index.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "examples/express-session-parse/public/app.js",
+    "file": "examples/express-session-parse/public/app.js"
+   },
+   {
+    "status": "R",
+    "oldFile": "examples/server-stats/server.js",
+    "file": "examples/server-stats/index.js"
+   }
+  ],
+  "units": [
+   {
+    "file": "examples/express-session-parse/index.js",
+    "oldFile": null,
+    "name": "wss",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 50,
+    "line": 51
+   },
+   {
+    "file": "examples/server-stats/index.js",
+    "oldFile": "examples/server-stats/server.js",
+    "name": "app",
+    "kind": "value",
+    "class": "moved",
+    "oldLine": 4,
+    "line": 9
+   },
+   {
+    "file": "examples/server-stats/index.js",
+    "oldFile": "examples/server-stats/server.js",
+    "name": "wss",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 9,
+    "line": 13
+   },
+   {
+    "file": "examples/server-stats/index.js",
+    "name": "server",
+    "kind": "value",
+    "class": "added",
+    "line": 12
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-04",
+  "repo": "ws",
+  "base": "a7a8710a20d5f83b74475ae597a9f8d32dfcab68",
+  "head": "8f77e679923bef52ce1f33dc93ff9405c4e1acfa",
+  "language": "javascript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "lib/WebSocket.js",
+    "file": "lib/WebSocket.js"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "test/autobahn-server.js"
+   }
+  ],
+  "units": [
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "upgrade",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 292,
+    "line": 292
+   },
+   {
+    "file": "test/autobahn-server.js",
+    "name": "wss",
+    "kind": "value",
+    "class": "added",
+    "line": 20
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-05",
+  "repo": "ws",
+  "base": "6a00029edd924499f892aed8003cef1fa724cfe5",
+  "head": "e55e5106f10fcbaac37cfa89759e4cc0d073a52c",
+  "language": "javascript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "lib/websocket-server.js",
+    "file": "lib/websocket-server.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/websocket.js",
+    "file": "lib/websocket.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "test/websocket-server.test.js",
+    "file": "test/websocket-server.test.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "test/websocket.test.js",
+    "file": "test/websocket.test.js"
+   }
+  ],
+  "units": [
+   {
+    "file": "lib/websocket-server.js",
+    "oldFile": null,
+    "name": "WebSocketServer.handleUpgrade",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 234,
+    "line": 234
+   },
+   {
+    "file": "lib/websocket.js",
+    "oldFile": null,
+    "name": "initAsClient",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 653,
+    "line": 653
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-06",
+  "repo": "ws",
+  "base": "d4ac814f8613e2931f39bd4fbd4516d8d56118b5",
+  "head": "5a025dcb730427be1d696718003784b33babd696",
+  "language": "javascript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "lib/Extensions.js",
+    "file": "lib/Extensions.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/Receiver.js",
+    "file": "lib/Receiver.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/WebSocket.js",
+    "file": "lib/WebSocket.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/WebSocketServer.js",
+    "file": "lib/WebSocketServer.js"
+   }
+  ],
+  "units": [
+   {
+    "file": "lib/Extensions.js",
+    "oldFile": null,
+    "name": "parse",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 14,
+    "line": 14
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.processPacket",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 161,
+    "line": 161
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.ping",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 157,
+    "line": 157
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.pong",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 178,
+    "line": 178
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.send",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 211,
+    "line": 211
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.stream",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 268,
+    "line": 264
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "CloseEvent",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 501,
+    "line": 497
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "initAsClient",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 547,
+    "line": 543
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "executeQueueSends",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 856,
+    "line": 852
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "sendStream",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 866,
+    "line": 862
+   },
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "WebSocketServer",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 26,
+    "line": 26
+   },
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "WebSocketServer.close",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 118,
+    "line": 116
+   },
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "handleHybiUpgrade",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 189,
+    "line": 187
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-07",
+  "repo": "ws",
+  "base": "460e37488227131b961a6c148088aed9ba30332f",
+  "head": "fa66b98d562dca70575395e2fb912b3bf27611db",
+  "language": "javascript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "test/PerMessageDeflate.test.js",
+    "file": "test/PerMessageDeflate.test.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "test/Sender.test.js",
+    "file": "test/Sender.test.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "test/WebSocket.integration.js",
+    "file": "test/WebSocket.integration.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "test/WebSocket.test.js",
+    "file": "test/WebSocket.test.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "test/WebSocketServer.test.js",
+    "file": "test/WebSocketServer.test.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "test/autobahn-server.js",
+    "file": "test/autobahn-server.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "test/autobahn.js",
+    "file": "test/autobahn.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "test/testserver.js",
+    "file": "test/testserver.js"
+   }
+  ],
+  "units": [
+   {
+    "file": "test/WebSocket.test.js",
+    "oldFile": null,
+    "name": "port",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 12,
+    "line": 16
+   },
+   {
+    "file": "test/WebSocket.test.js",
+    "oldFile": null,
+    "name": "areArraysEqual",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 24,
+    "line": 28
+   },
+   {
+    "file": "test/WebSocketServer.test.js",
+    "oldFile": null,
+    "name": "WebSocketServer",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 4,
+    "line": 12
+   },
+   {
+    "file": "test/WebSocketServer.test.js",
+    "oldFile": null,
+    "name": "port",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 8,
+    "line": 14
+   },
+   {
+    "file": "test/autobahn.js",
+    "oldFile": null,
+    "name": "nextTest",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 23,
+    "line": 24
+   },
+   {
+    "file": "test/testserver.js",
+    "oldFile": null,
+    "name": "validServer",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 37,
+    "line": 39
+   },
+   {
+    "file": "test/testserver.js",
+    "oldFile": null,
+    "name": "invalidRequestHandler",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 101,
+    "line": 102
+   },
+   {
+    "file": "test/testserver.js",
+    "oldFile": null,
+    "name": "closeAfterConnectHandler",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 130,
+    "line": 130
+   },
+   {
+    "file": "test/WebSocket.test.js",
+    "name": "WebSocketServer",
+    "kind": "value",
+    "class": "added",
+    "line": 14
+   },
+   {
+    "file": "test/autobahn-server.js",
+    "name": "WebSocketServer",
+    "kind": "value",
+    "class": "added",
+    "line": 4
+   },
+   {
+    "file": "test/WebSocket.integration.js",
+    "name": "port",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 5
+   },
+   {
+    "file": "test/WebSocket.integration.js",
+    "name": "getArrayBuffer",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 7
+   },
+   {
+    "file": "test/WebSocket.integration.js",
+    "name": "areArraysEqual",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 18
+   },
+   {
+    "file": "test/WebSocketServer.test.js",
+    "name": "getArrayBuffer",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 10
+   },
+   {
+    "file": "test/WebSocketServer.test.js",
+    "name": "areArraysEqual",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 19
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-08",
+  "repo": "ws",
+  "base": "eed0814853dbd4ac9b1ca3a29057121c8a0a703f",
+  "head": "af8f00390c20bb0eaafae02be089eb268d893789",
+  "language": "javascript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "bench/sender.benchmark.js",
+    "file": "bench/sender.benchmark.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/Sender.js",
+    "file": "lib/Sender.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "test/Sender.test.js",
+    "file": "test/Sender.test.js"
+   }
+  ],
+  "units": [
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender",
+    "kind": "class",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 18,
+    "line": 18
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.doClose",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 73,
+    "line": 138
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.doPing",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 119,
+    "line": 184
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.doPong",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 165,
+    "line": 230
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.send",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 187,
+    "line": 252
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.dispatch",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 256,
+    "line": 321
+   },
+   {
+    "file": "lib/Sender.js",
+    "name": "Sender.frame",
+    "kind": "method",
+    "class": "added",
+    "line": 52
+   },
+   {
+    "file": "lib/Sender.js",
+    "name": "Sender.sendFrame",
+    "kind": "method",
+    "class": "added",
+    "line": 374
+   },
+   {
+    "file": "bench/sender.benchmark.js",
+    "name": "sender",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 36
+   },
+   {
+    "file": "lib/Sender.js",
+    "name": "Sender.frameAndSend",
+    "kind": "method",
+    "class": "removed",
+    "oldLine": 290
+   },
+   {
+    "file": "lib/Sender.js",
+    "name": "getRandomMask",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 390
+   },
+   {
+    "file": "lib/Sender.js",
+    "name": "sendFramedData",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 403
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-09",
+  "repo": "ws",
+  "base": "250b1d5e52af8f23987cb8a0cd40262a83d2008c",
+  "head": "de93b7f7fb782072228f75f3bc360e5f3adf8076",
+  "language": "javascript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "bench/parser.benchmark.js",
+    "file": "bench/parser.benchmark.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "bench/sender.benchmark.js",
+    "file": "bench/sender.benchmark.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "bench/util.js",
+    "file": "bench/util.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "index.js",
+    "file": "index.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/BufferPool.js",
+    "file": "lib/BufferPool.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/BufferUtil.fallback.js",
+    "file": "lib/BufferUtil.fallback.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/ErrorCodes.js",
+    "file": "lib/ErrorCodes.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/Extensions.js",
+    "file": "lib/Extensions.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/PerMessageDeflate.js",
+    "file": "lib/PerMessageDeflate.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/Receiver.hixie.js",
+    "file": "lib/Receiver.hixie.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/Receiver.js",
+    "file": "lib/Receiver.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/Sender.hixie.js",
+    "file": "lib/Sender.hixie.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/Sender.js",
+    "file": "lib/Sender.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/Validation.fallback.js",
+    "file": "lib/Validation.fallback.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/WebSocket.js",
+    "file": "lib/WebSocket.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "lib/WebSocketServer.js",
+    "file": "lib/WebSocketServer.js"
+   }
+  ],
+  "units": [
+   {
+    "file": "bench/parser.benchmark.js",
+    "oldFile": null,
+    "name": "suite",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 15,
+    "line": 34
+   },
+   {
+    "file": "bench/parser.benchmark.js",
+    "oldFile": null,
+    "name": "pingMessage",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 35,
+    "line": 23
+   },
+   {
+    "file": "bench/parser.benchmark.js",
+    "oldFile": null,
+    "name": "pingPacket1",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 36,
+    "line": 24
+   },
+   {
+    "file": "bench/parser.benchmark.js",
+    "oldFile": null,
+    "name": "pingPacket2",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 42,
+    "line": 26
+   },
+   {
+    "file": "bench/parser.benchmark.js",
+    "oldFile": null,
+    "name": "closePacket",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 47,
+    "line": 27
+   },
+   {
+    "file": "bench/parser.benchmark.js",
+    "oldFile": null,
+    "name": "maskedTextPacket",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 53,
+    "line": 28
+   },
+   {
+    "file": "bench/sender.benchmark.js",
+    "oldFile": null,
+    "name": "suite",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 15,
+    "line": 15
+   },
+   {
+    "file": "bench/sender.benchmark.js",
+    "oldFile": null,
+    "name": "sender",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 23,
+    "line": 16
+   },
+   {
+    "file": "bench/sender.benchmark.js",
+    "oldFile": null,
+    "name": "framePacket",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 38,
+    "line": 13
+   },
+   {
+    "file": "index.js",
+    "oldFile": null,
+    "name": "WS.createServer",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 23,
+    "line": 23
+   },
+   {
+    "file": "lib/BufferPool.js",
+    "oldFile": null,
+    "name": "BufferPool.constructor",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 10,
+    "line": 10
+   },
+   {
+    "file": "lib/BufferPool.js",
+    "oldFile": null,
+    "name": "BufferPool.size",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 25,
+    "line": 25
+   },
+   {
+    "file": "lib/BufferPool.js",
+    "oldFile": null,
+    "name": "BufferPool.used",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 29,
+    "line": 29
+   },
+   {
+    "file": "lib/BufferPool.js",
+    "oldFile": null,
+    "name": "BufferPool.get",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 33,
+    "line": 33
+   },
+   {
+    "file": "lib/BufferPool.js",
+    "oldFile": null,
+    "name": "BufferPool.reset",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 45,
+    "line": 45
+   },
+   {
+    "file": "lib/BufferUtil.fallback.js",
+    "oldFile": null,
+    "name": "BufferUtil",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 9,
+    "line": 9
+   },
+   {
+    "file": "lib/Extensions.js",
+    "oldFile": null,
+    "name": "parse",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 14,
+    "line": 14
+   },
+   {
+    "file": "lib/Extensions.js",
+    "oldFile": null,
+    "name": "format",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 53,
+    "line": 53
+   },
+   {
+    "file": "lib/PerMessageDeflate.js",
+    "oldFile": null,
+    "name": "PerMessageDeflate.constructor",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 13,
+    "line": 13
+   },
+   {
+    "file": "lib/PerMessageDeflate.js",
+    "oldFile": null,
+    "name": "PerMessageDeflate.offer",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 28,
+    "line": 28
+   },
+   {
+    "file": "lib/PerMessageDeflate.js",
+    "oldFile": null,
+    "name": "PerMessageDeflate.accept",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 52,
+    "line": 52
+   },
+   {
+    "file": "lib/PerMessageDeflate.js",
+    "oldFile": null,
+    "name": "PerMessageDeflate.cleanup",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 71,
+    "line": 71
+   },
+   {
+    "file": "lib/PerMessageDeflate.js",
+    "oldFile": null,
+    "name": "PerMessageDeflate.acceptAsServer",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 96,
+    "line": 96
+   },
+   {
+    "file": "lib/PerMessageDeflate.js",
+    "oldFile": null,
+    "name": "PerMessageDeflate.acceptAsClient",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 150,
+    "line": 150
+   },
+   {
+    "file": "lib/PerMessageDeflate.js",
+    "oldFile": null,
+    "name": "PerMessageDeflate.normalizeParams",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 175,
+    "line": 175
+   },
+   {
+    "file": "lib/PerMessageDeflate.js",
+    "oldFile": null,
+    "name": "PerMessageDeflate.decompress",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 219,
+    "line": 219
+   },
+   {
+    "file": "lib/PerMessageDeflate.js",
+    "oldFile": null,
+    "name": "PerMessageDeflate.compress",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 282,
+    "line": 282
+   },
+   {
+    "file": "lib/Receiver.hixie.js",
+    "oldFile": null,
+    "name": "EMPTY",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 13,
+    "line": 13
+   },
+   {
+    "file": "lib/Receiver.hixie.js",
+    "oldFile": null,
+    "name": "BODY",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 13,
+    "line": 14
+   },
+   {
+    "file": "lib/Receiver.hixie.js",
+    "oldFile": null,
+    "name": "BINARYLENGTH",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 14,
+    "line": 15
+   },
+   {
+    "file": "lib/Receiver.hixie.js",
+    "oldFile": null,
+    "name": "BINARYBODY",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 14,
+    "line": 16
+   },
+   {
+    "file": "lib/Receiver.hixie.js",
+    "oldFile": null,
+    "name": "Receiver.constructor",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 21,
+    "line": 23
+   },
+   {
+    "file": "lib/Receiver.hixie.js",
+    "oldFile": null,
+    "name": "Receiver.add",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 42,
+    "line": 44
+   },
+   {
+    "file": "lib/Receiver.hixie.js",
+    "oldFile": null,
+    "name": "Receiver.cleanup",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 110,
+    "line": 112
+   },
+   {
+    "file": "lib/Receiver.hixie.js",
+    "oldFile": null,
+    "name": "Receiver.parse",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 122,
+    "line": 124
+   },
+   {
+    "file": "lib/Receiver.hixie.js",
+    "oldFile": null,
+    "name": "Receiver.error",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 148,
+    "line": 150
+   },
+   {
+    "file": "lib/Receiver.hixie.js",
+    "oldFile": null,
+    "name": "Receiver.reset",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 159,
+    "line": 161
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.constructor",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 20,
+    "line": 20
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.add",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 81,
+    "line": 83
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.cleanup",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 109,
+    "line": 111
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.expectHeader",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 133,
+    "line": 135
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.expectData",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 157,
+    "line": 159
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.allocateFromPool",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 181,
+    "line": 183
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.processPacket",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 191,
+    "line": 193
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.endPacket",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 252,
+    "line": 253
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.reset",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 276,
+    "line": 277
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.unmask",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 303,
+    "line": 304
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.error",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 314,
+    "line": 315
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.flush",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 326,
+    "line": 327
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.applyExtensions",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 346,
+    "line": 347
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "Receiver.maxPayloadExceeded",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 368,
+    "line": 369
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "fastCopy",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 392,
+    "line": 391
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "clone",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 416,
+    "line": 415
+   },
+   {
+    "file": "lib/Receiver.js",
+    "oldFile": null,
+    "name": "opcodes",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 424,
+    "line": 423
+   },
+   {
+    "file": "lib/Sender.hixie.js",
+    "oldFile": null,
+    "name": "Sender.constructor",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 16,
+    "line": 16
+   },
+   {
+    "file": "lib/Sender.hixie.js",
+    "oldFile": null,
+    "name": "Sender.send",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 29,
+    "line": 29
+   },
+   {
+    "file": "lib/Sender.hixie.js",
+    "oldFile": null,
+    "name": "Sender.close",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 81,
+    "line": 85
+   },
+   {
+    "file": "lib/Sender.hixie.js",
+    "oldFile": null,
+    "name": "Sender.ping",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 98,
+    "line": 102
+   },
+   {
+    "file": "lib/Sender.hixie.js",
+    "oldFile": null,
+    "name": "Sender.pong",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 105,
+    "line": 109
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.constructor",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 18,
+    "line": 18
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.close",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 34,
+    "line": 34
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.ping",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 58,
+    "line": 58
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.pong",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 73,
+    "line": 73
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.send",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 90,
+    "line": 89
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.frameAndSend",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 126,
+    "line": 125
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.flush",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 208,
+    "line": 205
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "Sender.applyExtensions",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 231,
+    "line": 228
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "getBufferFromNative",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 245,
+    "line": 242
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "getRandomMask",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 252,
+    "line": 249
+   },
+   {
+    "file": "lib/Sender.js",
+    "oldFile": null,
+    "name": "sendFramedData",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 261,
+    "line": 258
+   },
+   {
+    "file": "lib/Validation.fallback.js",
+    "oldFile": null,
+    "name": "Validation",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 9,
+    "line": 9
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "isDefinedAndNonNull",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 24,
+    "line": 24
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 49,
+    "line": 49
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.close",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 104,
+    "line": 104
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.pause",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 146,
+    "line": 146
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.ping",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 160,
+    "line": 160
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.pong",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 181,
+    "line": 181
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.resume",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 199,
+    "line": 199
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.send",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 214,
+    "line": 214
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.stream",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 276,
+    "line": 276
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.terminate",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 331,
+    "line": 331
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "WebSocket.addEventListener",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 434,
+    "line": 436
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "buildHostHeader",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 485,
+    "line": 488
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "buildHostHeader",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 530,
+    "line": 533
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "MessageEvent",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 494,
+    "line": 497
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "CloseEvent",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 508,
+    "line": 511
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "OpenEvent",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 523,
+    "line": 526
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "initAsServerClient",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 544,
+    "line": 547
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "initAsClient",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 569,
+    "line": 572
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "establishConnection",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 794,
+    "line": 798
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "startQueue",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 894,
+    "line": 898
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "executeQueueSends",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 898,
+    "line": 902
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "sendStream",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 908,
+    "line": 912
+   },
+   {
+    "file": "lib/WebSocket.js",
+    "oldFile": null,
+    "name": "cleanupWebsocketResources",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 940,
+    "line": 944
+   },
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "isDefinedAndNonNull",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 18,
+    "line": 18
+   },
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "WebSocketServer",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 26,
+    "line": 26
+   },
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "WebSocketServer.close",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 127,
+    "line": 127
+   },
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "WebSocketServer.handleUpgrade",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 173,
+    "line": 172
+   },
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "handleHybiUpgrade",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 196,
+    "line": 195
+   },
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "handleHixieUpgrade",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 353,
+    "line": 348
+   },
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "acceptExtensions",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 543,
+    "line": 536
+   },
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "abortConnection",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 555,
+    "line": 548
+   },
+   {
+    "file": "bench/parser.benchmark.js",
+    "name": "createBinaryPacket",
+    "kind": "function",
+    "class": "added",
+    "line": 14
+   },
+   {
+    "file": "bench/parser.benchmark.js",
+    "name": "binaryDataPacket",
+    "kind": "value",
+    "class": "added",
+    "line": 29
+   },
+   {
+    "file": "bench/parser.benchmark.js",
+    "name": "binaryDataPacket2",
+    "kind": "value",
+    "class": "added",
+    "line": 30
+   },
+   {
+    "file": "bench/parser.benchmark.js",
+    "name": "binaryDataPacket3",
+    "kind": "value",
+    "class": "added",
+    "line": 31
+   },
+   {
+    "file": "bench/parser.benchmark.js",
+    "name": "receiver",
+    "kind": "value",
+    "class": "added",
+    "line": 33
+   },
+   {
+    "file": "bench/util.js",
+    "name": "mask",
+    "kind": "function",
+    "class": "added",
+    "line": 12
+   },
+   {
+    "file": "bench/util.js",
+    "name": "padl",
+    "kind": "function",
+    "class": "added",
+    "line": 27
+   },
+   {
+    "file": "bench/util.js",
+    "name": "pack",
+    "kind": "function",
+    "class": "added",
+    "line": 34
+   },
+   {
+    "file": "bench/util.js",
+    "name": "getHybiLengthAsHexString",
+    "kind": "function",
+    "class": "added",
+    "line": 41
+   },
+   {
+    "file": "bench/util.js",
+    "name": "global.getBufferFromHexString",
+    "kind": "method",
+    "class": "removed",
+    "oldLine": 13
+   },
+   {
+    "file": "bench/util.js",
+    "name": "global.getHexStringFromBuffer",
+    "kind": "method",
+    "class": "removed",
+    "oldLine": 26
+   },
+   {
+    "file": "bench/util.js",
+    "name": "global.splitBuffer",
+    "kind": "method",
+    "class": "removed",
+    "oldLine": 38
+   },
+   {
+    "file": "bench/util.js",
+    "name": "global.mask",
+    "kind": "method",
+    "class": "removed",
+    "oldLine": 50
+   },
+   {
+    "file": "bench/util.js",
+    "name": "global.getHybiLengthAsHexString",
+    "kind": "method",
+    "class": "removed",
+    "oldLine": 63
+   },
+   {
+    "file": "bench/util.js",
+    "name": "global.unpack",
+    "kind": "method",
+    "class": "removed",
+    "oldLine": 85
+   },
+   {
+    "file": "bench/util.js",
+    "name": "global.pack",
+    "kind": "method",
+    "class": "removed",
+    "oldLine": 97
+   },
+   {
+    "file": "bench/util.js",
+    "name": "global.padl",
+    "kind": "method",
+    "class": "removed",
+    "oldLine": 105
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-10",
+  "repo": "ws",
+  "base": "31d7ba0ae727ec55db794bf8ea937bce7827c169",
+  "head": "304ba71c6c32d92f6109a8a27b01be5836f91972",
+  "language": "javascript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "lib/WebSocketServer.js",
+    "file": "lib/WebSocketServer.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "test/WebSocketServer.test.js",
+    "file": "test/WebSocketServer.test.js"
+   }
+  ],
+  "units": [
+   {
+    "file": "lib/WebSocketServer.js",
+    "oldFile": null,
+    "name": "handleHybiUpgrade",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 159,
+    "line": 159
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-11",
+  "repo": "diskcache",
+  "base": "1dbbd6b5765555a2c8dc3c9a9e522b8f74469ff5",
+  "head": "f9ab7fc916bca69bf0ca16b2a70d206452ba7ba1",
+  "language": "python",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "diskcache/fanout.py",
+    "file": "diskcache/fanout.py"
+   }
+  ],
+  "units": [
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.index",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 80,
+    "line": 80
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-12",
+  "repo": "diskcache",
+  "base": "a6caf688a72cffe9bd9d9e5a0d9016c015968c82",
+  "head": "1b0ab8abb6f85da4148567e8b960adda8d3089c0",
+  "language": "python",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "diskcache/core.py",
+    "file": "diskcache/core.py"
+   }
+  ],
+  "units": [
+   {
+    "file": "diskcache/core.py",
+    "oldFile": null,
+    "name": "Cache.__delitem__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 1020,
+    "line": 1020
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-13",
+  "repo": "diskcache",
+  "base": "d78453cc5e4653dd98970df8854a541a224b928f",
+  "head": "75be9547e7691e3a7164325b215368e07e2377bc",
+  "language": "python",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "tests/test_djangocache.py",
+    "file": "tests/test_djangocache.py"
+   }
+  ],
+  "units": [
+   {
+    "file": "tests/test_djangocache.py",
+    "oldFile": null,
+    "name": "DiskCacheTests.tearDown",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 825,
+    "line": 825
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-14",
+  "repo": "diskcache",
+  "base": "d015aa9db110e1bbe2bfe095e5222f1bdd0e6a78",
+  "head": "d2ac3674aee6d5b26fb23eba622166bea0348352",
+  "language": "python",
+  "files": [
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "tests/benchmark_glob.py"
+   }
+  ],
+  "units": [],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-15",
+  "repo": "diskcache",
+  "base": "4ab98a5873f6f62de2893deed772fbfb92b02c3d",
+  "head": "8ee7eb5f9f4e9401013bb8f7d1951ddff8aafd24",
+  "language": "python",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "tests/plot.py",
+    "file": "tests/plot.py"
+   }
+  ],
+  "units": [
+   {
+    "file": "tests/plot.py",
+    "name": "parse_timing",
+    "kind": "function",
+    "class": "added",
+    "line": 10
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "parse_row",
+    "kind": "function",
+    "class": "added",
+    "line": 22
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "parse_data",
+    "kind": "function",
+    "class": "added",
+    "line": 27
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "make_plot",
+    "kind": "function",
+    "class": "added",
+    "line": 79
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "main",
+    "kind": "function",
+    "class": "added",
+    "line": 121
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "blocks",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 9
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "dashes",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 10
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "title",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 11
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "row",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 12
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "parser",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 14
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "args",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 23
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "parse",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 26
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "lines",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 38
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "data",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 40
+   },
+   {
+    "file": "tests/plot.py",
+    "name": "index",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 41
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-16",
+  "repo": "diskcache",
+  "base": "fb2fa2c401bb88ecbbc58009d02cbe65f2fc594a",
+  "head": "0a9783353ff7dc9f874154ef98b23de27e4aba8d",
+  "language": "python",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "diskcache/__init__.py",
+    "file": "diskcache/__init__.py"
+   },
+   {
+    "status": "M",
+    "oldFile": "docs/conf.py",
+    "file": "docs/conf.py"
+   }
+  ],
+  "units": [
+   {
+    "file": "diskcache/__init__.py",
+    "oldFile": null,
+    "name": "__copyright__",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 68,
+    "line": 68
+   },
+   {
+    "file": "docs/conf.py",
+    "oldFile": null,
+    "name": "copyright",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 23,
+    "line": 23
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-17",
+  "repo": "diskcache",
+  "base": "f73f9d3bb3511b33592d6c2f06a43a93abe21ef8",
+  "head": "1c425b12ab048575d26f1e5fb54e116b4b231627",
+  "language": "python",
+  "files": [
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "tests/benchmark_test_core.py"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "tests/benchmark_test_djangocache.py"
+   },
+   {
+    "status": "M",
+    "oldFile": "tests/stress_test_core.py",
+    "file": "tests/stress_test_core.py"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "tests/utils.py"
+   }
+  ],
+  "units": [
+   {
+    "file": "tests/utils.py",
+    "oldFile": "tests/stress_test_core.py",
+    "name": "secs",
+    "oldName": null,
+    "kind": "function",
+    "class": "moved",
+    "oldLine": 41,
+    "line": 21
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "PROCS",
+    "kind": "value",
+    "class": "added",
+    "line": 21
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "RANGE",
+    "kind": "value",
+    "class": "added",
+    "line": 22
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "LIMIT",
+    "kind": "value",
+    "class": "added",
+    "line": 23
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "WARMUP",
+    "kind": "value",
+    "class": "added",
+    "line": 24
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "caches",
+    "kind": "value",
+    "class": "added",
+    "line": 26
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "Cache",
+    "kind": "class",
+    "class": "added",
+    "line": 37
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "Cache.__init__",
+    "kind": "method",
+    "class": "added",
+    "line": 38
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "Cache.set",
+    "kind": "method",
+    "class": "added",
+    "line": 45
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "Cache.get",
+    "kind": "method",
+    "class": "added",
+    "line": 50
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "Cache.delete",
+    "kind": "method",
+    "class": "added",
+    "line": 55
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "Cache.close",
+    "kind": "method",
+    "class": "added",
+    "line": 60
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "worker",
+    "kind": "function",
+    "class": "added",
+    "line": 96
+   },
+   {
+    "file": "tests/benchmark_test_core.py",
+    "name": "dispatch",
+    "kind": "function",
+    "class": "added",
+    "line": 133
+   },
+   {
+    "file": "tests/utils.py",
+    "name": "percentile",
+    "kind": "function",
+    "class": "added",
+    "line": 7
+   },
+   {
+    "file": "tests/utils.py",
+    "name": "run",
+    "kind": "function",
+    "class": "added",
+    "line": 35
+   },
+   {
+    "file": "tests/utils.py",
+    "name": "mount_ramdisk",
+    "kind": "function",
+    "class": "added",
+    "line": 43
+   },
+   {
+    "file": "tests/utils.py",
+    "name": "unmount_ramdisk",
+    "kind": "function",
+    "class": "added",
+    "line": 56
+   },
+   {
+    "file": "tests/utils.py",
+    "name": "retry",
+    "kind": "function",
+    "class": "added",
+    "line": 63
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-18",
+  "repo": "diskcache",
+  "base": "aeda91ea4215c652a2f4b321bbdeaf4ca0bbe33d",
+  "head": "ffd46ba18ea76baad03e148fb9143baa20bdc975",
+  "language": "python",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "diskcache/fanout.py",
+    "file": "diskcache/fanout.py"
+   },
+   {
+    "status": "M",
+    "oldFile": "tests/test_fanout.py",
+    "file": "tests/test_fanout.py"
+   }
+  ],
+  "units": [
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.set",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 55,
+    "line": 61
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.__setitem__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 87,
+    "line": 88
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.add",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 99,
+    "line": 102
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.incr",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 133,
+    "line": 134
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.decr",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 167,
+    "line": 166
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.get",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 194,
+    "line": 201
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.__getitem__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 228,
+    "line": 227
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.__contains__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 260,
+    "line": 256
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.pop",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 271,
+    "line": 268
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.delete",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 303,
+    "line": 296
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.__delitem__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 331,
+    "line": 317
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.check",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": true,
+    "oldLine": 349,
+    "line": 334
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.expire",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": true,
+    "oldLine": 368,
+    "line": 358
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.evict",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": true,
+    "oldLine": 399,
+    "line": 393
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.cull",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": true,
+    "oldLine": 409,
+    "line": 407
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.clear",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": true,
+    "oldLine": 418,
+    "line": 420
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache._remove",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": true,
+    "oldLine": 427,
+    "line": 433
+   },
+   {
+    "file": "diskcache/fanout.py",
+    "oldFile": null,
+    "name": "FanoutCache.stats",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 442,
+    "line": 448
+   },
+   {
+    "file": "tests/test_fanout.py",
+    "oldFile": null,
+    "name": "test_delete_timeout",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 361,
+    "line": 295
+   },
+   {
+    "file": "tests/test_fanout.py",
+    "name": "test_set_timeout_retry",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 113
+   },
+   {
+    "file": "tests/test_fanout.py",
+    "name": "test_add_timeout_retry",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 146
+   },
+   {
+    "file": "tests/test_fanout.py",
+    "name": "test_incr_timeout_retry",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 208
+   },
+   {
+    "file": "tests/test_fanout.py",
+    "name": "test_get_timeout_retry",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 314
+   },
+   {
+    "file": "tests/test_fanout.py",
+    "name": "test_pop_timeout_retry",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 348
+   },
+   {
+    "file": "tests/test_fanout.py",
+    "name": "test_delete_timeout_retry",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 374
+   },
+   {
+    "file": "tests/test_fanout.py",
+    "name": "test_delitem_timeout",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 398
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-19",
+  "repo": "diskcache",
+  "base": "6b6944750acdaf80c6ce28eb8e7a35320ea3a3c0",
+  "head": "2ba659ece1cb7a2b99430cc805c5631f79ec9e8a",
+  "language": "python",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "diskcache/__init__.py",
+    "file": "diskcache/__init__.py"
+   },
+   {
+    "status": "M",
+    "oldFile": "setup.py",
+    "file": "setup.py"
+   }
+  ],
+  "units": [
+   {
+    "file": "diskcache/__init__.py",
+    "oldFile": null,
+    "name": "__version__",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 65,
+    "line": 65
+   },
+   {
+    "file": "diskcache/__init__.py",
+    "oldFile": null,
+    "name": "__build__",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 66,
+    "line": 66
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-20",
+  "repo": "diskcache",
+  "base": "a21f01b0fddd7008b404fbea373935eb639dd86e",
+  "head": "4a6e2b9218c6855c694a68483887dcba672c2ca0",
+  "language": "python",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "diskcache/__init__.py",
+    "file": "diskcache/__init__.py"
+   },
+   {
+    "status": "M",
+    "oldFile": "diskcache/persistent.py",
+    "file": "diskcache/persistent.py"
+   },
+   {
+    "status": "M",
+    "oldFile": "tests/test_deque.py",
+    "file": "tests/test_deque.py"
+   }
+  ],
+  "units": [
+   {
+    "file": "diskcache/__init__.py",
+    "oldFile": null,
+    "name": "__version__",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 30,
+    "line": 30
+   },
+   {
+    "file": "diskcache/__init__.py",
+    "oldFile": null,
+    "name": "__build__",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 31,
+    "line": 31
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index",
+    "kind": "class",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 627,
+    "line": 627
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.__init__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 648,
+    "line": 652
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.fromcache",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 676,
+    "line": 680
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.__getitem__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 709,
+    "line": 713
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.__setitem__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 739,
+    "line": 743
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.__delitem__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 766,
+    "line": 770
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.pop",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 798,
+    "line": 802
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.popitem",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 836,
+    "line": 840
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.clear",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 969,
+    "line": 973
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.__iter__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 992,
+    "line": 987
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.__reversed__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 1010,
+    "line": 996
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.__len__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 1028,
+    "line": 1014
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.__eq__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 1266,
+    "line": 1244
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.__ne__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 1300,
+    "line": 1278
+   },
+   {
+    "file": "diskcache/persistent.py",
+    "oldFile": null,
+    "name": "Index.__repr__",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 1324,
+    "line": 1302
+   },
+   {
+    "file": "tests/test_deque.py",
+    "name": "test_rotate_indexerror",
+    "kind": "function",
+    "class": "added",
+    "line": 348
+   },
+   {
+    "file": "tests/test_deque.py",
+    "name": "test_rotate_indexerror_negative",
+    "kind": "function",
+    "class": "added",
+    "line": 360
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-21",
+  "repo": "repoguide",
+  "base": "cd07696ac9ef55d70cc7eeba3ac4af0720a99fbe",
+  "head": "e28e9583c05a6dfddf3e6643d4ff3992f02af313",
+  "language": "typescript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "src/evaluation/queryPipelineHarness.ts",
+    "file": "src/evaluation/queryPipelineHarness.ts"
+   }
+  ],
+  "units": [
+   {
+    "file": "src/evaluation/queryPipelineHarness.ts",
+    "oldFile": null,
+    "name": "QueryPipelineHarness.runHybridQuestion",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 239,
+    "line": 239
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-22",
+  "repo": "repoguide",
+  "base": "3bf24b0653da2e7b848f37513641811c62da64ce",
+  "head": "a609fc1049172a87627a62b49f7c55e9759f10fd",
+  "language": "typescript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "src/mcp/mcpServer.ts",
+    "file": "src/mcp/mcpServer.ts"
+   }
+  ],
+  "units": [
+   {
+    "file": "src/mcp/mcpServer.ts",
+    "oldFile": null,
+    "name": "main",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 190,
+    "line": 190
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-23",
+  "repo": "repoguide",
+  "base": "fb3f5051f5ac86494f224198a9e61a76f3f7adbe",
+  "head": "0f84e39da127ab7c7f7fcf1abcb7a08ef31cbc51",
+  "language": "typescript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "src/evaluation/adversarialSuiteRunner.ts",
+    "file": "src/evaluation/adversarialSuiteRunner.ts"
+   }
+  ],
+  "units": [
+   {
+    "file": "src/evaluation/adversarialSuiteRunner.ts",
+    "oldFile": null,
+    "name": "RunOutcome",
+    "kind": "type",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 67,
+    "line": 67
+   },
+   {
+    "file": "src/evaluation/adversarialSuiteRunner.ts",
+    "oldFile": null,
+    "name": "main",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 94,
+    "line": 99
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-24",
+  "repo": "repoguide",
+  "base": "6d3a6db6b7a37c6d2ea21cb76322ce376cb55668",
+  "head": "549ae323e99472f071e90af1acb139ed1fd574b2",
+  "language": "typescript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "src/mentor/mentorEngine.ts",
+    "file": "src/mentor/mentorEngine.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/query/contextNormalizer.ts",
+    "file": "src/query/contextNormalizer.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/query/programGraphProvider.ts",
+    "file": "src/query/programGraphProvider.ts"
+   }
+  ],
+  "units": [
+   {
+    "file": "src/mentor/mentorEngine.ts",
+    "oldFile": null,
+    "name": "MentorEngine.buildChangeRecommendation",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 95,
+    "line": 138
+   },
+   {
+    "file": "src/query/contextNormalizer.ts",
+    "oldFile": null,
+    "name": "ContextItem",
+    "kind": "type",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 3,
+    "line": 3
+   },
+   {
+    "file": "src/query/contextNormalizer.ts",
+    "oldFile": null,
+    "name": "ContextNormalizer.normalize",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 27,
+    "line": 37
+   },
+   {
+    "file": "src/query/programGraphProvider.ts",
+    "oldFile": null,
+    "name": "ProgramGraphProvider.retrieveGraphEvidence",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 118,
+    "line": 118
+   },
+   {
+    "file": "src/mentor/mentorEngine.ts",
+    "name": "INBOUND_DEPENDENT_SIGNALS",
+    "kind": "value",
+    "class": "added",
+    "line": 28
+   },
+   {
+    "file": "src/mentor/mentorEngine.ts",
+    "name": "TRANSITIVE_IMPACT_SIGNALS",
+    "kind": "value",
+    "class": "added",
+    "line": 50
+   },
+   {
+    "file": "src/query/programGraphProvider.ts",
+    "name": "queryTermsForGraph",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 171
+   },
+   {
+    "file": "src/query/programGraphProvider.ts",
+    "name": "splitIdentifier",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 184
+   },
+   {
+    "file": "src/query/programGraphProvider.ts",
+    "name": "GRAPH_QUERY_STOPWORDS",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 195
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-25",
+  "repo": "repoguide",
+  "base": "c4699714d154b20b3509d80416ffa46fdff280ff",
+  "head": "4bf62b16e78c63855fdcb5fe1029f434a1ceb873",
+  "language": "typescript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "src/query/answerGate.ts",
+    "file": "src/query/answerGate.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/test/answerGateFileUsage.test.ts",
+    "file": "src/test/answerGateFileUsage.test.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/fixtures/framework-wiring-repro/dead_standalone.py"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/fixtures/framework-wiring-repro/middleware_module.py"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/fixtures/framework-wiring-repro/router_module.py"
+   }
+  ],
+  "units": [
+   {
+    "file": "src/query/answerGate.ts",
+    "oldFile": null,
+    "name": "AnswerGate",
+    "kind": "class",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 479,
+    "line": 494
+   },
+   {
+    "file": "src/query/answerGate.ts",
+    "oldFile": null,
+    "name": "AnswerGate.verify",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 480,
+    "line": 495
+   },
+   {
+    "file": "src/query/answerGate.ts",
+    "name": "FRAMEWORK_WIRING_DEFINITION_REGEXES",
+    "kind": "value",
+    "class": "added",
+    "line": 61
+   },
+   {
+    "file": "src/query/answerGate.ts",
+    "name": "AnswerGate.isEntryPointOrFrameworkWired",
+    "kind": "method",
+    "class": "added",
+    "line": 1123
+   },
+   {
+    "file": "src/test/answerGateFileUsage.test.ts",
+    "name": "FW_FIXTURE_DIR",
+    "kind": "value",
+    "class": "added",
+    "line": 8
+   },
+   {
+    "file": "src/test/fixtures/framework-wiring-repro/dead_standalone.py",
+    "name": "app",
+    "kind": "value",
+    "class": "added",
+    "line": 4
+   },
+   {
+    "file": "src/test/fixtures/framework-wiring-repro/dead_standalone.py",
+    "name": "z",
+    "kind": "function",
+    "class": "added",
+    "line": 7
+   },
+   {
+    "file": "src/test/fixtures/framework-wiring-repro/middleware_module.py",
+    "name": "ExampleMiddleware",
+    "kind": "class",
+    "class": "added",
+    "line": 3
+   },
+   {
+    "file": "src/test/fixtures/framework-wiring-repro/middleware_module.py",
+    "name": "ExampleMiddleware.dispatch",
+    "kind": "method",
+    "class": "added",
+    "line": 4
+   },
+   {
+    "file": "src/test/fixtures/framework-wiring-repro/router_module.py",
+    "name": "router",
+    "kind": "value",
+    "class": "added",
+    "line": 3
+   },
+   {
+    "file": "src/test/fixtures/framework-wiring-repro/router_module.py",
+    "name": "y",
+    "kind": "function",
+    "class": "added",
+    "line": 5
+   },
+   {
+    "file": "src/query/answerGate.ts",
+    "name": "AnswerGate.isEntryPointFile",
+    "kind": "method",
+    "class": "removed",
+    "oldLine": 1104
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-26",
+  "repo": "repoguide",
+  "base": "424540c5e3af7338e0be20da9b0c57936d91cf63",
+  "head": "3bf24b0653da2e7b848f37513641811c62da64ce",
+  "language": "typescript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "src/query/evidencePacketBuilder.ts",
+    "file": "src/query/evidencePacketBuilder.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/query/evidencePacketBuilderDedup.test.ts"
+   }
+  ],
+  "units": [
+   {
+    "file": "src/query/evidencePacketBuilder.ts",
+    "oldFile": null,
+    "name": "EvidencePacketBuilder",
+    "kind": "class",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 52,
+    "line": 52
+   },
+   {
+    "file": "src/query/evidencePacketBuilder.ts",
+    "oldFile": null,
+    "name": "EvidencePacketBuilder.buildPacket",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 90,
+    "line": 90
+   },
+   {
+    "file": "src/query/evidencePacketBuilder.ts",
+    "oldFile": null,
+    "name": "EvidencePacketBuilder.buildExplainSelectionPacket",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 546,
+    "line": 546
+   },
+   {
+    "file": "src/query/evidencePacketBuilder.ts",
+    "name": "EvidencePacketBuilder.dedupeFactItems",
+    "kind": "method",
+    "class": "added",
+    "line": 658
+   },
+   {
+    "file": "src/test/query/evidencePacketBuilderDedup.test.ts",
+    "name": "makeTempRepo",
+    "kind": "function",
+    "class": "added",
+    "line": 27
+   },
+   {
+    "file": "src/test/query/evidencePacketBuilderDedup.test.ts",
+    "name": "confidenceThresholdRows",
+    "kind": "function",
+    "class": "added",
+    "line": 31
+   },
+   {
+    "file": "src/test/query/evidencePacketBuilderDedup.test.ts",
+    "name": "buildPacketForQuery",
+    "kind": "function",
+    "class": "added",
+    "line": 54
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-27",
+  "repo": "repoguide",
+  "base": "8c98f37c93cf65548da344349703c8f3d6176e89",
+  "head": "b3664199677a9cc6bd302107201aaf8df244ed8c",
+  "language": "typescript",
+  "files": [
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/evaluation/bm25VectorProbe.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/evaluation/craftconnectIndexRebuild.ts"
+   }
+  ],
+  "units": [
+   {
+    "file": "src/evaluation/bm25VectorProbe.ts",
+    "name": "installVscodeShim",
+    "kind": "function",
+    "class": "added",
+    "line": 12
+   },
+   {
+    "file": "src/evaluation/bm25VectorProbe.ts",
+    "name": "fakeContext",
+    "kind": "function",
+    "class": "added",
+    "line": 30
+   },
+   {
+    "file": "src/evaluation/bm25VectorProbe.ts",
+    "name": "main",
+    "kind": "function",
+    "class": "added",
+    "line": 44
+   },
+   {
+    "file": "src/evaluation/craftconnectIndexRebuild.ts",
+    "name": "installVscodeShim",
+    "kind": "function",
+    "class": "added",
+    "line": 20
+   },
+   {
+    "file": "src/evaluation/craftconnectIndexRebuild.ts",
+    "name": "main",
+    "kind": "function",
+    "class": "added",
+    "line": 39
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-28",
+  "repo": "repoguide",
+  "base": "0f84e39da127ab7c7f7fcf1abcb7a08ef31cbc51",
+  "head": "354a91fea9b0e5d1cb4181e465a1c96376c2e1d4",
+  "language": "typescript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "src/evaluation/adversarialSuiteRunner.ts",
+    "file": "src/evaluation/adversarialSuiteRunner.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/query/answerGate.ts",
+    "file": "src/query/answerGate.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/query/queryDispatcher.ts",
+    "file": "src/query/queryDispatcher.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/query/technologyClaimVerifier.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/query/technologyClaimVerifier.test.ts"
+   }
+  ],
+  "units": [
+   {
+    "file": "src/evaluation/adversarialSuiteRunner.ts",
+    "oldFile": null,
+    "name": "AdversarialQuestion",
+    "kind": "type",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 55,
+    "line": 56
+   },
+   {
+    "file": "src/evaluation/adversarialSuiteRunner.ts",
+    "oldFile": null,
+    "name": "scoreAnswer",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 84,
+    "line": 91
+   },
+   {
+    "file": "src/query/answerGate.ts",
+    "oldFile": null,
+    "name": "AnswerGate.verify",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": true,
+    "oldLine": 480,
+    "line": 481
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "oldFile": null,
+    "name": "QueryDispatcher",
+    "kind": "class",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 217,
+    "line": 218
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "oldFile": null,
+    "name": "QueryDispatcher.constructor",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 244,
+    "line": 257
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "oldFile": null,
+    "name": "QueryDispatcher.generateForPlan",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 502,
+    "line": 516
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "oldFile": null,
+    "name": "QueryDispatcher.explainSelection",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 808,
+    "line": 822
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "oldFile": null,
+    "name": "QueryDispatcher.explainSelectionResult",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 834,
+    "line": 848
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "oldFile": null,
+    "name": "QueryDispatcher.runDocumentationReport",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 885,
+    "line": 899
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "name": "QueryDispatcher.getPresentTechnologies",
+    "kind": "method",
+    "class": "added",
+    "line": 240
+   },
+   {
+    "file": "src/query/technologyClaimVerifier.ts",
+    "name": "KNOWN_TECHNOLOGY_TERMS",
+    "kind": "value",
+    "class": "added",
+    "line": 28
+   },
+   {
+    "file": "src/query/technologyClaimVerifier.ts",
+    "name": "USAGE_VERB",
+    "kind": "value",
+    "class": "added",
+    "line": 43
+   },
+   {
+    "file": "src/query/technologyClaimVerifier.ts",
+    "name": "NEGATION_REGEX",
+    "kind": "value",
+    "class": "added",
+    "line": 46
+   },
+   {
+    "file": "src/query/technologyClaimVerifier.ts",
+    "name": "TechnologyClaim",
+    "kind": "type",
+    "class": "added",
+    "line": 48
+   },
+   {
+    "file": "src/query/technologyClaimVerifier.ts",
+    "name": "PROXIMITY_WINDOW",
+    "kind": "value",
+    "class": "added",
+    "line": 60
+   },
+   {
+    "file": "src/query/technologyClaimVerifier.ts",
+    "name": "detectFabricatedTechnologyClaims",
+    "kind": "function",
+    "class": "added",
+    "line": 67
+   },
+   {
+    "file": "src/query/technologyClaimVerifier.ts",
+    "name": "TechnologyPresenceLookup",
+    "kind": "type",
+    "class": "added",
+    "line": 102
+   },
+   {
+    "file": "src/query/technologyClaimVerifier.ts",
+    "name": "resolvePresentTechnologies",
+    "kind": "function",
+    "class": "added",
+    "line": 111
+   },
+   {
+    "file": "src/test/query/technologyClaimVerifier.test.ts",
+    "name": "PRESENT_NONE",
+    "kind": "value",
+    "class": "added",
+    "line": 16
+   },
+   {
+    "file": "src/test/query/technologyClaimVerifier.test.ts",
+    "name": "PRESENT_REDIS",
+    "kind": "value",
+    "class": "added",
+    "line": 17
+   },
+   {
+    "file": "src/test/query/technologyClaimVerifier.test.ts",
+    "name": "gatePacket",
+    "kind": "function",
+    "class": "added",
+    "line": 107
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-29",
+  "repo": "repoguide",
+  "base": "ea67a8521ca5d0148dc6624e08ba664f5c78d24c",
+  "head": "d68a3cbf2de30deb5751136d772a096624399a40",
+  "language": "typescript",
+  "files": [
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "scripts/ragas_score.py"
+   },
+   {
+    "status": "M",
+    "oldFile": "scripts/run-tests.js",
+    "file": "scripts/run-tests.js"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/evaluation/ragasExport.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/evaluation/ragasExportCli.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/evaluation/types.ts",
+    "file": "src/evaluation/types.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/memory/embeddings/localEmbeddingProvider.ts",
+    "file": "src/memory/embeddings/localEmbeddingProvider.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/ollama/inferencer.ts",
+    "file": "src/ollama/inferencer.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/preparation/repositoryReadiness.ts",
+    "file": "src/preparation/repositoryReadiness.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/prompts/evidencePrompt.ts",
+    "file": "src/prompts/evidencePrompt.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/query/queryDispatcher.ts",
+    "file": "src/query/queryDispatcher.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/retrieval/crossEncoderReranker.ts",
+    "file": "src/retrieval/crossEncoderReranker.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/security/pathSafety.ts",
+    "file": "src/security/pathSafety.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/store/pathNormalization.ts",
+    "file": "src/store/pathNormalization.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/evaluation/ragasExport.test.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/ollama/connectionErrorMessages.test.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/preparation/readinessGenerationAware.test.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/test/ui/workspacePathResolver.test.ts",
+    "file": "src/test/ui/workspacePathResolver.test.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/ui/workspacePathResolver.ts",
+    "file": "src/ui/workspacePathResolver.ts"
+   }
+  ],
+  "units": [
+   {
+    "file": "src/evaluation/types.ts",
+    "oldFile": null,
+    "name": "CapturedContext",
+    "kind": "type",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 71,
+    "line": 93
+   },
+   {
+    "file": "src/memory/embeddings/localEmbeddingProvider.ts",
+    "oldFile": null,
+    "name": "LocalEmbeddingProvider.initialize",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 7,
+    "line": 7
+   },
+   {
+    "file": "src/ollama/inferencer.ts",
+    "oldFile": null,
+    "name": "streamChat",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 34,
+    "line": 34
+   },
+   {
+    "file": "src/preparation/repositoryReadiness.ts",
+    "oldFile": null,
+    "name": "inspectLogicalUnitBm25",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 170,
+    "line": 170
+   },
+   {
+    "file": "src/prompts/evidencePrompt.ts",
+    "oldFile": null,
+    "name": "PromptBudgetTelemetry",
+    "kind": "type",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 49,
+    "line": 49
+   },
+   {
+    "file": "src/prompts/evidencePrompt.ts",
+    "oldFile": null,
+    "name": "buildEvidenceMessages",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 91,
+    "line": 121
+   },
+   {
+    "file": "src/prompts/evidencePrompt.ts",
+    "oldFile": null,
+    "name": "formatPacket",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 333,
+    "line": 367
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "oldFile": null,
+    "name": "QueryDispatcher",
+    "kind": "class",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 216,
+    "line": 265
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "oldFile": null,
+    "name": "QueryDispatcher.runEvidenceQuery",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 438,
+    "line": 487
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "oldFile": null,
+    "name": "QueryDispatcher.emitFinalAnswer",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 524,
+    "line": 605
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "oldFile": null,
+    "name": "QueryDispatcher.explainSelection",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 1022,
+    "line": 1093
+   },
+   {
+    "file": "src/retrieval/crossEncoderReranker.ts",
+    "oldFile": null,
+    "name": "CrossEncoderReranker.getPipeline",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 88,
+    "line": 88
+   },
+   {
+    "file": "src/security/pathSafety.ts",
+    "oldFile": null,
+    "name": "isWithinWorkspace",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 18,
+    "line": 18
+   },
+   {
+    "file": "src/store/pathNormalization.ts",
+    "oldFile": null,
+    "name": "isWindowsStyleAbsolute",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 47,
+    "line": 49
+   },
+   {
+    "file": "src/ui/workspacePathResolver.ts",
+    "oldFile": null,
+    "name": "resolveWorkspaceFilePath",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 23,
+    "line": 23
+   },
+   {
+    "file": "scripts/ragas_score.py",
+    "name": "load_jsonl",
+    "kind": "function",
+    "class": "added",
+    "line": 36
+   },
+   {
+    "file": "scripts/ragas_score.py",
+    "name": "load_type_map",
+    "kind": "function",
+    "class": "added",
+    "line": 50
+   },
+   {
+    "file": "scripts/ragas_score.py",
+    "name": "validate_rows",
+    "kind": "function",
+    "class": "added",
+    "line": 57
+   },
+   {
+    "file": "scripts/ragas_score.py",
+    "name": "main",
+    "kind": "function",
+    "class": "added",
+    "line": 79
+   },
+   {
+    "file": "src/evaluation/ragasExport.ts",
+    "name": "RagasSample",
+    "kind": "type",
+    "class": "added",
+    "line": 12
+   },
+   {
+    "file": "src/evaluation/ragasExport.ts",
+    "name": "RagasExportDiagnostics",
+    "kind": "type",
+    "class": "added",
+    "line": 21
+   },
+   {
+    "file": "src/evaluation/ragasExport.ts",
+    "name": "formatContext",
+    "kind": "function",
+    "class": "added",
+    "line": 42
+   },
+   {
+    "file": "src/evaluation/ragasExport.ts",
+    "name": "contextsForResult",
+    "kind": "function",
+    "class": "added",
+    "line": 56
+   },
+   {
+    "file": "src/evaluation/ragasExport.ts",
+    "name": "buildRagasExport",
+    "kind": "function",
+    "class": "added",
+    "line": 76
+   },
+   {
+    "file": "src/evaluation/ragasExport.ts",
+    "name": "toJsonl",
+    "kind": "function",
+    "class": "added",
+    "line": 122
+   },
+   {
+    "file": "src/evaluation/ragasExportCli.ts",
+    "name": "CliArgs",
+    "kind": "type",
+    "class": "added",
+    "line": 17
+   },
+   {
+    "file": "src/evaluation/ragasExportCli.ts",
+    "name": "main",
+    "kind": "function",
+    "class": "added",
+    "line": 30
+   },
+   {
+    "file": "src/evaluation/ragasExportCli.ts",
+    "name": "parseArgs",
+    "kind": "function",
+    "class": "added",
+    "line": 89
+   },
+   {
+    "file": "src/evaluation/ragasExportCli.ts",
+    "name": "requireValue",
+    "kind": "function",
+    "class": "added",
+    "line": 142
+   },
+   {
+    "file": "src/evaluation/ragasExportCli.ts",
+    "name": "printHelp",
+    "kind": "function",
+    "class": "added",
+    "line": 149
+   },
+   {
+    "file": "src/evaluation/types.ts",
+    "name": "RetrievedContextText",
+    "kind": "type",
+    "class": "added",
+    "line": 83
+   },
+   {
+    "file": "src/prompts/evidencePrompt.ts",
+    "name": "packedEvidenceIds",
+    "kind": "function",
+    "class": "added",
+    "line": 113
+   },
+   {
+    "file": "src/prompts/evidencePrompt.ts",
+    "name": "buildEvidenceMessagesWithTelemetry",
+    "kind": "function",
+    "class": "added",
+    "line": 125
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "name": "buildRetrievedContexts",
+    "kind": "function",
+    "class": "added",
+    "line": 127
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "name": "QueryDispatcher.evaluationContextToken",
+    "kind": "method",
+    "class": "added",
+    "line": 571
+   },
+   {
+    "file": "src/store/pathNormalization.ts",
+    "name": "isForeignAbsolutePath",
+    "kind": "function",
+    "class": "added",
+    "line": 65
+   },
+   {
+    "file": "src/test/evaluation/ragasExport.test.ts",
+    "name": "evidence",
+    "kind": "function",
+    "class": "added",
+    "line": 19
+   },
+   {
+    "file": "src/test/evaluation/ragasExport.test.ts",
+    "name": "result",
+    "kind": "function",
+    "class": "added",
+    "line": 101
+   },
+   {
+    "file": "src/test/evaluation/ragasExport.test.ts",
+    "name": "run",
+    "kind": "function",
+    "class": "added",
+    "line": 121
+   },
+   {
+    "file": "src/test/ollama/connectionErrorMessages.test.ts",
+    "name": "ctx",
+    "kind": "function",
+    "class": "added",
+    "line": 19
+   },
+   {
+    "file": "src/test/ollama/connectionErrorMessages.test.ts",
+    "name": "drain",
+    "kind": "function",
+    "class": "added",
+    "line": 33
+   },
+   {
+    "file": "src/test/preparation/readinessGenerationAware.test.ts",
+    "name": "makeRepo",
+    "kind": "function",
+    "class": "added",
+    "line": 29
+   },
+   {
+    "file": "src/test/preparation/readinessGenerationAware.test.ts",
+    "name": "statusOf",
+    "kind": "function",
+    "class": "added",
+    "line": 36
+   }
+  ],
+  "parseErrors": []
+ },
+ {
+  "id": "S4-30",
+  "repo": "repoguide",
+  "base": "c786078d174cc9e211a63aef4f842e6af4631581",
+  "head": "1eda8e99573c2afd1caec64e6f037b5d37886ae1",
+  "language": "typescript",
+  "files": [
+   {
+    "status": "M",
+    "oldFile": "src/extension.ts",
+    "file": "src/extension.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/mcp/dependentsResponseBuilder.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/mcp/indexAge.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/mcp/lastChatEvidenceResponseBuilder.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/mcp/mcpServer.ts",
+    "file": "src/mcp/mcpServer.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/query/queryDispatcher.ts",
+    "file": "src/query/queryDispatcher.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/query/queryEvidenceExporter.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/test/__mocks__/vscode.ts",
+    "file": "src/test/__mocks__/vscode.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/mcp/dependentsResponseBuilder.test.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/mcp/indexAge.test.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/mcp/lastChatEvidenceResponseBuilder.test.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/test/phase0Panels.test.ts",
+    "file": "src/test/phase0Panels.test.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/query/queryDispatcherEvidenceExport.test.ts"
+   },
+   {
+    "status": "A",
+    "oldFile": null,
+    "file": "src/test/query/queryEvidenceExporter.test.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/test/ui/phase10Panels.test.ts",
+    "file": "src/test/ui/phase10Panels.test.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/test/webviews/gateStatusRendering.test.ts",
+    "file": "src/test/webviews/gateStatusRendering.test.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "src/ui/phase10Panels.ts",
+    "file": "src/ui/phase10Panels.ts"
+   },
+   {
+    "status": "M",
+    "oldFile": "webviews/sidebar/gateStatusRendering.js",
+    "file": "webviews/sidebar/gateStatusRendering.js"
+   },
+   {
+    "status": "M",
+    "oldFile": "webviews/sidebar/sidebar.js",
+    "file": "webviews/sidebar/sidebar.js"
+   }
+  ],
+  "units": [
+   {
+    "file": "src/extension.ts",
+    "oldFile": null,
+    "name": "activate",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 126,
+    "line": 126
+   },
+   {
+    "file": "src/mcp/mcpServer.ts",
+    "oldFile": null,
+    "name": "main",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 183,
+    "line": 187
+   },
+   {
+    "file": "src/query/queryDispatcher.ts",
+    "oldFile": null,
+    "name": "QueryDispatcher.emitFinalAnswer",
+    "kind": "method",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 297,
+    "line": 298
+   },
+   {
+    "file": "src/test/__mocks__/vscode.ts",
+    "oldFile": null,
+    "name": "vscode",
+    "kind": "value",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 1,
+    "line": 1
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "oldFile": null,
+    "name": "WebviewMessage",
+    "kind": "type",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 12,
+    "line": 9
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "oldFile": null,
+    "name": "PanelDeps",
+    "kind": "type",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 19,
+    "line": 15
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "oldFile": null,
+    "name": "registerPhase10Panels",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 33,
+    "line": 26
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "oldFile": null,
+    "name": "handleMessage",
+    "kind": "function",
+    "class": "modified",
+    "signatureChanged": false,
+    "oldLine": 131,
+    "line": 73
+   },
+   {
+    "file": "src/mcp/dependentsResponseBuilder.ts",
+    "name": "DependentRelationship",
+    "kind": "type",
+    "class": "added",
+    "line": 18
+   },
+   {
+    "file": "src/mcp/dependentsResponseBuilder.ts",
+    "name": "RELATIONSHIP_BY_SIGNAL",
+    "kind": "value",
+    "class": "added",
+    "line": 20
+   },
+   {
+    "file": "src/mcp/dependentsResponseBuilder.ts",
+    "name": "DependentDetail",
+    "kind": "type",
+    "class": "added",
+    "line": 28
+   },
+   {
+    "file": "src/mcp/dependentsResponseBuilder.ts",
+    "name": "DependentsResponse",
+    "kind": "type",
+    "class": "added",
+    "line": 35
+   },
+   {
+    "file": "src/mcp/dependentsResponseBuilder.ts",
+    "name": "buildDependentsResponse",
+    "kind": "function",
+    "class": "added",
+    "line": 41
+   },
+   {
+    "file": "src/mcp/indexAge.ts",
+    "name": "IndexAgeInfo",
+    "kind": "type",
+    "class": "added",
+    "line": 14
+   },
+   {
+    "file": "src/mcp/indexAge.ts",
+    "name": "computeIndexAge",
+    "kind": "function",
+    "class": "added",
+    "line": 19
+   },
+   {
+    "file": "src/mcp/lastChatEvidenceResponseBuilder.ts",
+    "name": "LastChatEvidenceResponse",
+    "kind": "type",
+    "class": "added",
+    "line": 12
+   },
+   {
+    "file": "src/mcp/lastChatEvidenceResponseBuilder.ts",
+    "name": "parseLimitArgument",
+    "kind": "function",
+    "class": "added",
+    "line": 24
+   },
+   {
+    "file": "src/mcp/lastChatEvidenceResponseBuilder.ts",
+    "name": "buildLastChatEvidenceResponse",
+    "kind": "function",
+    "class": "added",
+    "line": 30
+   },
+   {
+    "file": "src/query/queryEvidenceExporter.ts",
+    "name": "QUERY_EVIDENCE_SCHEMA",
+    "kind": "value",
+    "class": "added",
+    "line": 27
+   },
+   {
+    "file": "src/query/queryEvidenceExporter.ts",
+    "name": "QUERY_EVIDENCE_MAX_ENTRIES",
+    "kind": "value",
+    "class": "added",
+    "line": 28
+   },
+   {
+    "file": "src/query/queryEvidenceExporter.ts",
+    "name": "QUERY_EVIDENCE_FILENAME",
+    "kind": "value",
+    "class": "added",
+    "line": 29
+   },
+   {
+    "file": "src/query/queryEvidenceExporter.ts",
+    "name": "QueryEvidenceReference",
+    "kind": "type",
+    "class": "added",
+    "line": 31
+   },
+   {
+    "file": "src/query/queryEvidenceExporter.ts",
+    "name": "QueryEvidenceEntry",
+    "kind": "type",
+    "class": "added",
+    "line": 40
+   },
+   {
+    "file": "src/query/queryEvidenceExporter.ts",
+    "name": "referenceKey",
+    "kind": "function",
+    "class": "added",
+    "line": 55
+   },
+   {
+    "file": "src/query/queryEvidenceExporter.ts",
+    "name": "toReferences",
+    "kind": "function",
+    "class": "added",
+    "line": 59
+   },
+   {
+    "file": "src/query/queryEvidenceExporter.ts",
+    "name": "buildEntry",
+    "kind": "function",
+    "class": "added",
+    "line": 88
+   },
+   {
+    "file": "src/query/queryEvidenceExporter.ts",
+    "name": "readQueryEvidence",
+    "kind": "function",
+    "class": "added",
+    "line": 126
+   },
+   {
+    "file": "src/query/queryEvidenceExporter.ts",
+    "name": "exportQueryEvidence",
+    "kind": "function",
+    "class": "added",
+    "line": 147
+   },
+   {
+    "file": "src/test/mcp/dependentsResponseBuilder.test.ts",
+    "name": "item",
+    "kind": "function",
+    "class": "added",
+    "line": 12
+   },
+   {
+    "file": "src/test/mcp/indexAge.test.ts",
+    "name": "makeTempDir",
+    "kind": "function",
+    "class": "added",
+    "line": 12
+   },
+   {
+    "file": "src/test/mcp/lastChatEvidenceResponseBuilder.test.ts",
+    "name": "makePlan",
+    "kind": "function",
+    "class": "added",
+    "line": 9
+   },
+   {
+    "file": "src/test/mcp/lastChatEvidenceResponseBuilder.test.ts",
+    "name": "makePacket",
+    "kind": "function",
+    "class": "added",
+    "line": 17
+   },
+   {
+    "file": "src/test/mcp/lastChatEvidenceResponseBuilder.test.ts",
+    "name": "makeGateResult",
+    "kind": "function",
+    "class": "added",
+    "line": 20
+   },
+   {
+    "file": "src/test/mcp/lastChatEvidenceResponseBuilder.test.ts",
+    "name": "entryFor",
+    "kind": "function",
+    "class": "added",
+    "line": 23
+   },
+   {
+    "file": "src/test/mcp/lastChatEvidenceResponseBuilder.test.ts",
+    "name": "FIVE_ENTRIES",
+    "kind": "value",
+    "class": "added",
+    "line": 27
+   },
+   {
+    "file": "src/test/query/queryDispatcherEvidenceExport.test.ts",
+    "name": "stubContext",
+    "kind": "function",
+    "class": "added",
+    "line": 32
+   },
+   {
+    "file": "src/test/query/queryDispatcherEvidenceExport.test.ts",
+    "name": "makeDegenerateExecutionPlan",
+    "kind": "function",
+    "class": "added",
+    "line": 62
+   },
+   {
+    "file": "src/test/query/queryDispatcherEvidenceExport.test.ts",
+    "name": "makeDispatcher",
+    "kind": "function",
+    "class": "added",
+    "line": 99
+   },
+   {
+    "file": "src/test/query/queryDispatcherEvidenceExport.test.ts",
+    "name": "drain",
+    "kind": "function",
+    "class": "added",
+    "line": 110
+   },
+   {
+    "file": "src/test/query/queryDispatcherEvidenceExport.test.ts",
+    "name": "patchSynthesize",
+    "kind": "function",
+    "class": "added",
+    "line": 118
+   },
+   {
+    "file": "src/test/query/queryDispatcherEvidenceExport.test.ts",
+    "name": "makeTempRepoguideDir",
+    "kind": "function",
+    "class": "added",
+    "line": 126
+   },
+   {
+    "file": "src/test/query/queryEvidenceExporter.test.ts",
+    "name": "makeItem",
+    "kind": "function",
+    "class": "added",
+    "line": 24
+   },
+   {
+    "file": "src/test/query/queryEvidenceExporter.test.ts",
+    "name": "makePlan",
+    "kind": "function",
+    "class": "added",
+    "line": 41
+   },
+   {
+    "file": "src/test/query/queryEvidenceExporter.test.ts",
+    "name": "makePacket",
+    "kind": "function",
+    "class": "added",
+    "line": 60
+   },
+   {
+    "file": "src/test/query/queryEvidenceExporter.test.ts",
+    "name": "makeGateResult",
+    "kind": "function",
+    "class": "added",
+    "line": 75
+   },
+   {
+    "file": "src/test/query/queryEvidenceExporter.test.ts",
+    "name": "makeTempRepoguideDir",
+    "kind": "function",
+    "class": "added",
+    "line": 192
+   },
+   {
+    "file": "src/test/query/queryEvidenceExporter.test.ts",
+    "name": "entryFor",
+    "kind": "function",
+    "class": "added",
+    "line": 196
+   },
+   {
+    "file": "src/test/ui/phase10Panels.test.ts",
+    "name": "fakeWebviewPanel",
+    "kind": "function",
+    "class": "added",
+    "line": 26
+   },
+   {
+    "file": "src/test/ui/phase10Panels.test.ts",
+    "name": "PANEL_OPENING_COMMANDS",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 7
+   },
+   {
+    "file": "src/test/ui/phase10Panels.test.ts",
+    "name": "makeDeps",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 19
+   },
+   {
+    "file": "src/test/ui/phase10Panels.test.ts",
+    "name": "tempDirs",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 55
+   },
+   {
+    "file": "src/test/ui/phase10Panels.test.ts",
+    "name": "makeTempWorkspace",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 64
+   },
+   {
+    "file": "src/test/ui/phase10Panels.test.ts",
+    "name": "writeRealFile",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 72
+   },
+   {
+    "file": "src/test/ui/phase10Panels.test.ts",
+    "name": "writeAnnotation",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 81
+   },
+   {
+    "file": "src/test/ui/phase10Panels.test.ts",
+    "name": "makeRealDeps",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 99
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "orientationPanel",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 29
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "maybeShowOrientationOnOpen",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 49
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "hasValidAnnotations",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 59
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "showOrientationPanel",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 78
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "buildCapabilitiesSection",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 211
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "buildOrientationHtml",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 241
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "PROJECT_SYNTHESIS_UNAVAILABLE",
+    "kind": "value",
+    "class": "removed",
+    "oldLine": 491
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "readProjectSummary",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 493
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "entryPointDisplayPath",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 506
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "fileExistsInWorkspace",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 519
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "readEntryPoints",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 531
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "readJson",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 568
+   },
+   {
+    "file": "src/ui/phase10Panels.ts",
+    "name": "unwrap",
+    "kind": "function",
+    "class": "removed",
+    "oldLine": 577
+   }
+  ],
+  "parseErrors": []
+ }
+]
