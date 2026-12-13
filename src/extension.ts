@@ -32,6 +32,7 @@ import {
     MCP_NOT_INDEXED_WARNING
 } from './mcp/mcpConfigBuilder';
 import { registerGitWatcher } from './watchers/gitWatcher';
+import { registerExternalWriteWatcher } from './changes/externalWriteWatcher';
 import { QACache } from './cache/qaCache';
 import { QAGenerator } from './cache/qaGenerator';
 import { ComprehensionQAGenerator } from './cache/comprehensionQAGenerator';
@@ -612,6 +613,11 @@ export async function activate(context: vscode.ExtensionContext) {
             );
             gitWatcherRegistered = true;
         };
+
+        // T-020: files written outside the editor (a terminal agent) mark the working tree
+        // "changed since last briefing". Registered whether or not an index exists (the briefing
+        // reads changed files from disk); it never starts a re-index.
+        context.subscriptions.push(registerExternalWriteWatcher(workspaceRoot, repoGuideContext.logger));
 
         // Assigned once the dispatcher is constructed further down. Declared here because
         // reloadPostIndexArtifacts() needs to reach it, and the STARTUP rebuild runs before

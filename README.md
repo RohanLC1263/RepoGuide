@@ -135,6 +135,36 @@ This has not yet been cleaned up at the repo level (the dead `better-sqlite3` de
 
 ---
 
+## Try it: what changed since you last looked
+
+A command-line briefing of what changed in a repository, unit by unit, from git and the files on disk. It needs no model and no index, and it sends nothing anywhere.
+
+```bash
+npm install && npm run compile          # once
+npm run changes -- <repoPath>                       # since you last marked it read (first run: since HEAD)
+npm run changes -- <repoPath> --base <sha>          # since a commit
+npm run changes -- <repoPath> --base date:2026-12-01
+npm run changes -- <repoPath> --base branch:main    # since the branch point with main
+npm run changes -- <repoPath> --json                # the Briefing object as JSON
+npm run changes -- <repoPath> --mark-read           # print, then move the "last read" marker to now
+```
+
+What you get:
+- **Units:** each changed function, method, class, constant, interface or type, with its kind: added, removed, signature changed, body changed, or moved/renamed.
+- **Facts:** for TypeScript, JavaScript and Python, the value, condition or call that changed, for example `MAX_RETRIES changed from 5 to 3 (payments/retry.ts:12)`. Other languages are reported at unit level and labelled as such.
+- **Callers and importers:** taken from the program graph when `.repoguide/graph/graph.json` exists, and labelled `precise` or `heuristic`. Without an index they come from a text search and are all labelled `heuristic`. The output always says which source was used.
+- **Your uncommitted work is included:** the working tree, untracked files too, with each line marked "(uncommitted)". `--no-working-tree` leaves it out.
+
+Each briefing states its range: the base, the HEAD it was compared to, and whether the working tree was included. It ends with "How this was checked". Viewing never moves the marker; only `--mark-read` does. The marker lives in `.repoguide/briefing/marker.json`, which git ignores.
+
+**Time** (T-020, Windows laptop, no index):
+- axios (72k tracked lines, 38k of them JS/TS): 4.0 s for the last 10 commits (25 changed files) and 9.9 s for the last 50 (116 files).
+- This repository (126k lines of TS, at `4fb30713`): 8.7 s for the last 3 commits (30 files) and 25.5 s for the last 10 (169 files).
+
+Most of the time (75-80% on this repository) goes to finding callers by text search. A range of a few files takes 1 to 3 s. Limit: 2,000 changed files; files beyond the limit are listed as not analysed.
+
+---
+
 ## Usage
 
 ### First Launch

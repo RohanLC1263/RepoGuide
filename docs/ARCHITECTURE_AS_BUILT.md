@@ -94,6 +94,7 @@ MCP server ---+--> QueryDispatcher |
 | `src/mcp/mcpServer.ts` `main()` | A stdio MCP server: `node out/mcp/mcpServer.js --workspaceRoot <p> --repoguideDir <p>`. It reads an existing index (`assertRepositoryReady`) and **never builds one**. 7 tools: `ask_repoguide`, `gather_evidence`, `retrieve_raw_evidence`, `get_dependents`, `get_dependencies`, `get_facts`, `get_last_chat_evidence`. | [source] `src/mcp/mcpServer.ts:197-260`, tools `:447`, handlers `:585-797` |
 | Webviews | Sidebar chat (`webviews/sidebar/*`, served by `src/ui/sidebarProvider.ts`); explain panel; doc report panel; phase-10 panels (investigation, plan analysis); memory explorer; index health panel. All are started from `extension.ts`. | [source] `src/extension.ts:913, 1255-1265` |
 | Commands with their own answer surfaces | `repoguide.explain` (explain selection), `repoguide.docreport` (documentation report), `repoguide.investigateLastError` (`InvestigationEngine`), plan analysis (`PlanAnalyzer`). | [source] `src/extension.ts:989, 1198, 1347`; `src/ui/phase10Panels.ts:124` |
+| `src/changes/changesCli.ts` `main()` (T-020) | The change briefing CLI: `npm run changes -- <repoPath> [--base last\|<sha>\|date:<iso>\|branch:<name>] [--json] [--mark-read] [--no-working-tree]`. Deterministic, no model, no index required. See §4.4. | [source] `src/changes/changesCli.ts`, `package.json` script `changes` |
 | Evaluation harness (not production) | `npm run eval:*` / `*:smoke` scripts run `out/evaluation/*.js` (cli, evidenceEvalRunner, stabilityRunner, adversarialSuiteRunner, ...). `scripts/run_benchmark.js` and the stage-2 scripts load `out/` modules directly. The eval CLI installs a `vscode` shim. | [source] `package.json` scripts; `src/evaluation/cli.ts:163-172` |
 | Tests | `npm run test:unit` (node + mocha), `test:jest`, `test:edh` (real Extension Development Host). | [source] `package.json` scripts |
 
@@ -425,6 +426,21 @@ User -> QueryDispatcher -> ExecutionPlanner (3B intent; 7B plan if complex)
 - The graph-only answers measured on 2026-11-01 (`docs/engineering-log/14B_GRAPHONLY_RESULTS_2026-10-31.md`) exist **only as an evaluation script** (`scripts/graph_only_answers.js`); they are not in the product.
 - The only deterministic graph outputs in the product are the MCP tools above, for an external agent to reason over.
 
+### 4.4 Change briefing core (T-020) [source; verified-live in `docs/tasks/T-020-briefing-core.report.md`]
+
+A briefing of what changed in a range, per ADR-009. It is deterministic: no model is called anywhere in `src/changes/`, and the text comes from fixed template sentences. Entry points: the CLI (§2.1), and from the extension only the external-write watcher below. The Changes view, model summaries, why-notes and MCP `get_changes` are not built. `DailyBriefService` is unchanged and still separate (ledger R0-11).
+
+| Step | Module | What it does |
+|---|---|---|
+| Range | `rangeResolver.ts` | Resolves the bases `last_briefing`, `commit`, `date` and `branch_point` to a sha. A future date resolves to HEAD. The working tree (staged, unstaged, untracked) is included by default. The marker `.repoguide/briefing/marker.json` holds the HEAD sha plus a snapshot of the uncommitted files at mark time, at most 2,000 files and 50 MB. It moves only on `--mark-read`, never on viewing. |
+| Diff | `diffReader.ts`, `gitRunner.ts` | `git diff -z --name-status --find-renames` and `--unified=0`, run without a shell (`-c core.quotePath=false --no-optional-locks`) and streamed. Budgets: 2,000 files and 50,000 hunks; files past the budget are listed as not analysed. |
+| Units | `unitModel.ts`, plus `extractTopLevelDeclarations` in `indexing/logicalUnitExtractor.ts` | Both sides are parsed from git or disk, never from the index (F-03). A unit is a top-level or class-member definition: function, method, class, constant, TS interface, type alias or enum. Tier 1 (TS/JS, Python) adds values, conditions and calls from its own tree-sitter walk (`attachFactItems`). Tier 2 languages are unit-level and labelled. |
+| Classify | `unitDiff.ts` | `added`, `removed`, `signature_changed`, `body_changed`, `moved`. A rename or cross-file move is identical text with the name masked. |
+| Facts | `factDiff.ts` | Tier 1: `value_changed`, `condition_changed`, `condition_added`, `condition_removed`, `call_added`, `call_removed`. Conditions are paired by an LCS plus identifier overlap. |
+| Impact | `impact.ts` | Callers and importers from the existing program graph (`.repoguide/graph/graph.json`; no second graph). Edges are labelled `precise` when resolved by `self_method`, `same_file` or `import`, else `heuristic`. A caller file changed after the graph was built is re-checked on disk. Without a graph, `git grep` text search is used, labelled `heuristic`. The coverage note always says which source ran; there is no silent empty list. |
+| Group and render | `briefingBuilder.ts`, `briefingRenderer.ts` | Groups are areas (directories), with tests grouped separately, ranked by callers and then facts. The output is the `Briefing` / `ChangeFact` JSON (`changeTypes.ts`) or plain text ending in "How this was checked". |
+| Watcher | `externalWriteMonitor.ts` (pure), `externalWriteWatcher.ts` (registered in `extension.ts` `activate`) | Watches files written outside the editor, for example by a terminal agent. Debounce 1.5 s; editor saves are ignored for 3 s; `.git/`, `.repoguide/`, `node_modules/` and build output are ignored. It shows a status bar count and resets when the marker file changes. It does **not** re-index in the foreground or run a briefing. |
+
 ---
 
 ## Part 5. The model, the network and privacy
@@ -466,6 +482,7 @@ User -> QueryDispatcher -> ExecutionPlanner (3B intent; 7B plan if complex)
 - `logs/repoguide-<date>.log` gets the question's query type, symbol hints, errors with file paths and line numbers (`queryDispatcher.ts:1034-1038`), rotated by date (`repoguideLogger.ts:148-156`).
 - `feedback/feedback_events.jsonl` gets query text, cited files and file-open events (`feedbackCaptureService.ts:90-110, 284`).
 - `last_query_evidence.json` gets the last question, answer and evidence (`queryEvidenceExporter.ts:170-195`).
+- `briefing/marker.json` (T-020) gets, on `--mark-read` only, the full text of every uncommitted file at that moment (at most 2,000 files and 50 MB), so that the next briefing can diff against it. It is under the git-ignored `.repoguide/` (T-019) and is never sent anywhere.
 - stderr (the VS Code output channel or the MCP client's log): model name, message count and prompt size per call (`inferencer.ts:95-98`).
 - **Evidence ids and paths are repo-relative (T-005, 2026-12-11; ledger #88 and #108 fixed).** Before, ids embedded absolute local paths (3 of 76 item ids in the `s2_ws_2` packet; 509 of 11,506 ids on a fresh ws capture). Now:
   - One converter, `toRepoRelativePath` (`store/pathNormalization.ts`), gives every evidence `file`, id, provenance and canonical-source field a repo-relative, forward-slashed, normalised path. The root prefix is matched case-insensitively for Windows-style paths. A path outside the root becomes `<outside-repo>/<8-hex digest>/<basename>`, never the path itself.

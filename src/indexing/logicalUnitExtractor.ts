@@ -152,6 +152,143 @@ export function extractLogicalUnits(filePath: string, content: string, language:
     }
 }
 
+/**
+ * One top-level value declaration (T-020, change briefing). `extractLogicalUnits` groups
+ * consecutive declarations into one `constant_block` unit named after the first; the briefing
+ * needs one entry per declared name so that "`MAX_RETRIES` changed" names the right constant.
+ * Read-only view of the same tree-sitter parse; it does not change what the index stores.
+ */
+export interface TopLevelDeclaration {
+    names: string[];
+    /** 1-based; the whole statement when it declares one variable, else the declarator. */
+    startLine: number;
+    endLine: number;
+    /** `require(...)` / `import(...)` initialisers: imports, not values. */
+    isImport: boolean;
+    /** Arrow function, function or generator expression initialiser. */
+    isFunctionValue: boolean;
+    /** Object literal initialiser (its function-valued members are method units). */
+    isObjectLiteral: boolean;
+    /**
+     * `value` for variables and assignments. `type` (interface, type alias, enum) and `function`
+     * (generator function declaration) are declarations `extractLogicalUnits` does not emit as
+     * units; the briefing needs them to report a changed interface or generator.
+     */
+    declKind: 'value' | 'type' | 'function';
+}
+
+export function extractTopLevelDeclarations(filePath: string, content: string, language: string): TopLevelDeclaration[] {
+    if (!['python', 'typescript', 'javascript'].includes(language) || content.length === 0 || looksBinary(content)) {
+        return [];
+    }
+    const languageModule = getTreeSitterLanguage(language);
+    if (!languageModule) {
+        return [];
+    }
+    try {
+        const parser = new Parser();
+        parser.setLanguage(languageModule);
+        const tree = parseSourceSafely(parser, content);
+        if (!tree) {
+            return [];
+        }
+        const topLevelNodes = namedChildren(tree.rootNode);
+        const line = (n: SyntaxNode, end = false) => (end ? n.endPosition.row : n.startPosition.row) + 1;
+        const out: TopLevelDeclaration[] = [];
+        if (language === 'python') {
+            for (const node of topLevelNodes.filter(isTopLevelAssignment)) {
+                const names = extractAssignedNames(node, content);
+                if (names.length > 0) {
+                    out.push({ names, startLine: line(node), endLine: line(node, true), isImport: false, isFunctionValue: false, isObjectLiteral: false, declKind: 'value' });
+                }
+            }
+            return out;
+        }
+        for (const node of topLevelNodes) {
+            const declaration = node.type === 'export_statement' ? firstNamedChild(node) : node;
+            if (!declaration) {
+                continue;
+            }
+            if (['interface_declaration', 'type_alias_declaration', 'enum_declaration', 'generator_function_declaration'].includes(declaration.type)) {
+                const nameNode = declaration.childForFieldName('name');
+                if (nameNode) {
+                    out.push({
+                        names: [content.slice(nameNode.startIndex, nameNode.endIndex)], startLine: line(node), endLine: line(node, true),
+                        isImport: false, isFunctionValue: false, isObjectLiteral: false,
+                        declKind: declaration.type === 'generator_function_declaration' ? 'function' : 'type'
+                    });
+                }
+                continue;
+            }
+            if (declaration.type === 'lexical_declaration' || declaration.type === 'variable_declaration') {
+                const declarators = tsJsVariableDeclarators(declaration);
+                for (const declarator of declarators) {
+                    const nameNode = declarator.childForFieldName('name') ?? firstNamedChild(declarator);
+                    const value = declarator.childForFieldName('value');
+                    const names = nameNode ? uniqueStrings(collectBindingNames(nameNode, content)) : [];
+                    if (names.length === 0) {
+                        continue;
+                    }
+                    const span = declarators.length === 1 ? node : declarator;
+                    out.push({
+                        names,
+                        startLine: line(span),
+                        endLine: line(span, true),
+                        isImport: Boolean(value && isRequireOrDynamicImport(value, content)),
+                        isFunctionValue: Boolean(value && TS_JS_FUNCTION_VALUE_TYPES.has(value.type)),
+                        isObjectLiteral: value?.type === 'object',
+                        declKind: 'value'
+                    });
+                }
+                continue;
+            }
+            if (declaration.type === 'expression_statement') {
+                const assignment = firstNamedChild(declaration);
+                const left = assignment?.type === 'assignment_expression' ? assignment.childForFieldName('left') : null;
+                const right = assignment?.type === 'assignment_expression' ? assignment.childForFieldName('right') : null;
+                const match = left ? /^(?:module\.)?exports\.([A-Za-z_$][\w$]*)$/.exec(content.slice(left.startIndex, left.endIndex)) : null;
+                if (match && right && !TS_JS_FUNCTION_VALUE_TYPES.has(right.type)) {
+                    out.push({
+                        names: [match[1]], startLine: line(node), endLine: line(node, true),
+                        isImport: isRequireOrDynamicImport(right, content), isFunctionValue: false, isObjectLiteral: right.type === 'object',
+                        declKind: 'value'
+                    });
+                }
+            }
+        }
+        return out;
+    } catch {
+        return [];
+    }
+}
+
+function collectBindingNames(node: SyntaxNode, content: string): string[] {
+    const names: string[] = [];
+    walk(node, child => {
+        if (child.type === 'identifier' || child.type === 'shorthand_property_identifier_pattern') {
+            names.push(content.slice(child.startIndex, child.endIndex));
+        }
+    });
+    return names;
+}
+
+function isRequireOrDynamicImport(node: SyntaxNode, content: string): boolean {
+    let current: SyntaxNode | null = node;
+    while (current && (current.type === 'await_expression' || current.type === 'parenthesized_expression' || current.type === 'member_expression' || current.type === 'call_expression')) {
+        if (current.type === 'call_expression') {
+            const fn = current.childForFieldName('function');
+            const fnText = fn ? content.slice(fn.startIndex, fn.endIndex) : '';
+            if (fnText === 'require' || fnText === 'import') {
+                return true;
+            }
+            current = fn;
+            continue;
+        }
+        current = current.type === 'member_expression' ? current.childForFieldName('object') : firstNamedChild(current) ?? null;
+    }
+    return false;
+}
+
 export async function extractLogicalUnitsFromFile(
     filePath: string,
     repoRoot: string

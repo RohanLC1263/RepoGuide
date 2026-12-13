@@ -366,6 +366,7 @@
     "eval:stability:craftconnect": "npm run compile && node out/evaluation/stabilityRunner.js --suite craftconnect",
     "eval:adversarial": "npm run compile && node out/evaluation/adversarialSuiteRunner.js",
     "mcp": "node out/mcp/mcpServer.js",
+    "changes": "node out/changes/changesCli.js",
     "test:jest": "node scripts/run-tests.js jest"
   },
   "devDependencies": {
