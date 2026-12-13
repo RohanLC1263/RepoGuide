@@ -33,6 +33,9 @@ This is the actual mechanism, not marketing language -- it was built, broken, an
 ### Call-graph questions answered without a model
 "What calls `Cache.incr`?" and "What does `WebSocket.send` call?" are answered straight from the call graph RepoGuide builds while indexing, with no model call. The answer starts with "Computed from your code's call graph (no model used).", lists each caller or callee with file and line, marks lower-confidence links, and ends with what the graph covers. If a name is defined more than once, every definition is listed separately. If the name is not defined anywhere, RepoGuide says so and lists similar names, but it never guesses which one you meant. Measured on 28 call-graph questions over three open-source repos: 20 fully correct, 7 partly correct, 1 wrong, 0 false claims (`docs/tasks/T-021-answerer-contract-relations.report.md`).
 
+### "Where is X?" and "Is X used anywhere?" answered without a model
+"Where is `sendAfterClose` defined?" is answered from the index (and, for names the index lacks, from a text search of the working tree, labelled lower confidence). "Is `perMessageDeflate` used anywhere?" and "Does the code use Redis?" are answered by a `git grep` of the working tree. Neither calls a model. When nothing is found, the answer says "Not found in the code that was searched", lists what was searched and what was not (git-ignored files, binary files, submodules, other names or wordings), and lists possible matches outside product code (tests, docs, comments and docstrings, config, git-ignored files). It never says "dead code" or "unused". A text search only finds the words it was given: on 46 pre-registered questions over three open-source repos, 1 existing feature was reported as not found because the code uses a different word ("items" for "entries"); locate was 15/15 correct (`docs/tasks/T-022-locate-existence.report.md`).
+
 ### 7 languages with real structural understanding
 TypeScript, JavaScript, Python, Java, Go, Rust, C++, and C# get real tree-sitter AST parsing and structural fact extraction (assignments, calls, imports, fallback/try-except chains, environment variable reads) -- this is what AnswerGate's numeric/quote checks verify against. Kotlin also parses via the Java grammar. Ruby, PHP, and Swift are indexed as plain text (no AST, no structural facts) since no tree-sitter grammar is wired in for them yet.
 
@@ -250,6 +253,8 @@ MCP server must be restarted** to see the new index; there is no way to refresh 
 | `retrieve_raw_evidence` | Raw, line-addressed code chunks/facts/community summaries -- no synthesis | Locating relevant code before making a change. Always `Read` the actual file afterward -- evidence content is index-time text and can lag the real file. |
 | `get_dependents` | Every caller/reader/importer/instantiator/fallback-consumer of a symbol or file, each with its own file/symbol/line | Impact analysis before modifying any exported/shared symbol -- "what could break if I change this." |
 | `get_dependencies` | The reverse of `get_dependents`: what a symbol or file itself calls/reads/imports/instantiates/falls back to, each with its file/symbol/line and relationship | Understanding what a symbol relies on before refactoring or removing something it uses -- "what would I break in the other direction." |
+| `find_definition` | `{symbol, file?}` → where the symbol is defined: status, every definition with repo-relative file:line, similar names when not found, and what was searched. No model. | "Where is X defined?" without paying for synthesis; the same answer `ask_repoguide` gives for that question. |
+| `check_existence` | `{symbol?, description?}` → whether product code contains it: matches with file:line, or "not found" with what was searched, what was not, and possible matches in tests/docs/comments/config/git-ignored files. No model. | "Is X used anywhere?", "Does the code use Redis?". A text search: a feature written with other words can be missed, so read `result.search.notSearched`. |
 | `get_facts` | AST-derived structured facts (numeric thresholds, call sites, guard clauses) | Looking up a specific configured value or constant with its real source location. |
 | `get_last_chat_evidence` | The last up-to-10 chat/`ask_repoguide` answers, newest first, each with its question, answer, and the file/line references that supported it (references only, not content) | Reusing context the user just discussed in RepoGuide chat instead of rediscovering it independently -- pull this first if the conversation suggests they were just asking RepoGuide about the area you're about to touch. |
 
@@ -280,6 +285,9 @@ being technically connectable:
 - `ask_repoguide` answers "What calls X?" / "What does X call?" from the call graph with no
   model; its `answer_route.answerer_result` carries the status (`complete`, `partial`,
   `ambiguous_subject`, `not_found`, ...) and the candidates when the name is ambiguous.
+- `find_definition` (where is X defined?) and `check_existence` (is X used anywhere? does the
+  code do Y?) compute their answers with no model; a "not found" result lists what was searched
+  and what was not, so read `result.search` before treating it as absence.
 - Use `ask_repoguide` only for orientation questions ("where does X live"). Check its
   `gateStatus.outcome`, and never trust its claims about conditional/branch behavior without
   reading the condition yourself.
