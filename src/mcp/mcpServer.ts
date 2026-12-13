@@ -184,6 +184,8 @@ import { assertRepositoryReady, buildRepositoryReadinessReport, writeRepositoryR
 import { relationsQuestionText } from '../answerers/relations/relationsAnswerer';
 import { locateQuestionText } from '../answerers/locate/locateAnswerer';
 import { existenceQuestionText } from '../answerers/existence/existenceAnswerer';
+import { valueQuestionText } from '../answerers/value/valueAnswerer';
+import { impactQuestionText } from '../answerers/impact/impactAnswerer';
 import { AnswerRoute } from '../answerers/answererTypes';
 import { processAskRepoguideTokens } from './askRepoguideTokenProcessor.js';
 import { buildDependentsResponse } from './dependentsResponseBuilder.js';
@@ -546,6 +548,30 @@ async function main() {
             }
         },
         {
+            name: "get_value",
+            description: "What is the value or default of a constant, setting, parameter default or environment-variable fallback? Computed from a whole-word text search of the working tree (Python, JavaScript, TypeScript) and the indexed facts, with NO model call. Returns `result` (status complete / partial / cannot_determine / not_found / not_applicable; `result.facts` has one `value` fact per definition site with repo-relative file and line, and `value` set only where a literal is written) and `answer` (the same in plain words). Values are exactly as written in the code, never evaluated (`2**30` stays `2**30`). Several definitions are all listed, each with its place. cannot_determine means no value is written where it is set (a call, a computation, an environment variable with no default, or two assignments in different branches): the lines and reasons are given. not_found is the result of a text search over product code, not proof the value does not exist (it may come from a dependency or the environment). Same answer as asking 'What is the value of X?' in ask_repoguide.",
+            inputSchema: {
+                type: "object",
+                properties: {
+                    symbol: { type: "string", description: "The name whose value to read: a constant, a setting key, a parameter or an environment variable. `Class.name` narrows it to a class." },
+                    scope: { type: "string", description: "Optional class, function or file name that narrows the definitions." }
+                },
+                required: ["symbol"]
+            }
+        },
+        {
+            name: "get_impact",
+            description: "What is directly affected if I change a function, method or class? Computed from the program graph with the same caller lookup the change briefing uses, with NO model call. Returns `result` (status partial / ambiguous_subject / not_found / not_indexed / not_applicable; never complete, because test code is only partly in the call graph and calls from tests are often missing; `result.facts` has one `impact` fact per direct call site, each `precise` or `heuristic`, plus `import` facts for files importing the defining file; `result.unresolved` has call sites that may call it because the receiver's type is unknown) and `answer` (the same in plain words, with callers in product code and in tests listed separately). Direct impact only: what calls those callers is not followed. An empty list means no direct callers were found in the indexed code; it never means the symbol is unused or safe to change (callbacks, dynamic calls, other languages and unindexed files are not covered; see `result.coverage`). Same answer as asking 'What is directly affected if I change X?' in ask_repoguide.",
+            inputSchema: {
+                type: "object",
+                properties: {
+                    symbol: { type: "string", description: "The function, method (`Class.method`) or class to assess." },
+                    file: { type: "string", description: "Optional file name or path that picks one definition when the name has several." }
+                },
+                required: ["symbol"]
+            }
+        },
+        {
             name: "get_facts",
             description: "Retrieve structured facts extracted from the codebase.",
             inputSchema: {
@@ -853,6 +879,36 @@ async function main() {
                         // T-023: check_existence names its three-state verdict at the top level
                         // (absent when the search could not finish or no term could be formed).
                         content: [{ type: "text", text: JSON.stringify({ question, route, ...(isLocate ? {} : { verdict: output.result.search?.verdict ?? null }), result: output.result, answer: output.text, index_age: indexAge }, null, 2) }]
+                    };
+                }
+
+                case "get_value":
+                case "get_impact": {
+                    // T-024: thin adapters over the same answerers chat and ask_repoguide use
+                    // (ADR-010); no model, no network. An empty symbol is answered (not_applicable).
+                    const args = (request.params.arguments ?? {}) as Record<string, unknown>;
+                    const raw = args.symbol ?? args.query;
+                    if (raw === undefined || raw === null) {
+                        throw new Error("Missing 'symbol' argument");
+                    }
+                    const symbol = String(raw);
+                    const isValue = request.params.name === "get_value";
+                    const narrow = isValue ? args.scope : args.file;
+                    const narrowText = narrow === undefined || narrow === null ? undefined : String(narrow);
+                    const question = isValue ? valueQuestionText({ symbol, scope: narrowText }) : impactQuestionText({ symbol, file: narrowText });
+                    const output = isValue
+                        ? await queryDispatcher.computeValue(question, { symbol, scope: narrowText })
+                        : await queryDispatcher.computeImpact(question, { symbol, file: narrowText });
+                    const route: AnswerRoute = {
+                        questionClass: isValue ? 'Q3' : 'Q8',
+                        kind: 'answerer',
+                        answerer: isValue ? 'value' : 'impact',
+                        slots: { subjectText: output.result.subjects.map(s => s.symbol).join(', ') },
+                        classifiedBy: 'rules',
+                        ruleId: request.params.name
+                    };
+                    return {
+                        content: [{ type: "text", text: JSON.stringify({ question, route, result: output.result, answer: output.text, index_age: indexAge }, null, 2) }]
                     };
                 }
 

@@ -402,7 +402,7 @@ test('locate: a file name resolves against the working tree; feature words rank 
 // Routing and the no-model path
 // ---------------------------------------------------------------------------------------------
 
-test('routing: Q2 first, then Q9 existence, then Q1 locate; the 20 T-022 regression questions get no route', async () => {
+test('routing: Q2 first, then Q9 existence, then Q1 locate; the 20 T-022 regression questions get no route (T-024: four default-value ones are Q3)', async () => {
     assert.equal(classifyAnswerRoute('What calls toBuffer?')?.answerer, 'relations');
     assert.equal(classifyAnswerRoute('Is isValidUTF8 used anywhere?')?.answerer, 'existence');
     assert.equal(classifyAnswerRoute('Is there any code that uses Redis?')?.answerer, 'existence');
@@ -434,9 +434,16 @@ test('routing: Q2 first, then Q9 existence, then Q1 locate; the 20 T-022 regress
         'What shard count and SQLite database timeout does the Django cache backend use if they are not configured?',
         'How does ws decide whether to compress an outgoing message?'
     ];
+    // T-024: four of them are default-value questions and now route to Q3 (value); none is Q1 or Q9.
+    const nowValue = new Set([
+        'When the cache is over its size limit, how many items will a single write evict at most by default?',
+        'What is the default maximum message size that a ws WebSocket client or server accepts?',
+        'After calling close(), how long does ws wait for the closing handshake before it destroys the underlying socket by default?',
+        'What is the default size limit of a diskcache Cache?'
+    ]);
     for (const root of ['/x/ws', '/x/python-diskcache']) {
         for (const q of regression) {
-            assert.equal(classifyAnswerRoute(q, undefined, { workspaceRoot: root }), undefined, q);
+            assert.equal(classifyAnswerRoute(q, undefined, { workspaceRoot: root })?.answerer, nowValue.has(q) ? 'value' : undefined, q);
         }
     }
 });

@@ -209,6 +209,43 @@ export async function grepTerm(root: string, term: SearchTerm, options: { includ
     return { hits, truncated, ...(r.truncated ? { codeMayBeMissing: true } : {}) };
 }
 
+/** Source files the `value` answerer reads (T-024): tier-1 languages only. */
+export const VALUE_PATHSPECS = ['*.py', '*.pyi', '*.js', '*.jsx', '*.mjs', '*.cjs', '*.ts', '*.tsx', '*.mts', '*.cts'];
+export const MAX_WORD_HITS = 3000;
+
+/**
+ * Every line holding `word` as a whole word (`git grep -w -F`, no per-file cap), in `pathspecs`,
+ * over the working tree (tracked and untracked, not ignored). Same safety as `grepTerm`.
+ */
+export async function grepWord(root: string, word: string, pathspecs: string[]): Promise<{ hits: Array<{ file: string; line: number }>; truncated: boolean; failed?: string }> {
+    const term = sanitizeTerm(word);
+    if (!term) {
+        return { hits: [], truncated: false };
+    }
+    const r = await runGit(root, ['grep', '-n', '-z', '-I', '-F', '-w', '--no-color', '--untracked', '-e', term, '--', ...pathspecs, ...EXCLUDED_PATHSPECS], GREP_TIMEOUT_MS, [1]);
+    if (r.failed) {
+        return { hits: [], truncated: false, failed: r.failed };
+    }
+    const hits: Array<{ file: string; line: number }> = [];
+    let truncated = r.truncated;
+    for (const raw of r.stdout.split('\n')) {
+        const a = raw.indexOf('\0');
+        const b = a >= 0 ? raw.indexOf('\0', a + 1) : -1;
+        if (a < 0 || b < 0) {
+            continue;
+        }
+        if (hits.length >= MAX_WORD_HITS) {
+            truncated = true;
+            break;
+        }
+        const line = parseInt(raw.slice(a + 1, b), 10);
+        if (!Number.isNaN(line)) {
+            hits.push({ file: raw.slice(0, a).replace(/\\/g, '/'), line });
+        }
+    }
+    return { hits, truncated };
+}
+
 /** Reads a working-tree file named by git output, refusing anything that resolves outside the root. */
 export function readRepoFile(root: string, relFile: string): string | undefined {
     const abs = path.resolve(root, relFile);

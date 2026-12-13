@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { ProgramGraphEdge, ProgramGraphNode } from '../graph/programGraphTypes';
+import { ProgramGraphNode } from '../graph/programGraphTypes';
+import { directCallerSites, possibleCallerSites } from '../graph/directCallers';
 import { ProgramGraphStore } from '../store/programGraphStore';
 import { AffectedCaller, CallerPrecision } from './changeTypes';
 import { runGit } from './gitRunner';
@@ -11,19 +12,35 @@ import { BriefingUnit, ParsedFile, parseFileForBriefing } from './unitModel';
  * for values) and the files importing its file.
  *
  * Source 1, the program graph (`.repoguide/graph/graph.json`, the only graph; not rebuilt here):
- * inbound `calls`/`instantiates` edges, labelled `precise` when resolved through the same file,
- * `self`/`this` or an import, else `heuristic`. A caller whose file changed after the graph was
- * built is re-checked against the file on disk and dropped if the call is no longer there.
+ * the shared direct-caller lookup `graph/directCallers.ts` (T-024: the same call sites the
+ * `relations` answerer lists; parsed `calls`/`calls_method`/`instantiates` edges, innermost caller
+ * per site, `precise` when resolved through the same file, `self`/`this` or an import, else
+ * `heuristic`). A caller whose file changed after the graph was built is re-checked against the
+ * file on disk and dropped if the call is no longer there.
+ *
+ * Also the one caller lookup of the `impact` answerer (Q8, T-024), which passes the dispatcher's
+ * loaded graph and a subject built from a graph node.
  * Source 2, text search (`git grep` over the working tree): used when there is no graph, when the
  * unit has no graph node (new or renamed since the index), for values, and for call sites in
  * files that changed in the briefing's range. Always labelled `heuristic`.
  */
 
-const PRECISE_BASES = new Set(['self_method', 'same_file', 'import']);
 export const MAX_LISTED_CALLERS = 20;
 const MAX_GREP_HITS = 400;
 const MAX_PARSED_CALLER_FILES = 300;
 const TIER1_PATHSPECS = ['*.py', '*.ts', '*.tsx', '*.js', '*.jsx'];
+
+/** What a caller lookup needs to know about the changed or asked-about unit. */
+export type ImpactSubject = Pick<BriefingUnit, 'name' | 'shortName' | 'owner' | 'kind' | 'startLine' | 'endLine'>;
+
+/** An unresolved call site naming the subject (`obj.name(` with the receiver's type unknown). */
+export interface PossibleCaller {
+    symbol: string;
+    file: string;
+    line: number;
+    /** The callee as written. */
+    callee: string;
+}
 
 export interface ImpactResult {
     callers: AffectedCaller[];
@@ -36,7 +53,7 @@ function escapeRegExp(s: string): string {
 }
 
 export class ImpactFinder {
-    private store = new ProgramGraphStore();
+    private store: ProgramGraphStore;
     private graphLoaded = false;
     private builtAtMs = 0;
     private nodeIndex = new Map<string, ProgramGraphNode[]>();
@@ -46,17 +63,29 @@ export class ImpactFinder {
     unitsSearchedByText = 0;
     notes = new Set<string>();
 
-    constructor(private repoRoot: string, private changedNewFiles: Map<string, ParsedFile>) {}
+    /** `store`: an already loaded graph (the dispatcher's); otherwise `init` loads it from the repo. */
+    constructor(private repoRoot: string, private changedNewFiles: Map<string, ParsedFile>, store?: ProgramGraphStore) {
+        this.store = store ?? new ProgramGraphStore();
+    }
 
     async init(): Promise<void> {
-        const graph = await this.store.load(this.repoRoot);
-        if (!graph) {
-            return;
+        let nodes: ProgramGraphNode[];
+        let builtAt: string | undefined;
+        if (this.store.isLoaded()) {
+            nodes = this.store.getAllNodes();
+            builtAt = this.store.getBuiltAt();
+        } else {
+            const graph = await this.store.load(this.repoRoot);
+            if (!graph) {
+                return;
+            }
+            nodes = Object.values(graph.nodes);
+            builtAt = graph.builtAt;
         }
         this.graphLoaded = true;
-        this.graphBuiltAt = graph.builtAt;
-        this.builtAtMs = Date.parse(graph.builtAt) || 0;
-        for (const node of Object.values(graph.nodes)) {
+        this.graphBuiltAt = builtAt;
+        this.builtAtMs = (builtAt ? Date.parse(builtAt) : 0) || 0;
+        for (const node of nodes) {
             if (!node.symbol || node.type === 'file') {
                 continue;
             }
@@ -141,13 +170,13 @@ export class ImpactFinder {
         return new RegExp(`(?<![\\w$])${escapeRegExp(name)}\\s*\\(`).test(text) ? oldLine : undefined;
     }
 
-    private graphNodes(unit: BriefingUnit, file: string): ProgramGraphNode[] {
+    private graphNodes(unit: ImpactSubject, file: string): ProgramGraphNode[] {
         const nodes = this.nodeIndex.get(`${file}\0${unit.shortName}`) ?? [];
         return nodes.filter(n => !unit.owner || !n.className || n.className === unit.owner)
             .filter(n => n.type === 'function' || n.type === 'method' || n.type === 'class');
     }
 
-    private fromGraph(unit: BriefingUnit, file: string): AffectedCaller[] | null {
+    private fromGraph(unit: ImpactSubject, file: string): AffectedCaller[] | null {
         if (!this.graphLoaded) {
             return null;
         }
@@ -157,16 +186,10 @@ export class ImpactFinder {
         }
         const out: AffectedCaller[] = [];
         for (const node of nodes) {
-            const inbound: ProgramGraphEdge[] = this.store.getInboundEdges(node.id)
-                .filter(e => e.type === 'calls' || e.type === 'instantiates');
-            for (const e of inbound) {
-                const caller = this.store.getNode(e.from);
-                if (!caller) {
-                    continue;
-                }
-                const basis = typeof e.metadata?.resolution === 'string' ? e.metadata.resolution : '';
-                let precision: CallerPrecision = PRECISE_BASES.has(basis) ? 'precise' : 'heuristic';
-                let line = typeof e.metadata?.line === 'number' ? e.metadata.line : (caller.startLine ?? 1);
+            for (const site of directCallerSites(this.store, node.id)) {
+                const caller = site.caller;
+                let precision: CallerPrecision = site.precision;
+                let line = site.line ?? (caller.startLine ?? 1);
                 if (this.fileChangedSinceGraph(caller.filePath)) {
                     // The graph predates this file's current text: find the call again inside the
                     // same calling unit in the file as it is now, or drop the caller.
@@ -237,7 +260,7 @@ export class ImpactFinder {
     }
 
     /** Callers by text search: call or callback references to the name, in files that can see it. */
-    private async fromText(unit: BriefingUnit, file: string): Promise<AffectedCaller[]> {
+    private async fromText(unit: ImpactSubject, file: string): Promise<AffectedCaller[]> {
         this.unitsSearchedByText++;
         const name = unit.shortName;
         const hits = await this.grep(name);
@@ -350,7 +373,7 @@ export class ImpactFinder {
     }
 
     /** Call sites in the briefing's own changed files (new callers the graph cannot know). */
-    private fromChangedFiles(unit: BriefingUnit, file: string): AffectedCaller[] {
+    private fromChangedFiles(unit: ImpactSubject, file: string): AffectedCaller[] {
         const out: AffectedCaller[] = [];
         const re = new RegExp(`(?:^|[.\\s])${escapeRegExp(unit.shortName)}$`);
         for (const [p, parsed] of this.changedNewFiles) {
@@ -375,7 +398,8 @@ export class ImpactFinder {
         return out;
     }
 
-    async callersOf(unit: BriefingUnit, file: string): Promise<ImpactResult> {
+    /** Direct callers of `unit` (defined in `file`), precise first; at most `maxListed` are returned. */
+    async callersOf(unit: ImpactSubject, file: string, maxListed = MAX_LISTED_CALLERS): Promise<ImpactResult> {
         let source: ImpactResult['source'] = 'none';
         let callers: AffectedCaller[] = [];
         const viaGraph = unit.kind === 'value' ? null : this.fromGraph(unit, file);
@@ -396,7 +420,19 @@ export class ImpactFinder {
                 unique.push(c);
             }
         }
-        return { callers: unique.slice(0, MAX_LISTED_CALLERS), more: Math.max(0, unique.length - MAX_LISTED_CALLERS), source };
+        return { callers: unique.slice(0, maxListed), more: Math.max(0, unique.length - maxListed), source };
+    }
+
+    /**
+     * Unresolved call sites naming the unit (the shared lookup's possible callers): reported as
+     * "may call it", never as callers. Empty without a graph node.
+     */
+    possibleCallersOf(unit: ImpactSubject, file: string): PossibleCaller[] {
+        if (!this.graphLoaded || this.graphNodes(unit, file).length === 0) {
+            return [];
+        }
+        return possibleCallerSites(this.store, this.store.getUnresolvedCalls(), unit.shortName)
+            .map(p => ({ symbol: this.enclosingUnit(p.call.filePath, p.call.line), file: p.call.filePath, line: p.call.line, callee: p.call.callee }));
     }
 
     /** Files importing `file`: graph `imports` edges, else a text search for the module name in import lines. */

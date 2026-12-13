@@ -213,7 +213,8 @@ test('classifyAnswerRoute: Q2 relations for call-graph questions, slots from the
     assert.equal(route?.answerer, 'relations');
     assert.equal(route?.slots.subjectText, 'toBuffer');
     assert.equal(classifyAnswerRoute('What happens if I call ws.send() after the connection has already closed?'), undefined);
-    assert.equal(classifyAnswerRoute('What is the default size limit of a diskcache Cache?'), undefined);
+    // T-024: a default-value question is Q3 (value), not Q2.
+    assert.equal(classifyAnswerRoute('What is the default size limit of a diskcache Cache?')?.answerer, 'value');
 });
 
 test('planner: a Q2 question gets the answerer route with regex planning even when LLM planning is allowed; answerRouting false gives no route', async () => {
@@ -226,8 +227,11 @@ test('planner: a Q2 question gets the answerer route with regex planning even wh
     assert.equal(plan.strategy.llmUsed, false);
     const open = await planner.plan(request('What calls toBuffer?', { answerRouting: false }), 'unused-model');
     assert.equal(open.answerRoute, undefined);
-    const other = await planner.plan(request('What is the default size limit of a diskcache Cache?'), 'unused-model');
+    const other = await planner.plan(request('How does Cache.cull() decide what and how much to remove?'), 'unused-model');
     assert.equal(other.answerRoute, undefined);
+    // T-024: a default-value question is routed to Q3 (value).
+    const value = await planner.plan(request('What is the default size limit of a diskcache Cache?'), 'unused-model');
+    assert.equal(value.answerRoute?.answerer, 'value');
 });
 
 interface NetGuard { attempts: string[]; restore(): void }

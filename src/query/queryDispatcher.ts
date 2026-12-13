@@ -14,6 +14,8 @@ import { indexSnapshotOf } from '../answerers/indexSnapshot';
 import { computedAnswerPacket } from '../answerers/computedAnswerPacket';
 import { answerLocate } from '../answerers/locate/locateAnswerer';
 import { answerExistence } from '../answerers/existence/existenceAnswerer';
+import { answerValue, ValueQuestion } from '../answerers/value/valueAnswerer';
+import { answerImpact, ImpactQuestion } from '../answerers/impact/impactAnswerer';
 import { definitionsFrom, DefinitionSource, SymbolTable } from '../answerers/locate/definitions';
 import { ProgramGraphStore } from '../store/programGraphStore';
 import { LogicalUnitStore } from '../store/logicalUnitStore';
@@ -205,7 +207,7 @@ export interface QueryDispatcherOptions {
 }
 
 /** What a computed fact is, for the answer's file references. */
-const FACT_REASON: Partial<Record<string, string>> = { call_edge: 'Call edge', definition: 'Definition', existence_hit: 'Text match' };
+const FACT_REASON: Partial<Record<string, string>> = { call_edge: 'Call edge', definition: 'Definition', existence_hit: 'Text match', value: 'Value', impact: 'Direct caller', import: 'Import' };
 
 /** The answerers' common output: the structured result and its rendered text. */
 export interface AnswererOutput {
@@ -863,11 +865,41 @@ export class QueryDispatcher implements ChatPipeline {
         });
     }
 
+    /**
+     * The `value` answerer (Q3, T-024): definition sites of a name from a text search of the working
+     * tree plus the fact store, each value exactly as written. The single entry point for chat, MCP
+     * `ask_repoguide` and MCP `get_value` (`typed`). No model, no network.
+     */
+    async computeValue(question: string, typed?: ValueQuestion): Promise<AnswererOutput> {
+        const graph = this.programGraphStore?.isLoaded() ? this.programGraphStore : null;
+        return answerValue(question, {
+            workspaceRoot: this.context.workspaceRoot,
+            facts: this.factStore ?? null,
+            indexSnapshot: indexSnapshotOf(this.context.workspaceRoot, graph?.getBuiltAt())
+        }, typed);
+    }
+
+    /**
+     * The `impact` answerer (Q8, direct only, T-024): direct callers, possible callers and importers
+     * from the caller lookup the change briefing uses. The single entry point for chat, MCP
+     * `ask_repoguide` and MCP `get_impact` (`typed`). No model, no network.
+     */
+    async computeImpact(question: string, typed?: ImpactQuestion): Promise<AnswererOutput> {
+        const graph = this.programGraphStore?.isLoaded() ? this.programGraphStore : null;
+        return answerImpact(question, {
+            workspaceRoot: this.context.workspaceRoot,
+            graph,
+            indexSnapshot: indexSnapshotOf(this.context.workspaceRoot, graph?.getBuiltAt())
+        }, typed);
+    }
+
     /** Runs the answerer a route names. */
     async computeAnswer(answerer: AnswerRoute['answerer'], question: string): Promise<AnswererOutput> {
         switch (answerer) {
             case 'locate': return this.computeLocate(question);
             case 'existence': return this.computeExistence(question);
+            case 'value': return this.computeValue(question);
+            case 'impact': return this.computeImpact(question);
             default: return this.computeRelations(question);
         }
     }

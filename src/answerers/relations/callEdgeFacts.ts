@@ -1,5 +1,6 @@
 import { ProgramGraphEdge, ProgramGraphNode, ProgramGraphUnresolvedCall } from '../../graph/programGraphTypes';
 import { EvidenceItem, SemanticCategory } from '../../query/evidencePacket';
+import { directCallerSites, edgeLine, isParsedCallEdge, possibleCallerSites } from '../../graph/directCallers';
 
 /**
  * Explicit call-edge facts for "what calls X / what does X call" questions (ledger #91, #92;
@@ -39,12 +40,6 @@ export interface CallEdgeGraph {
     getUnresolvedCalls(): ProgramGraphUnresolvedCall[];
 }
 
-const CALL_EDGE_TYPES = new Set(['calls', 'calls_method', 'instantiates']);
-
-/** A call edge from a parsed call site (not a regex-fallback match such as a docstring doctest line). */
-function isParsedCallEdge(edge: ProgramGraphEdge): boolean {
-    return CALL_EDGE_TYPES.has(edge.type) && edge.metadata?.fromRegexFallback !== true;
-}
 const DEFINITION_TYPES = new Set(['function', 'method', 'class']);
 const FUNCTION_TYPES = new Set(['function', 'method']);
 
@@ -238,38 +233,12 @@ function basisLabel(edge: ProgramGraphEdge): string {
     return BASIS_LABELS[basis] ?? 'lower confidence: unknown basis';
 }
 
-function edgeLine(edge: ProgramGraphEdge): number | undefined {
-    return typeof edge.metadata?.line === 'number' ? edge.metadata.line : undefined;
-}
-
 function at(file: string, line: number | undefined): string {
     return line === undefined ? `${file}, call line unknown` : `${file}:${line}`;
 }
 
 function defAt(node: ProgramGraphNode): string {
     return node.startLine === undefined ? node.filePath : `${node.filePath}:${node.startLine}`;
-}
-
-function span(node: ProgramGraphNode): number {
-    return (node.endLine ?? Number.MAX_SAFE_INTEGER) - (node.startLine ?? 0);
-}
-
-/**
- * The same call site is emitted from the method unit, its class unit and any branch unit; keep
- * the innermost function or method as the caller.
- */
-function innermostPerSite<T>(entries: Array<{ site: string; caller: ProgramGraphNode; value: T }>): Array<{ caller: ProgramGraphNode; value: T }> {
-    const bySite = new Map<string, { caller: ProgramGraphNode; value: T }>();
-    for (const entry of entries) {
-        const current = bySite.get(entry.site);
-        const better = !current
-            || (FUNCTION_TYPES.has(entry.caller.type) && !FUNCTION_TYPES.has(current.caller.type))
-            || (FUNCTION_TYPES.has(entry.caller.type) === FUNCTION_TYPES.has(current.caller.type) && span(entry.caller) < span(current.caller));
-        if (better) {
-            bySite.set(entry.site, { caller: entry.caller, value: entry.value });
-        }
-    }
-    return Array.from(bySite.values()).filter(e => e.caller.type !== 'class' || bySite.size === 1);
 }
 
 interface SiteEntry {
@@ -313,18 +282,9 @@ export function describeSubject(graph: CallEdgeGraph, subject: CallEdgeSubject, 
     const node = subject.node;
     const lines: string[] = [`SUBJECT ${subject.label} (${defAt(node)}) [${node.type}${subject.calledBy ? `, second hop: called by ${subject.calledBy}` : ""}]`];
 
-    const inbound = graph.getInboundEdges(node.id).filter(isParsedCallEdge);
-    const callers = innermostPerSite(inbound.flatMap(edge => {
-        const caller = graph.getNode(edge.from);
-        return caller ? [{ site: `${caller.filePath}|${edgeLine(edge) ?? `?${edge.from}`}`, caller, value: edge }] : [];
-    })).sort((a, b) => a.caller.filePath.localeCompare(b.caller.filePath) || (edgeLine(a.value) ?? 0) - (edgeLine(b.value) ?? 0));
-
-    const unresolvedCallers = innermostPerSite(unresolved
-        .filter(u => (u.callee.split('.').pop() ?? u.callee).replace(/\(\)$/, '') === node.symbol)
-        .flatMap(u => {
-            const caller = graph.getNode(u.from);
-            return caller ? [{ site: `${u.filePath}|${u.line}|${u.callee}`, caller, value: u }] : [];
-        }));
+    // The shared direct-caller lookup (T-024): the same sites the briefing and `impact` list.
+    const callers = directCallerSites(graph, node.id).map(c => ({ caller: c.caller, value: c.edge }));
+    const unresolvedCallers = possibleCallerSites(graph, unresolved, node.symbol ?? '').map(p => ({ caller: p.caller, value: p.call }));
 
     const outbound = graph.getOutboundEdges(node.id).filter(isParsedCallEdge);
     const calleeBySite = new Map<string, { edge: ProgramGraphEdge; target: ProgramGraphNode }>();
