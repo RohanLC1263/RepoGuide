@@ -305,6 +305,9 @@ export async function answerRelations(question: string, stores: RelationsStores)
         }
     } else if (resolution.ambiguous.size > 0) {
         result.status = 'ambiguous_subject';
+        // ADR-001: `subject` is what was answered about; several definitions were, so none is
+        // singled out. They are in `subjects`; every definition of the name is in `candidates`.
+        result.subject = null;
         ambiguousName = [...resolution.ambiguous.keys()][0];
         const last = ambiguousName.split('.').pop() as string;
         result.candidates = definitions(stores).filter(n => n.symbol === last)

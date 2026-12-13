@@ -79,6 +79,7 @@ test('ambiguous name: every definition is a candidate, each is answered separate
     assert.equal(result.status, 'ambiguous_subject');
     assert.deepEqual(result.candidates.map(c => c.symbol).sort(), ['Cache.incr', 'DjangoCache.incr', 'FanoutCache.incr']);
     assert.equal(result.subjects.length, 3);
+    assert.equal(result.subject, null, 'no single subject is singled out');
     assert.match(text.split('\n')[1], /^`incr` is defined 3 times, and the question does not say which/);
 });
 

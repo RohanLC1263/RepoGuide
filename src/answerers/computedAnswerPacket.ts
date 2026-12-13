@@ -10,7 +10,7 @@ export const COMPUTED_ANSWER_ITEM_TYPE = 'computed_answer';
  * answer, anchored at the subject's definition, so the packet stays the only input to the gate.
  */
 export function computedAnswerPacket(question: string, executionPlan: ExecutionPlan, result: AnswererResult, text: string): EvidencePacket {
-    const anchor = result.subject;
+    const anchor = result.subject ?? result.subjects[0] ?? null;
     const item: EvidenceItem = {
         id: `computed_${result.answerer}`,
         file: anchor?.file ?? '',
