@@ -10,6 +10,8 @@ import { ClassifiedIntent, IntentType } from '../comprehension/types';
 import { EntryPointsIndexReader } from '../comprehension/entryPointsIndexReader';
 import { ProgramGraphStore } from '../store/programGraphStore';
 import { toRepoRelativePath } from '../store/pathNormalization';
+import { AnswerRoute } from '../answerers/answererTypes';
+import { classifyAnswerRoute } from '../answerers/answerRoute';
 
 export type QueryCategory =
     | 'factual_lookup'
@@ -44,6 +46,8 @@ export interface PlanningRequest {
         maxEvidenceItems?: number;
         requireFreshEvidence?: boolean;
         allowLLMPlanning?: boolean;
+        /** Default true. False: never attach an answerer route (the dispatcher's one re-route to the open path after `not_applicable`). */
+        answerRouting?: boolean;
     };
 }
 
@@ -63,6 +67,13 @@ export interface ComplexityResult {
     reasons: string[];
 }
 
+/**
+ * How the EVIDENCE PLAN was built, not how the answer is produced: `deterministic` means the
+ * regex planner (`buildEvidencePlan`) chose query type, hints and retrieval strategy;
+ * `llm_decomposed` means the LLM planner did. A plan with `deterministic` planning still goes to
+ * model synthesis unless it carries an `answerRoute` of kind `answerer` (ADR-001, T-021), which is
+ * what "answered without a model" means. Name kept to avoid churning telemetry and tests.
+ */
 export type PlanningStrategyName = 'deterministic' | 'llm_decomposed' | 'fallback';
 
 export interface PlanningStrategy {
@@ -270,6 +281,11 @@ export interface ExecutionPlan {
     metadata: PlannerMetadata;
     /** Temporary compatibility surface until EvidencePacketBuilder consumes only normalized orchestration output. */
     evidencePlan: EvidencePlan;
+    /**
+     * Set when the index can answer the question without a model (ADR-001): the dispatcher runs
+     * the named answerer instead of retrieval and synthesis. Absent means today's open path.
+     */
+    answerRoute?: AnswerRoute;
 }
 
 export class ExecutionPlanner {
@@ -318,6 +334,24 @@ export class ExecutionPlanner {
         }
         if (request.mode === 'documentation') {
             return this.planDocumentation(request);
+        }
+
+        // Answer routing (ADR-001, T-021) runs first, before LLM planning and model intent
+        // classification, so a question the index can answer makes no model call at any step.
+        // The plan is then built by the regex planner only; if the answerer later finds the
+        // question does not fit (`not_applicable`), the dispatcher re-plans with
+        // `answerRouting: false`, which yields exactly the plan this question got before T-021.
+        if (request.mode === 'answer' && request.constraints?.answerRouting !== false) {
+            const route = classifyAnswerRoute(request.query, this.programGraphStore);
+            if (route) {
+                const plan = await this.plan({
+                    ...request,
+                    constraints: { ...request.constraints, allowLLMPlanning: false, answerRouting: false }
+                }, inferenceModel);
+                plan.answerRoute = route;
+                plan.strategy = { ...plan.strategy, reason: `Answer route ${route.questionClass} (${route.answerer}) by rule ${route.ruleId}; evidence plan by the regex planner, no model.` };
+                return plan;
+            }
         }
 
         const conversationContext = request.conversationContext ?? [];

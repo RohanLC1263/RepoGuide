@@ -181,6 +181,7 @@ import { LanceStoreProvider } from '../query/lanceStoreProvider.js';
 import { BM25Provider } from '../query/bm25Provider.js';
 import { getRepositoryArtifactPaths } from '../preparation/repositoryPaths.js';
 import { assertRepositoryReady, buildRepositoryReadinessReport, writeRepositoryReadinessReport } from '../preparation/repositoryReadiness.js';
+import { relationsQuestionText } from '../answerers/relations/relationsAnswerer';
 import { processAskRepoguideTokens } from './askRepoguideTokenProcessor.js';
 import { buildDependentsResponse } from './dependentsResponseBuilder.js';
 import { buildDependenciesResponse } from './dependenciesResponseBuilder.js';
@@ -451,7 +452,7 @@ async function main() {
     const TOOLS: Tool[] = [
         {
             name: "ask_repoguide",
-            description: "Get RepoGuide's OWN quick answer about the codebase, synthesized by a LOCAL model. KNOWN UNRESOLVED LIMITATION: that local model reliably quotes conditional/branch statements but sometimes INVERTS them when applying them to a specific case (confirmed across multiple real files -- a genuine model-capability ceiling, not a fixable bug). PREFER the `gather_evidence` tool when your goal is a well-reasoned, grounded answer rather than RepoGuide's own quick take: `gather_evidence` returns the same retrieved, ranked, cited evidence WITHOUT the local model's narrative conclusion, so YOU do the final reasoning (essential for branch-logic / 'under what condition does X happen' questions, which this tool is unreliable for). Use `ask_repoguide` only when you specifically want RepoGuide's own synthesized take.",
+            description: "Get RepoGuide's OWN quick answer about the codebase. Call-graph questions ('What calls X?', 'What does X call?') are answered from the call graph with no model, and the response carries `answer_route` with the answerer's status, subject, candidates and coverage. Other questions are synthesized by a LOCAL model. KNOWN UNRESOLVED LIMITATION: that local model reliably quotes conditional/branch statements but sometimes INVERTS them when applying them to a specific case (confirmed across multiple real files -- a genuine model-capability ceiling, not a fixable bug). PREFER the `gather_evidence` tool when your goal is a well-reasoned, grounded answer rather than RepoGuide's own quick take: `gather_evidence` returns the same retrieved, ranked, cited evidence WITHOUT the local model's narrative conclusion, so YOU do the final reasoning (essential for branch-logic / 'under what condition does X happen' questions, which this tool is unreliable for). Use `ask_repoguide` only when you specifically want RepoGuide's own synthesized take.",
             inputSchema: {
                 type: "object",
                 properties: {
@@ -645,6 +646,9 @@ async function main() {
                                     citations: rankedCitations,
                                     confidence: confidenceData,
                                     gateStatus: gateStatus,
+                                    // T-021: which answer path ran. For an answerer route: the
+                                    // AnswerRoute plus the answerer's status, subject and coverage.
+                                    ...(gateStatus?.route ? { answer_route: { ...gateStatus.route, answerer_result: gateStatus.answerer } } : {}),
                                     index_age: indexAge
                                 }, null, 2)
                             }
@@ -753,7 +757,9 @@ async function main() {
                         content: [
                             {
                                 type: "text",
-                                text: JSON.stringify({ ...buildDependentsResponse(items, symbol), index_age: indexAge }, null, 2)
+                                // `relations` (T-021): the same answerer result chat and ask_repoguide
+                                // give for "What calls X?"; the fields before it are unchanged.
+                                text: JSON.stringify({ ...buildDependentsResponse(items, symbol), relations: (await queryDispatcher.computeRelations(relationsQuestionText({ subject: symbol, relation: 'callers' }))).result, index_age: indexAge }, null, 2)
                             }
                         ]
                     };
@@ -780,7 +786,9 @@ async function main() {
                         content: [
                             {
                                 type: "text",
-                                text: JSON.stringify({ ...buildDependenciesResponse(items, symbol), index_age: indexAge }, null, 2)
+                                // `relations` (T-021): the same answerer result chat and ask_repoguide
+                                // give for "What does X call?"; the fields before it are unchanged.
+                                text: JSON.stringify({ ...buildDependenciesResponse(items, symbol), relations: (await queryDispatcher.computeRelations(relationsQuestionText({ subject: symbol, relation: 'callees' }))).result, index_age: indexAge }, null, 2)
                             }
                         ]
                     };

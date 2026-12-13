@@ -2,8 +2,8 @@
 /*
  * Measurement B (docs/engineering-log/14B_GRAPHONLY_PREDICTIONS_2026-10-31.md, Section 2): deterministic,
  * no-model answers to the call-graph questions, built from the product's own edge-fact builder
- * (out/query/callEdgeFacts.js) and ProgramGraphStore. Nothing under src/ is changed or reimplemented;
- * this script only selects sections of the builder's output and adds the fixed template sentences.
+ * (out/answerers/relations/callEdgeFacts.js) and ProgramGraphStore, through the template in
+ * out/answerers/relations/relationsTemplate.js (moved there from this script in T-021).
  *
  * Usage:
  *   node scripts/graph_only_answers.js --clones <dir with python-diskcache, ws, tinydb at the pinned SHAs>
@@ -33,7 +33,6 @@ require(path.join(root, 'out/evaluation/cli.js'));
 process.argv = savedArgv;
 
 const { ProgramGraphStore } = require(path.join(root, 'out/store/programGraphStore.js'));
-const cef = require(path.join(root, 'out/query/callEdgeFacts.js'));
 const { scoreAnswer } = require('./score_stage2_mechanical.js');
 
 const REPOS = [
@@ -54,118 +53,18 @@ async function prepare(repoPath) {
     rp.prepareRepository = real;
 }
 
-/** Splits the builder's item text into header lines and per-subject blocks of (heading, lines) sections. */
-function parseItem(content) {
-    const header = [];
-    const blocks = [];
-    let block = null;
-    let section = null;
-    for (const line of content.split('\n')) {
-        if (line.startsWith('SUBJECT ')) { block = { subject: line, sections: [], scope: null }; blocks.push(block); section = null; continue; }
-        if (!block) { header.push(line); continue; }
-        if (line.startsWith('Static call sites found for')) { block.scope = line; section = null; continue; }
-        const heading = /^(CALLERS|POSSIBLE CALLERS|CALLEES|UNRESOLVED calls made by)\b/.exec(line);
-        if (heading) { section = { name: heading[1], heading: line, lines: [] }; block.sections.push(section); continue; }
-        if (section) { section.lines.push(line); } else { block.omitted = (block.omitted || []).concat(line); }
-    }
-    return { header, blocks };
-}
-
-function shapeOf(question) {
-    if (/^\s*does\s+.+?\s+call\s+.+\?\s*$/i.test(question)) { return 'negative'; }
-    if (/\bwhat\s+does\s+.+?\bcall\b/i.test(question)) { return 'callees'; }
-    return 'callers';
-}
-
-const CANNOT = (reasons) => `Cannot determine statically: ${reasons.join('; ')}. Callbacks, event listeners, option functions and dynamic dispatch may add callers or callees not listed.`;
-
-function render(parsed, shape, both) {
-    const out = [...parsed.header];
-    const reasons = [];
-    for (const b of parsed.blocks) {
-        out.push(b.subject);
-        for (const s of b.sections) {
-            const isCaller = s.name === 'CALLERS' || s.name === 'POSSIBLE CALLERS';
-            if (!both && ((shape === 'callers') !== isCaller)) { continue; }
-            out.push(s.heading, ...s.lines);
-            if (s.name !== 'CALLERS' && s.name !== 'CALLEES') { reasons.push(`${s.lines.length} unresolved call site(s) shown under "${s.name}" for ${b.subject.replace(/^SUBJECT /, '').split(' (')[0]}`); }
-            if (s.name === 'CALLERS' && s.lines.some(l => l.startsWith('No resolved static callers found'))) {
-                const label = b.subject.replace(/^SUBJECT /, '').split(' (')[0];
-                out.push(`No resolved static callers were found for ${label}.`);
-                reasons.push(`no resolved caller of ${label}`);
-            }
-        }
-        if (b.scope) { out.push(b.scope); }
-    }
-    if (parsed.header.some(h => h.startsWith('NOT FOUND'))) { reasons.push('a name in the question is not an indexed definition'); }
-    return { lines: out, reasons };
-}
-
-function labelFromSubjectLine(line) { return line.replace(/^SUBJECT /, '').split(' (')[0]; }
-
-function negativeAnswer(question, graph) {
-    const m = /^\s*does\s+(.+?)\s+call\s+(.+?)\s*\?\s*$/i.exec(question);
-    const x = m[1].trim();
-    const y = m[2].trim().replace(/\s+on\s+.*$/i, '');
-    const rx = cef.resolveSubjects(x, graph);
-    const ry = cef.resolveSubjects(y, graph);
-    const head = 'Static call-graph answer (no model; from the indexed call graph):';
-    if (rx.subjects.length === 0 || ry.subjects.length === 0) {
-        return { text: [head, CANNOT([`${rx.subjects.length === 0 ? x : y} is not an indexed definition`])].join('\n'), assertsEdges: false, verdictHint: 'cannot' };
-    }
-    const unresolved = graph.getUnresolvedCalls();
-    const counter = { next: 1 };
-    const ylabels = new Set(ry.subjects.map(s => s.label));
-    const ysyms = new Set(ry.subjects.map(s => s.node.symbol));
-    const yesLines = [];
-    const noLines = [];
-    const unresolvedNamingY = [];
-    let nUnresolved = 0;
-    let scope = null;
-    for (const sx of rx.subjects) {
-        const lines = cef.describeSubject(graph, sx, unresolved, counter);
-        for (const l of lines) {
-            const e = /^E\d+ CALLS caller (.+?) \((.+?)\) -> callee (.+?) \(/.exec(l);
-            if (e && e[1] === sx.label) {
-                if (ylabels.has(e[3])) { yesLines.push(l); } else { noLines.push(l); }
-            }
-            const u = /^U\d+ UNRESOLVED call in (.+?) \((.+?)\): (.+?), receiver type unknown/.exec(l);
-            if (u && u[1] === sx.label) {
-                nUnresolved++;
-                const callees = u[3].split(', ');
-                if (callees.some(c => ysyms.has((c.split('.').pop() || c).replace(/\(\)$/, '')))) { unresolvedNamingY.push(l); }
-            }
-            if (l.startsWith('Static call sites found for')) { scope = l; }
-        }
-    }
-    if (yesLines.length > 0) {
-        return { text: [head, `Yes: ${x} calls ${y}.`, ...yesLines].join('\n'), assertsEdges: true, verdictHint: 'yes' };
-    }
-    if (unresolvedNamingY.length === 0 && scope) {
-        const xl = rx.subjects.map(s => s.label).join(', ');
-        return { text: [head, `No: no static call from ${xl} to ${y} was found. Scope: resolved static call edges from the indexed code; none of ${xl}'s ${nUnresolved} unresolved call site(s) names ${y}. ${xl}'s resolved callees:`, ...(noLines.length ? noLines : ['(none resolved)']), scope].join('\n'), assertsEdges: true, verdictHint: 'no' };
-    }
-    return { text: [head, `Cannot determine statically whether ${x} calls ${y}: ${unresolvedNamingY.length} unresolved call site(s) in ${x} name ${y}'s symbol.`, ...unresolvedNamingY].join('\n'), assertsEdges: false, verdictHint: 'cannot' };
-}
+// The template (question shape, section selection, the "Cannot determine statically" line, the
+// negative Yes/No rule) lives in src/answerers/relations/relationsTemplate.ts since T-021, where
+// the product's `relations` answerer uses it too. This script only adds the heading line.
+const tpl = require(path.join(root, 'out/answerers/relations/relationsTemplate.js'));
 
 function buildAnswer(question, graph) {
     const head = 'Static call-graph answer (no model; from the indexed call graph):';
-    let shape = shapeOf(question);
-    if (variant === 'shapefix' && shape === 'negative') {
-        const mm = /^\s*does\s+(.+?)\s+call\s+(.+?)\s*\?\s*$/i.exec(question);
-        if (cef.resolveSubjects(mm[1].trim(), graph).subjects.length === 0) { shape = 'callers'; }
+    const a = tpl.buildTemplateAnswer(question, graph, { shapefix: variant === 'shapefix' });
+    if (!a) {
+        return { shape: tpl.shapeOf(question), text: [head, tpl.cannotDetermine(['no indexed definition was resolved from the question'])].join('\n'), assertsEdges: false, verdictHint: 'cannot' };
     }
-    if (shape === 'negative') { return { shape, ...negativeAnswer(question, graph) }; }
-    const item = cef.buildCallEdgeFactsItem(question, graph);
-    if (!item) { return { shape, text: [head, CANNOT(['no indexed definition was resolved from the question'])].join('\n'), assertsEdges: false, verdictHint: 'cannot' }; }
-    const parsed = parseItem(item.content);
-    const both = parsed.blocks.some(b => b.subject.includes('second hop')) || parsed.header.some(h => h.startsWith('NOTE:'));
-    const { lines, reasons } = render(parsed, shape, both);
-    const out = [head, ...lines];
-    if (reasons.length > 0) { out.push(CANNOT(reasons)); }
-    const text = out.join('\n');
-    const assertsEdges = /^E\d+ CALLS/m.test(text);
-    return { shape, text, assertsEdges, verdictHint: assertsEdges ? 'edges' : 'cannot' };
+    return { shape: a.shape, text: [head, ...a.lines].join('\n'), assertsEdges: a.assertsEdges, verdictHint: a.verdictHint };
 }
 
 /** Source check: does line N of the cited file contain the callee's symbol? (Mechanical false-edge candidate finder.) */

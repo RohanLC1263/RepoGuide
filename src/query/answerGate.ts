@@ -1818,8 +1818,14 @@ export class AnswerGate {
         // Surfaced as revise + caveat, never a block: thin evidence makes an answer
         // low-confidence, not false, and the project has twice reverted checks for
         // over-blocking. A gap-acknowledging answer is already being honest and is skipped.
+        //
+        // Not applicable to a computed answer (ADR-001, T-021): its packet is one
+        // `computed_answer` item by construction, no retrieval ran, and "retrieved very little
+        // evidence" would be a false statement prepended to a deterministic answer. Its own
+        // coverage line states what the computation covered.
         const groundingVolume = packet.facts.length + packet.items.length;
-        const thinEvidenceFlagged = groundingVolume < THIN_GROUNDING_MIN_SOURCES && !abstention.any;
+        const computedAnswer = packet.items.some(i => i.type === 'computed_answer');
+        const thinEvidenceFlagged = groundingVolume < THIN_GROUNDING_MIN_SOURCES && !abstention.any && !computedAnswer;
         if (thinEvidenceFlagged) {
             const msg = `Answer rests on thin evidence: only ${groundingVolume} source${groundingVolume === 1 ? '' : 's'} were retrieved.`;
             result.diagnostics.push(msg);
@@ -1834,7 +1840,7 @@ export class AnswerGate {
         // Always applicable -- every answer has a real grounding volume for this check to
         // evaluate, unlike the surface-artifact checks above which need a matching claim
         // shape to exist first.
-        checks.push(summarizeCheck('6d', 1, thinEvidenceFlagged ? 1 : 0));
+        checks.push(summarizeCheck('6d', computedAnswer ? 0 : 1, thinEvidenceFlagged ? 1 : 0));
 
         // 6e. Branch-consistency verification (see branchConsistencyVerifier.ts).
         //

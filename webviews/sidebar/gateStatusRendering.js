@@ -80,6 +80,15 @@
             };
         }
         var modeSuffix = gateStatus.mode ? ' (' + gateStatus.mode + ' mode)' : '';
+        // T-021: an answer computed by a typed answerer (no model) carries its plain label, not
+        // "Verified": it is not a checked answer until the ADR-006 sentence checker exists.
+        if (gateStatus.computedBy && gateStatus.outcome !== 'block') {
+            return {
+                text: 'Computed (no model)',
+                className: 'confidence-badge gate-status-computed',
+                title: "Computed from your code's call graph (no model used). Not a checked answer."
+            };
+        }
         if (gateStatus.outcome === 'pass') {
             return {
                 text: 'Verified',

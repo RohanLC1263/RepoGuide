@@ -1,3 +1,4 @@
+import { AnswererResult } from '../answerers/answererTypes';
 import { GateResult } from './answerGate';
 import { EvidencePacket } from './evidencePacket';
 import { ExecutionPlan } from './executionPlanner';
@@ -11,6 +12,8 @@ export interface EvidenceQueryTelemetrySnapshot {
     packet?: EvidencePacket;
     synthesizedAnswer?: string;
     answerGate?: GateResult;
+    /** Set when an answerer handled the question (ADR-001, T-021): no retrieval, no synthesis. */
+    answerer?: AnswererResult;
     /** Present only when the query ran decomposed (multi-facet questions). */
     decomposition?: {
         subQuestions: string[];

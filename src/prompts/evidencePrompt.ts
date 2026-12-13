@@ -1,7 +1,7 @@
 import { EvidencePacket, EvidenceItem } from '../query/evidencePacket';
 import { Message } from '../query/conversationHistory';
 import { INFERENCE_MODEL_OPTIONS } from '../ollama/inferencer';
-import { CALL_GRAPH_EDGES_ITEM_TYPE } from '../query/callEdgeFacts';
+import { CALL_GRAPH_EDGES_ITEM_TYPE } from '../answerers/relations/callEdgeFacts';
 
 /**
  * Token budgeting for the answer prompt.

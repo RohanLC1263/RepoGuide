@@ -411,6 +411,16 @@ export class ProgramGraphStore {
         return { nodeCount: this.graph.nodeCount, edgeCount: this.graph.edgeCount };
     }
 
+    /** Every node (T-021: similar-name candidates and coverage counts for the relations answerer). */
+    getAllNodes(): ProgramGraphNode[] {
+        return this.graph ? Object.values(this.graph.nodes) : [];
+    }
+
+    /** When the loaded graph was built, or undefined when none is loaded. */
+    getBuiltAt(): string | undefined {
+        return this.graph?.builtAt;
+    }
+
     /**
      * Get a node by its ID.
      */

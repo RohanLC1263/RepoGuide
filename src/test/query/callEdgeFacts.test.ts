@@ -9,7 +9,7 @@ import {
     describeSubject,
     isCallGraphQuestion,
     resolveSubjects
-} from '../../query/callEdgeFacts';
+} from '../../answerers/relations/callEdgeFacts';
 import { buildEvidenceMessagesWithTelemetry, MAX_ITEM_CHARS } from '../../prompts/evidencePrompt';
 import { EvidencePacket } from '../../query/evidencePacket';
 import { buildFixtureGraph, DISKCACHE_FIXTURE_FILES, storeFor, WS_FIXTURE_FILES } from '../helpers/graphFixtures';

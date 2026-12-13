@@ -1,5 +1,5 @@
-import { ProgramGraphEdge, ProgramGraphNode, ProgramGraphUnresolvedCall } from '../graph/programGraphTypes';
-import { EvidenceItem, SemanticCategory } from './evidencePacket';
+import { ProgramGraphEdge, ProgramGraphNode, ProgramGraphUnresolvedCall } from '../../graph/programGraphTypes';
+import { EvidenceItem, SemanticCategory } from '../../query/evidencePacket';
 
 /**
  * Explicit call-edge facts for "what calls X / what does X call" questions (ledger #91, #92;

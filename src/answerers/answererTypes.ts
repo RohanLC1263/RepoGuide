@@ -1,0 +1,96 @@
+/**
+ * The answerer contract (ADR-001 section 3, T-021).
+ *
+ * An answerer takes a typed question plus the stores and returns structured facts, a coverage
+ * note and an answer status. It is a pure function of the question and the index snapshot: it
+ * makes no model call and no network call. Paths in every fact are repo-relative (T-005).
+ *
+ * Only `relations` (Q2) is built so far; the other ids are reserved by ADR-001 so routes and
+ * results keep one shape as answerers are added.
+ */
+
+export type QuestionClass = 'Q1' | 'Q2' | 'Q3' | 'Q4' | 'Q5' | 'Q6' | 'Q7' | 'Q8' | 'Q9' | 'Q10' | 'Q11';
+export type AnswererId = 'locate' | 'relations' | 'value' | 'condition' | 'flow' | 'impact' | 'existence';
+
+/** Attached to an `ExecutionPlan` by the planner: which path answers this question. */
+export interface AnswerRoute {
+    questionClass: QuestionClass;
+    kind: 'answerer' | 'open' | 'change';
+    answerer?: AnswererId;
+    slots: { subjectText: string; inputs?: Record<string, string | number | boolean>; scopePaths?: string[] };
+    classifiedBy: 'rules' | 'rules+candidate_choice';
+    /** Which rule classified the question (logged so routing accuracy can be measured). */
+    ruleId?: string;
+    /** Set when an answerer returned `not_applicable` and the question went to the open path instead. */
+    rerouted?: boolean;
+}
+
+export type AnswerStatus =
+    | 'complete'          // every fact the question needs was found; no unresolved site in scope
+    | 'partial'           // facts found, plus unresolved sites or heuristic edges (listed)
+    | 'ambiguous_subject' // several index candidates; result per candidate
+    | 'not_found'         // searched the covered scope, nothing matches
+    | 'not_indexed'       // the scope the question needs is outside the coverage
+    | 'cannot_determine'  // resolution depends on runtime behaviour; reasons listed
+    | 'not_applicable';   // the answerer cannot answer this question shape -> fall back to 'open'
+
+export interface ResolvedSubject {
+    /** `Class.method` or the bare function name. */
+    symbol: string;
+    kind: string;
+    file: string;
+    line?: number;
+    /** Set for a second-hop subject (multi-hop questions): the subject that calls it. */
+    calledBy?: string;
+}
+
+export interface ComputedFact {
+    kind: 'definition' | 'call_edge' | 'usage' | 'import' | 'value' | 'condition' | 'condition_outcome' | 'impact' | 'existence_hit';
+    /** For a call edge: `caller -> callee`. */
+    symbol: string;
+    file: string;
+    line: number;
+    endLine?: number;
+    value?: string;
+    /** e.g. 'graph:import', 'graph:unique_name'. */
+    basis: string;
+    /** Heuristic bases are shown as "lower confidence", never counted as checked. */
+    precision: 'precise' | 'heuristic';
+    /** Repo-relative store id (no absolute paths). */
+    sourceId: string;
+    /** For call edges: which side of the subject this edge is on. */
+    direction?: 'caller' | 'callee';
+    /** The subject this fact was computed for. */
+    subject?: string;
+}
+
+export interface UnresolvedSite {
+    /** The function or method containing the call. */
+    inSymbol: string;
+    /** The callee text as written (`self._cache.incr`). */
+    callee: string;
+    file: string;
+    line: number;
+    reason: string;
+    direction: 'caller' | 'callee';
+    subject?: string;
+}
+
+export interface AnswererResult {
+    schemaVersion: 1;
+    answerer: AnswererId;
+    status: AnswerStatus;
+    /** What was actually answered about; always rendered. Null when nothing resolved. */
+    subject: ResolvedSubject | null;
+    /** All subjects answered (several for an ambiguous name or a multi-hop question). */
+    subjects: ResolvedSubject[];
+    /** For `ambiguous_subject`: every definition of the name. For `not_found`: similar names, never answered about. */
+    candidates: ResolvedSubject[];
+    facts: ComputedFact[];
+    unresolved: UnresolvedSite[];
+    abstention?: { kind: 'not_in_code' | 'not_indexed_yet' | 'cannot_determine_statically'; reasons: string[] };
+    coverage: { indexedFiles: number; totalFiles: number; scopeCovered: boolean; note?: string };
+    /** Index generation id + HEAD sha. */
+    indexSnapshot: string;
+    timingMs: number;
+}

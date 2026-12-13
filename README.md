@@ -30,6 +30,9 @@ Ask a question in the sidebar chat and RepoGuide retrieves relevant code (via a 
 
 This is the actual mechanism, not marketing language -- it was built, broken, and re-tightened repeatedly against real false-positive and false-negative cases found by running it against a real production codebase (see `CHANGELOG.md`/`ROADMAP.md` for the specific bugs found and fixed, with real before/after numbers).
 
+### Call-graph questions answered without a model
+"What calls `Cache.incr`?" and "What does `WebSocket.send` call?" are answered straight from the call graph RepoGuide builds while indexing, with no model call. The answer starts with "Computed from your code's call graph (no model used).", lists each caller or callee with file and line, marks lower-confidence links, and ends with what the graph covers. If a name is defined more than once, every definition is listed separately. If the name is not defined anywhere, RepoGuide says so and lists similar names, but it never guesses which one you meant. Measured on 28 call-graph questions over three open-source repos: 20 fully correct, 7 partly correct, 1 wrong, 0 false claims (`docs/tasks/T-021-answerer-contract-relations.report.md`).
+
 ### 7 languages with real structural understanding
 TypeScript, JavaScript, Python, Java, Go, Rust, C++, and C# get real tree-sitter AST parsing and structural fact extraction (assignments, calls, imports, fallback/try-except chains, environment variable reads) -- this is what AnswerGate's numeric/quote checks verify against. Kotlin also parses via the Java grammar. Ruby, PHP, and Swift are indexed as plain text (no AST, no structural facts) since no tree-sitter grammar is wired in for them yet.
 
@@ -274,6 +277,9 @@ being technically connectable:
   whole-change blast-radius tool; you assemble it from these.
 - Use `retrieve_raw_evidence` to locate relevant code, then always `Read` the actual file
   before writing changes -- never generate code from evidence `content` alone.
+- `ask_repoguide` answers "What calls X?" / "What does X call?" from the call graph with no
+  model; its `answer_route.answerer_result` carries the status (`complete`, `partial`,
+  `ambiguous_subject`, `not_found`, ...) and the candidates when the name is ambiguous.
 - Use `ask_repoguide` only for orientation questions ("where does X live"). Check its
   `gateStatus.outcome`, and never trust its claims about conditional/branch behavior without
   reading the condition yourself.

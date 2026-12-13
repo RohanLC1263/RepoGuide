@@ -279,6 +279,7 @@ All paths are under `<workspace>/.repoguide/` (`preparation/repositoryPaths.ts:2
    - Chat: the sidebar webview posts the question → `SidebarProvider` → `queryPipeline.query` (`extension.ts:797-817`). That wrapper refuses while indexing, runs a liveness check, then calls `QueryDispatcher.query` (`queryDispatcher.ts:690`).
    - MCP: `ask_repoguide` calls the same dispatcher (`mcpServer.ts:585`). `gather_evidence` stops before the model (`queryDispatcher.ts:1513` `gatherEvidencePacket`); `retrieve_raw_evidence`, `get_dependents`, `get_dependencies` and `get_facts` return data with no model.
 2. **Planning** (`ExecutionPlanner.plan`, `executionPlanner.ts:312`):
+   - **answer routing first (T-021, ADR-001):** `classifyAnswerRoute` (`answerers/answerRoute.ts`) checks the question with rules only. A call-graph question (`isCallGraphQuestion`) gets `answerRoute = {questionClass: 'Q2', kind: 'answerer', answerer: 'relations'}`, and its evidence plan is built by the regex planner with `allowLLMPlanning: false`, so neither the LLM planner nor the 3B intent call runs. Every other question skips this step and is planned exactly as below. The strategy name `deterministic` means "regex planning", not "no model": only `answerRoute.kind === 'answerer'` means the answer is computed without a model (documented on `PlanningStrategyName`);
    - **complexity score** (`planning/complexityScorer.ts`, `complex` when the score is ≥ 2, `:89-93`);
    - **regex planner** `buildEvidencePlan` for simple questions; **LLM planner** `buildLLMEvidencePlan` on the **inference model (7B)** for complex ones (`:328-333`; `planning/llmEvidencePlanner.ts:380`);
    - the regex planner gives one of 23 **query types** (`evidencePlanTypes.ts`: `exact_constant, threshold, list_count, fallback_chain, dependency_injection, symbol_location, prompt_template, config_surface, behavior_explanation, architecture_analysis, onboarding_analysis, test_query, impact_analysis, refactoring_analysis, decision_outcome_analysis, causal_analysis, risk_analysis, hotspot_analysis, incident_analysis, change_impact_prediction, prediction_accountability, runtime_intelligence, unknown`);
@@ -309,7 +310,7 @@ All paths are under `<workspace>/.repoguide/` (`preparation/repositoryPaths.ts:2
    - annotations (5c, `:487`) and a community summary (5d, `:523`);
    - merge, dedupe and rank (7, `:610`); coverage and gaps (8-9, `:614`);
    - the cross-encoder reranker on code items only (`:696-697`; default `bge` = `Xenova/bge-reranker-base` on CPU, `retrieval/crossEncoderReranker.ts`);
-   - for call-graph questions, the **call-edge facts item** from `ProgramGraphStore` (`:723`, `query/callEdgeFacts.ts`).
+   - for call-graph questions, the **call-edge facts item** from `ProgramGraphStore` (`:723`, `answerers/relations/callEdgeFacts.ts`, moved from `query/` in T-021). Since T-021 a call-graph question with a resolvable subject never reaches packing (the relations answerer handles it, §4.3), and a re-routed one has no subject, so the item is built only for `gather_evidence` (MCP, no model).
 5. **Packing and prompt** (`buildEvidenceMessagesWithTelemetry`, `evidencePrompt.ts:144`; `formatPacket` `:428-552`):
    - **Budget:** `(num_ctx 16384 − 2048 output reserve) × 3.2 chars/token` ≈ 45,875 characters, minus the rules, history and question (`:25-27, 203-206`).
    - **Facts:** first, capped at 30% of the budget and 50 facts (`:31, 35`).
@@ -419,12 +420,14 @@ User -> QueryDispatcher -> ExecutionPlanner (3B intent; 7B plan if complex)
 | Decomposed sub-questions | each sub-question runs the full core; `SubAnswerMerger` merges and re-gates (`:1110-1260`) | yes |
 | Documentation report (`repoguide.docreport`) | `runDocumentationReport` (`:1412`); category `documentation` → `lance_store` only | yes (`:1462`) |
 | `InvestigationEngine` (`repoguide.investigateLastError`), `PlanAnalyzer` (phase-10 panel) | their own `streamChat` calls (`investigationEngine.ts:309`, `planAnalyzer.ts:291`) | yes (both reference `AnswerGate`) |
-| MCP `get_dependents` / `get_dependencies` / `get_facts` / `retrieve_raw_evidence` / `gather_evidence` | deterministic data from the stores, **no model** | not applicable (no prose claims) |
+| Relations answerer (Q2, T-021): chat and MCP `ask_repoguide` questions with `answerRoute.kind === 'answerer'` | `QueryDispatcher.runAnswererRoute` → `computeRelations` → `answerers/relations/relationsAnswerer.ts` `answerRelations`: the stage-2 edge builder (`callEdgeFacts.ts`) and the 2026-11-01 template (`relationsTemplate.ts`, which `scripts/graph_only_answers.js` now calls). **No model, no network, no retrieval.** Template text: the label "Computed from your code's call graph (no model used).", an opening naming the subject and the counts, the edge list with file:line, a coverage line. Typed status per ADR-001 (`complete`, `partial`, `ambiguous_subject` with every definition listed, `not_found` with up to 5 similar names, `cannot_determine`, `not_indexed`); `not_applicable` re-plans once with `answerRouting: false` and takes the open path. No mentor append, no confidence level; the chat chip says "Computed (no model)" (`gateStatusRendering.js`), not "Verified". | yes: the result is one `computed_answer` packet item (`answerers/computedAnswerPacket.ts`) and `AnswerGate.verify` runs on the text; check 6d (evidence volume) is not applicable to it |
+| MCP `get_dependents` / `get_dependencies` | the existing retrieval fields, plus `relations`: the same `AnswererResult` the relations answerer gives for "What calls X?" / "What does X call?" (`computeRelations`) | not applicable (no prose claims) |
+| MCP `get_dependents` / `get_dependencies` / `get_facts` / `retrieve_raw_evidence` / `gather_evidence` | deterministic data from the stores. **Correction (T-021, [verified-live]):** `retrieveRawEvidence` plans with `allowLLMPlanning: true` (`queryDispatcher.ts` `retrieveRawEvidence`), so `get_dependents`, `get_dependencies` and `retrieve_raw_evidence` each pay one 3B intent call (`/api/generate`) when Ollama is up; with it down the heuristic fallback is used ([ledger] #140). The `relations` field makes no model call. | not applicable (no prose claims) |
 
 **Deterministic and graph-only answers.**
-- There is **no non-model answer path in chat**: every chat and `ask_repoguide` answer is written by the 7B.
-- The graph-only answers measured on 2026-11-01 (`docs/engineering-log/14B_GRAPHONLY_RESULTS_2026-10-31.md`) exist **only as an evaluation script** (`scripts/graph_only_answers.js`); they are not in the product.
-- The only deterministic graph outputs in the product are the MCP tools above, for an external agent to reason over.
+- Since T-021 the one non-model answer path in chat and `ask_repoguide` is the relations answerer above (Q2 call-graph questions). Every other answer is written by the 7B.
+- `ask_repoguide` returns `answer_route` (the `AnswerRoute`, plus the answerer's status, subject, candidates, coverage and index snapshot) when an answerer ran or a question was re-routed from one.
+- Measured through the MCP server on the 28 stage-2 questions with the network blocked: 20/7/1/0 symbol-only, 0 false claims, 0 network attempts (`docs/tasks/T-021-answerer-contract-relations.report.md`).
 
 ### 4.4 Change briefing core (T-020) [source; verified-live in `docs/tasks/T-020-briefing-core.report.md`]
 
@@ -450,7 +453,7 @@ A briefing of what changed in a range, per ADR-009. It is deterministic: no mode
 | Where | Model (default) | Purpose | Endpoint |
 |---|---|---|---|
 | `ollama/inferencer.ts:83-112` `streamChat` | `qwen2.5-coder:7b` (`inferenceModel`) | synthesis, LLM planning, file annotations, community summaries, investigation, plan analysis | Ollama `/api/chat` |
-| `query/intentClassifier.ts:134` | `qwen2.5-coder:3b` (`planningModel`), `num_ctx 4096, num_gpu 0` (CPU) (`inferencer.ts:25-30`) | intent per question | `/api/generate` |
+| `query/intentClassifier.ts:134` | `qwen2.5-coder:3b` (`planningModel`), `num_ctx 4096, num_gpu 0` (CPU) (`inferencer.ts:25-30`) | intent per question (not for a Q2 question routed to the relations answerer, T-021; also paid by MCP `get_dependents` / `get_dependencies` / `retrieve_raw_evidence`, [ledger] #140) | `/api/generate` |
 | `cache/qaGenerator.ts:120`, `cache/comprehensionQAGenerator.ts:158, 233` | 3B | Q&A cache (never read) | `/api/generate` |
 | `ollama/embedder.ts:26` | `nomic-embed-text` | chunk embeddings at index time (optional since T-019, see 3.4), the lazy upgrade, and query embeddings for vector search (skipped when the index has no vectors) | `/api/embeddings` |
 | `retrieval/crossEncoderReranker.ts:190-193` | `Xenova/bge-reranker-base` (default `bge`) | reranking, CPU, in-process | none after download |

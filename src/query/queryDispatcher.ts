@@ -8,6 +8,12 @@ import { EvidencePacketBuilder, EvidencePacketBuilderStores } from './evidencePa
 import { EvidenceAnswerSynthesizer } from './evidenceAnswerSynthesizer';
 import { renderWithheldAnswer } from './withheldAnswer';
 import { AnswerGate, AnswerGatePolicy, FileUsageGraphLookup, NumericFact } from './answerGate';
+import { answerRelations, RelationsAnswer, unitStoreNameLookup } from '../answerers/relations/relationsAnswerer';
+import { AnswerRoute } from '../answerers/answererTypes';
+import { indexSnapshotOf } from '../answerers/indexSnapshot';
+import { computedAnswerPacket } from '../answerers/computedAnswerPacket';
+import { ProgramGraphStore } from '../store/programGraphStore';
+import { LogicalUnitStore } from '../store/logicalUnitStore';
 import { extractSymbolsNearNumbers } from './numericClaimSymbols';
 import { FactStore } from '../store/factStore';
 import { resolvePresentTechnologies, TechnologyPresenceLookup } from './technologyClaimVerifier';
@@ -341,6 +347,9 @@ export class QueryDispatcher implements ChatPipeline {
 
     private context: RepositoryContext;
     private readonly graphStore?: FileUsageGraphLookup;
+    /** The program graph and unit store the answerers read (ADR-001, T-021). */
+    private readonly programGraphStore?: ProgramGraphStore;
+    private readonly unitStore?: LogicalUnitStore;
     /** Live fact store, used ONLY to close the packet-bound numeric gap (LIMITATIONS.md §3.4).
      *  Optional so a dispatcher built without one behaves exactly as before. */
     private readonly factStore?: FactStore;
@@ -660,6 +669,8 @@ export class QueryDispatcher implements ChatPipeline {
         if (!context) { throw new Error('RepositoryContext must be provided'); }
         this.context = context;
         this.graphStore = stores.programGraphStore;
+        this.programGraphStore = stores.programGraphStore;
+        this.unitStore = stores.unitStore;
         this.factStore = stores.factStore;
         this.textIndex = stores.bm25Store;
         const rerankerBackend = resolveRerankerBackend(
@@ -711,7 +722,7 @@ export class QueryDispatcher implements ChatPipeline {
         const inferenceModel = profile.inferenceModel;
 
         const planningStartedAt = performance.now();
-        const executionPlan = await this.executionPlanner.plan({
+        const planRequest = (answerRouting: boolean) => this.executionPlanner.plan({
             requestId: buildQueryRequestId(),
             query: question,
             client: this.client,
@@ -720,10 +731,26 @@ export class QueryDispatcher implements ChatPipeline {
             mode: 'answer',
             conversationContext: this.conversationContextForPlanning(),
             constraints: {
-                allowLLMPlanning: true
+                allowLLMPlanning: true,
+                answerRouting
             }
         }, inferenceModel);
+        let executionPlan = await planRequest(true);
         telemetry.timings.planningMs = performance.now() - planningStartedAt;
+
+        // ADR-001: a question the index can answer is answered by a typed answerer, with no
+        // retrieval and no model. `not_applicable` re-routes once to the open path below, with
+        // the plan this question would have had before answer routing existed.
+        const route = executionPlan.answerRoute;
+        if (route?.kind === 'answerer') {
+            const handled: boolean = yield* this.runAnswererRoute(question, executionPlan, route, telemetry, telemetryStartedAt, onConfidence);
+            if (handled) {
+                return;
+            }
+            executionPlan = await planRequest(false);
+            executionPlan.answerRoute = { ...route, kind: 'open', rerouted: true };
+            telemetry.timings.planningMs = performance.now() - planningStartedAt;
+        }
         telemetry.executionPlan = executionPlan;
         const plan = executionPlan.evidencePlan;
         const complexity = executionPlan.complexity;
@@ -757,7 +784,7 @@ export class QueryDispatcher implements ChatPipeline {
         if (gateResult.outcome === 'block') {
             yield JSON.stringify({
                 __type: 'gateStatus',
-                status: { ...deriveGateStatusOutcome(gateResult), mode: packet.plan.confidence_mode }
+                status: { ...deriveGateStatusOutcome(gateResult), mode: packet.plan.confidence_mode, ...(executionPlan.answerRoute ? { route: executionPlan.answerRoute } : {}) }
             });
             const blockedEvalToken = this.evaluationContextToken(packet);
             if (blockedEvalToken) {
@@ -768,7 +795,87 @@ export class QueryDispatcher implements ChatPipeline {
             return;
         }
 
-        yield* this.emitFinalAnswer(question, gateResult.finalAnswer, packet, gateResult);
+        yield* this.emitFinalAnswer(question, gateResult.finalAnswer, packet, gateResult, undefined, executionPlan.answerRoute);
+    }
+
+    /**
+     * The `relations` answerer over this dispatcher's stores (ADR-001, T-021). The single entry
+     * point for chat, MCP `ask_repoguide` (through `runAnswererRoute`) and the MCP lookup tools
+     * `get_dependents` / `get_dependencies`, so every surface gets the same result for the same
+     * question. No model, no network.
+     */
+    async computeRelations(question: string): Promise<RelationsAnswer> {
+        const graph = this.programGraphStore?.isLoaded() ? this.programGraphStore : null;
+        return answerRelations(question, {
+            graph,
+            codeContainsName: this.unitStore ? unitStoreNameLookup(this.unitStore) : undefined,
+            indexSnapshot: indexSnapshotOf(this.context.workspaceRoot, graph?.getBuiltAt())
+        });
+    }
+
+    /**
+     * Runs an answerer route (ADR-001, T-021). Returns false, having yielded nothing, when the
+     * answerer finds the question does not fit (`not_applicable`); the caller then re-routes to
+     * the open path. Otherwise delivers the deterministic template answer and returns true.
+     *
+     * No model is called here. The result travels to the gate inside the packet as one
+     * `computed_answer` item (freeze: EvidencePacket is the only input, AnswerGate is mandatory).
+     * Nothing is appended after the gate: the mentor insights of the open path are not added to a
+     * computed answer (ADR-006 "nothing is added after checking", ledger #111).
+     */
+    private async *runAnswererRoute(
+        question: string,
+        executionPlan: ExecutionPlan,
+        route: AnswerRoute,
+        telemetry: EvidenceQueryTelemetrySnapshot,
+        telemetryStartedAt: number,
+        onConfidence?: (confidence: ConfidenceResult) => Promise<void> | void
+    ): AsyncGenerator<string, boolean> {
+        const answerStartedAt = performance.now();
+        const { result, text } = await this.computeRelations(question);
+        telemetry.answerer = result;
+        if (result.status === 'not_applicable') {
+            this.context.logger.info(`[Answerer] ${route.answerer} not applicable; re-routing to the open path.`);
+            return false;
+        }
+        route.slots = { ...route.slots, subjectText: result.subjects.map(s => s.symbol).join(', ') || route.slots.subjectText };
+
+        const packet = computedAnswerPacket(question, executionPlan, result, text);
+        telemetry.packet = packet;
+        const gateStartedAt = performance.now();
+        const gateResult = this.answerGate.verify(text, packet, policyFromVerificationPlan(executionPlan.verificationPlan), this.context.workspaceRoot);
+        telemetry.timings.answerGateMs = performance.now() - gateStartedAt;
+        telemetry.answerGate = gateResult;
+        telemetry.timings.synthesisMs = 0;
+        telemetry.timings.totalMs = performance.now() - telemetryStartedAt;
+        this.telemetrySink?.(telemetry);
+        this.context.logger.info(`[Answerer] ${route.answerer}: ${result.status}, ${result.facts.length} facts, ${Math.round(performance.now() - answerStartedAt)} ms, gate ${gateResult.outcome}.`);
+
+        const routeInfo = {
+            route,
+            answerer: { id: result.answerer, status: result.status, subject: result.subject, candidates: result.candidates, coverage: result.coverage, indexSnapshot: result.indexSnapshot, facts: result.facts.length, unresolved: result.unresolved.length }
+        };
+        if (gateResult.outcome === 'block') {
+            yield JSON.stringify({ __type: 'gateStatus', status: { ...deriveGateStatusOutcome(gateResult), mode: packet.plan.confidence_mode, computedBy: result.answerer, ...routeInfo } });
+            yield renderWithheldAnswer(packet, gateResult, 'the answer');
+            return true;
+        }
+        // No confidence level is reported: a high/medium/low badge is a trust claim, and a
+        // computed answer carries only its plain label (T-021; ADR-006 removes the badge).
+        void onConfidence;
+        // `computedBy` makes the chat chip show the plain "computed" label instead of "Verified":
+        // a computed answer is not a checked one until the ADR-006 sentence checker exists.
+        yield JSON.stringify({ __type: 'gateStatus', status: { ...deriveGateStatusOutcome(gateResult), mode: packet.plan.confidence_mode, computedBy: result.answerer, ...routeInfo } });
+        const answer = await this.finalizeApprovedAnswer(question, gateResult.finalAnswer, packet, gateResult, gateResult.outcome, false, { skipMentor: true });
+        const metadata: AnswerMetadata = {
+            schema: 'repoguide.answer_metadata.v1',
+            mode: 'evidence',
+            question,
+            file_references: result.facts.map(f => ({ file: f.file, line_start: f.line, line_end: f.line, reason: `Call edge: ${f.symbol}`, source: 'retrieval' }))
+        };
+        yield JSON.stringify({ __type: 'answerMetadata', metadata });
+        yield answer;
+        return true;
     }
 
     /**
@@ -819,7 +926,9 @@ export class QueryDispatcher implements ChatPipeline {
         approvedAnswer: string,
         packet: EvidencePacket,
         gateResult: GateResult,
-        decompositionContext?: { blockedCount: number; usedFallback: boolean }
+        decompositionContext?: { blockedCount: number; usedFallback: boolean },
+        /** T-021: present only after a `not_applicable` re-route, so MCP can report the path taken. */
+        route?: AnswerRoute
     ): AsyncGenerator<string> {
         // Trust-visibility (UX Part 3 design, item B): a gateStatus token so the UI
         // can show whether/how this answer was verified. Every gate-bearing surface
@@ -832,7 +941,7 @@ export class QueryDispatcher implements ChatPipeline {
         const correctedGateStatus = deriveGateStatusOutcome(gateResult, decompositionContext);
         yield JSON.stringify({
             __type: 'gateStatus',
-            status: { ...correctedGateStatus, mode: packet.plan.confidence_mode }
+            status: { ...correctedGateStatus, mode: packet.plan.confidence_mode, ...(route ? { route } : {}) }
         });
 
         const answer = await this.finalizeApprovedAnswer(
@@ -894,7 +1003,8 @@ export class QueryDispatcher implements ChatPipeline {
         packet: EvidencePacket,
         gateResult: GateResult,
         correctedOutcome: GateResult['outcome'],
-        decomposed: boolean
+        decomposed: boolean,
+        options: { skipMentor?: boolean } = {}
     ): Promise<string> {
         let answer = approvedAnswer;
 
@@ -905,7 +1015,7 @@ export class QueryDispatcher implements ChatPipeline {
         this.history.add('assistant', answer);
 
         const mentorStartTime = performance.now();
-        const mentorContext = this.mentorOrchestrator.run(packet, gateResult);
+        const mentorContext = options.skipMentor ? null : this.mentorOrchestrator.run(packet, gateResult);
         if (mentorContext) {
             const insights = this.mentorRenderer.render(mentorContext);
             answer += insights;

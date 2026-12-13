@@ -15,7 +15,7 @@ import * as path from 'path';
 import { isAbsolutePathAnyOs, toRepoRelativePath } from '../store/pathNormalization';
 import { guardEvidencePacket } from './evidencePathGuard';
 import { ProgramGraphStore } from '../store/programGraphStore';
-import { buildCallEdgeFactsItem } from './callEdgeFacts';
+import { buildCallEdgeFactsItem } from '../answerers/relations/callEdgeFacts';
 import { FileAnnotationEngine } from '../comprehension/fileAnnotationEngine';
 import { CommunityClusteringOutput } from '../comprehension/communityClustering';
 import { SemanticImpactEngine } from './semanticImpactEngine';
