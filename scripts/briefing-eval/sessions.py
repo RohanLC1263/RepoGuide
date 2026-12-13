@@ -175,6 +175,7 @@ SESSIONS = [
             U("tinydb/queries.py", "Query.all", "modified", False),
             U("tinydb/mypy_plugin.py", "T", "removed", False),
             U("tinydb/mypy_plugin.py", "CB", "removed", False),
+            U("tinydb/mypy_plugin.py", "DynamicClassDef", "removed", False),
             U("tinydb/mypy_plugin.py", "TinyDBPlugin", "removed", False),
             U("tinydb/mypy_plugin.py", "TinyDBPlugin.__init__", "removed", False),
             U("tinydb/mypy_plugin.py", "TinyDBPlugin.get_dynamic_class_hook", "removed", False),
@@ -314,12 +315,13 @@ def main():
         if os.path.exists(repo):
             shutil.rmtree(repo)
         subprocess.run(["git", "clone", "-q", "--no-checkout", s["repo"], repo], check=True)
+        # line-ending setting before the checkout, or the first commit rewrites every file
+        git(repo, "config", "core.autocrlf", "false")
         git(repo, "checkout", "-q", "-B", "session", s["sha"])
         git(repo, "config", "user.email", "agent@example.invalid")
         git(repo, "config", "user.name", "Simulated agent")
-        git(repo, "config", "core.autocrlf", "false")
         if s["index"] and index_cmd:
-            subprocess.run(shlex.split(index_cmd.replace("{repo}", repo)), check=True)
+            subprocess.run(shlex.split(index_cmd.replace("{repo}", repo.replace("\\", "/"))), check=True)
 
         def run_cli(extra):
             r = subprocess.run(["node", CLI, repo, *extra], capture_output=True, text=True, encoding="utf-8")
