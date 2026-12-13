@@ -536,7 +536,7 @@ async function main() {
         },
         {
             name: "check_existence",
-            description: "Does the code contain or do X at all? Searches the working tree with git grep (tracked and untracked files, not git-ignored) and the index's definitions, with NO model call. Returns `result`: status complete or partial (found, with every product-code match as file:line), not_found (with `search`: the terms, files searched by class, what was NOT searched, and possible matches outside product code such as tests, docs, comments and ignored files), or not_applicable (no search term could be formed). A not_found is the result of a text search, not proof of absence; it never means 'unused' or 'dead code'. Give `symbol` for an exact name, or `description` for a phrase such as 'retries with backoff'.",
+            description: "Does the code contain or do X at all? Searches the working tree with git grep (tracked and untracked files, not git-ignored) and the index's definitions, with NO model call. Returns `verdict` (found / partly_found / not_found) and `result`. found: every search term has product-code matches (file:line). partly_found: some distinctive terms match product code and others do not; `result.search.terms` gives each term's code and outside hit counts and whether it is distinctive (a common word such as 'entries' or 'values' is not); the code may use other words for the missing ones, so this is not a statement of absence. not_found: no distinctive term matches product code; `result.search` lists the terms, files searched by class, what was NOT searched, and possible matches outside product code such as tests, docs, comments and ignored files. not_applicable: no search term could be formed. A not_found is the result of a text search, not proof of absence; no answer ever means 'unused' or 'dead code'. Give `symbol` for an exact name, or `description` for a phrase such as 'retries with backoff'.",
             inputSchema: {
                 type: "object",
                 properties: {
@@ -850,7 +850,9 @@ async function main() {
                         ruleId: request.params.name
                     };
                     return {
-                        content: [{ type: "text", text: JSON.stringify({ question, route, result: output.result, answer: output.text, index_age: indexAge }, null, 2) }]
+                        // T-023: check_existence names its three-state verdict at the top level
+                        // (absent when the search could not finish or no term could be formed).
+                        content: [{ type: "text", text: JSON.stringify({ question, route, ...(isLocate ? {} : { verdict: output.result.search?.verdict ?? null }), result: output.result, answer: output.text, index_age: indexAge }, null, 2) }]
                     };
                 }
 

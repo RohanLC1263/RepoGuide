@@ -109,10 +109,20 @@ export interface SearchTermReport {
     codeHits: number;
     /** Hits in the searched files that are not product code (listed separately). */
     outsideHits: number;
+    /**
+     * T-023: false for a word-stem term on the fixed generic-word list (`entries`, `values`, ...).
+     * A generic term is searched and reported, but its code hits alone never make an answer "partly found".
+     */
+    distinctive?: boolean;
 }
+
+/** T-023 existence states: every term in code / some distinctive term in code / no distinctive term in code. */
+export type ExistenceVerdict = 'found' | 'partly_found' | 'not_found';
 
 export interface SearchDescription {
     method: string;
+    /** `existence` only (T-023): which of the three states the answer is in. */
+    verdict?: ExistenceVerdict;
     terms: SearchTermReport[];
     /** Files searched (tracked and untracked, not git-ignored), and how many of them are in each class. */
     filesSearched: number;

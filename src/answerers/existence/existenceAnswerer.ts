@@ -1,4 +1,4 @@
-import { AnswererResult, ComputedFact, SearchDescription, SearchTermReport } from '../answererTypes';
+import { AnswererResult, ComputedFact, ExistenceVerdict, SearchDescription, SearchTermReport } from '../answererTypes';
 import { classifyPath, commentRegions, HIT_CLASS_LABELS, HitClass, inRegions, lineStarts } from '../shared/hitClass';
 import {
     isMultiHump, isStronglyCodeShaped, QUESTION_STOPWORDS, sanitizeTerm, stem, UPPER_SNAKE, workspaceNameWords
@@ -13,7 +13,9 @@ import { DefinitionSource, definitionsFrom, IndexedDefinition } from '../locate/
  * `git grep` and the index's definitions, and classes every hit as product code or not (tests,
  * docs, comments, examples, other file types, vendored and git-ignored files). No model and no
  * network call. A "not found" answer always states what was searched and what was not; absence of
- * text matches is never reported as "unused" or "dead code" (pre-registration 1.3).
+ * text matches is never reported as "unused" or "dead code" (pre-registration 1.3). Since T-023 an
+ * answer has three states: found, partly found (some distinctive terms occur in code, others do not),
+ * and not found (no distinctive term occurs in code); see `existenceVerdict`.
  */
 
 export const EXISTENCE_LABEL = 'Computed from a text search of your code (no model used).';
@@ -38,6 +40,42 @@ export interface ExistenceTerms {
     terms: SearchTerm[];
     /** Words beyond the term limit. */
     dropped: string[];
+}
+
+/**
+ * T-023 (pre-registration `eval_data/benchmark_fr/existence_T023_prereg.md` §1.1): words too generic
+ * to show, on their own, that the code does the thing asked about. A word-stem term whose word or stem
+ * is listed here is still searched and reported, but its code hits never make an answer "partly found".
+ * Names, quoted text and hyphen/slash/digit terms are always distinctive. Fixed before any T-023 run.
+ */
+export const GENERIC_WORDS: readonly string[] = [
+    'data', 'value', 'values', 'item', 'items', 'entry', 'entries', 'element', 'elements', 'object', 'objects',
+    'number', 'numbers', 'count', 'amount', 'string', 'strings', 'list', 'lists', 'array', 'arrays', 'result',
+    'results', 'information', 'info', 'content', 'contents', 'stuff', 'kind', 'kinds', 'line', 'lines', 'text',
+    'name', 'names', 'field', 'fields', 'record', 'records', 'instance', 'instances', 'time', 'times', 'case',
+    'cases', 'example', 'examples', 'new', 'old', 'many', 'much', 'more', 'less', 'too', 'very', 'same',
+    'different', 'certain', 'specific', 'given', 'possible', 'big', 'small', 'large', 'again', 'already', 'once',
+    'still', 'away', 'out', 'off', 'down', 'back', 'over', 'automatic', 'automatically', 'properly', 'correctly',
+    'directly'
+];
+const GENERIC_TERMS = new Set(GENERIC_WORDS.flatMap(w => [w, stem(w)]));
+
+/** A word-stem term on the generic-word list is not distinctive; every other term is. */
+export function isDistinctive(term: SearchTerm): boolean {
+    return term.match !== 'stem' || !GENERIC_TERMS.has(term.text.toLowerCase());
+}
+
+/**
+ * The T-023 decision rule, from the per-term product-code hit counts only: `found` when every term has
+ * a code hit; `partly_found` when some term has none but at least one distinctive term has one;
+ * otherwise `not_found`. A text search cannot show that a concept is absent, so "not found" is said
+ * only when no distinctive term occurs in product code.
+ */
+export function existenceVerdict(terms: Array<{ term: SearchTerm; codeHits: number }>): ExistenceVerdict {
+    if (terms.every(t => t.codeHits > 0)) {
+        return 'found';
+    }
+    return terms.some(t => t.codeHits > 0 && isDistinctive(t.term)) ? 'partly_found' : 'not_found';
 }
 
 const QUOTED = /`([^`]+)`|(?<![A-Za-z0-9])"([^"]+)"(?![A-Za-z0-9])|(?<![A-Za-z0-9])'([^']+)'(?![A-Za-z0-9])/g;
@@ -236,7 +274,8 @@ export async function answerExistence(question: string, stores: ExistenceStores)
         perTerm.push({ term, code: classed.filter(c => c.hitClass === 'code'), outside: classed.filter(c => c.hitClass !== 'code') });
     });
 
-    const found = perTerm.every(p => p.code.length > 0);
+    const verdict = existenceVerdict(perTerm.map(p => ({ term: p.term, codeHits: p.code.length })));
+    const found = verdict === 'found';
     // A term with no code hit whose search was cut short (output limit or timeout) is not evidence
     // of absence: the answer says it cannot tell, never "not found".
     const cutShort = perTerm.filter((p, idx) => p.code.length === 0 && grepped[idx].codeMayBeMissing).map(p => p.term.text);
@@ -263,10 +302,11 @@ export async function answerExistence(question: string, stores: ExistenceStores)
     }
     notSearched.push('other names or wordings for the same thing: this is a text search, so code that does it under a different name is not found');
 
-    const termReports: SearchTermReport[] = perTerm.map(p => ({ text: p.term.text, match: p.term.match, codeHits: p.code.length, outsideHits: p.outside.length }));
+    const termReports: SearchTermReport[] = perTerm.map(p => ({ text: p.term.text, match: p.term.match, codeHits: p.code.length, outsideHits: p.outside.length, distinctive: isDistinctive(p.term) }));
     const outsideAll = perTerm.flatMap(p => p.outside.map(o => ({ file: o.file, line: o.line, hitClass: o.hitClass, term: p.term.text, text: snippet(o.text) })));
     const search: SearchDescription = {
         method: 'git grep over the working tree (fixed strings, tracked and untracked files, not git-ignored; binary files skipped) plus the index\'s definitions',
+        verdict,
         terms: termReports,
         filesSearched: tree.files.length,
         filesByClass: byClass,
@@ -296,6 +336,9 @@ export async function answerExistence(question: string, stores: ExistenceStores)
 
     if (found) {
         result.status = terms.some(t => t.match !== 'stem') ? 'complete' : 'partial';
+    } else if (verdict === 'partly_found') {
+        // Some of the question's words are in the code and some are not: never "not in the code".
+        result.status = 'partial';
     } else if (cutShort.length > 0) {
         result.status = 'cannot_determine';
         result.abstention = {
@@ -310,8 +353,12 @@ export async function answerExistence(question: string, stores: ExistenceStores)
             reasons: [`no product-code line matches ${missing.map(quote).join(', ')} in the ${tree.files.length} files searched`, ...notSearched.map(n => `not searched: ${n}`)]
         };
     }
+    if (result.status === 'cannot_determine') {
+        // Not one of the three states: the search could not finish, so no verdict is given.
+        delete search.verdict;
+    }
     result.timingMs = Date.now() - t0;
-    return { result, text: renderExistence(result, perTerm, dropped) };
+    return { result, text: renderExistence(result, perTerm, dropped, cutShort) };
 }
 
 function hitList(hits: ClassedHit[]): string {
@@ -319,11 +366,40 @@ function hitList(hits: ClassedHit[]): string {
     return `${shown.join(', ')}${hits.length > LISTED_HITS ? `, and ${hits.length - LISTED_HITS} more` : ''}`;
 }
 
-function renderExistence(result: AnswererResult, perTerm: Array<{ term: SearchTerm; code: ClassedHit[]; outside: ClassedHit[] }>, dropped: string[]): string {
+/** `a`, `a and b`, `a, b and c`. */
+function joinAnd(items: string[]): string {
+    return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+function termBullet(p: { term: SearchTerm; code: ClassedHit[]; outside: ClassedHit[] }): string {
+    const generic = isDistinctive(p.term) ? '' : '; a common word, not counted on its own';
+    const code = p.code.length === 0 ? 'no match in code' : `${p.code.length} match${p.code.length === 1 ? '' : 'es'} in code: ${hitList(p.code)}`;
+    return `- **${quote(p.term.text)}** (${MATCH_WORDS[p.term.match]}${generic}): ${code}${p.outside.length ? `; ${p.outside.length} outside product code (below)` : ''}.`;
+}
+
+function renderExistence(result: AnswererResult, perTerm: Array<{ term: SearchTerm; code: ClassedHit[]; outside: ClassedHit[] }>, dropped: string[], cutShort: string[]): string {
     const search = result.search as SearchDescription;
     const out = [EXISTENCE_LABEL];
     const termList = perTerm.map(p => quote(p.term.text)).join(', ');
-    if (result.status === 'complete' || result.status === 'partial') {
+    const byClassText = () => Object.entries(search.filesByClass).map(([c, n]) => `${n} ${HIT_CLASS_LABELS[c as HitClass] ?? c}`).join(', ');
+    if (search.verdict === 'partly_found') {
+        // T-023: some of the question's words are in product code and some are not. Say which, and
+        // never say "not in the code": the code may name the missing part with other words.
+        const matched = perTerm.filter(p => p.code.length > 0).map(p => quote(p.term.text));
+        const missing = perTerm.filter(p => p.code.length === 0).map(p => quote(p.term.text));
+        out.push(`Partly found in the code: ${joinAnd(matched)} ${matched.length === 1 ? 'has' : 'have'} text matches in product code, but ${joinAnd(missing)} ${missing.length === 1 ? 'has' : 'have'} none.`
+            + ` The code may use other words for ${missing.length === 1 ? 'that part' : 'those parts'}, so this does not show ${missing.length === 1 ? 'it is' : 'they are'} missing. Read the matches below to judge whether they are the thing asked about.`);
+        out.push('');
+        for (const p of perTerm) {
+            out.push(termBullet(p));
+        }
+        out.push('', 'These are text matches: they show where the words occur in the code, not that the behaviour runs.');
+        if (cutShort.length > 0) {
+            out.push(`The search for ${cutShort.map(quote).join(', ')} stopped at its output or time limit, so it may have missed matches.`);
+        }
+        out.push('', `Searched: ${search.filesSearched} files of the working tree (${byClassText()}), with git grep (tracked and untracked files, not git-ignored), and the index's definitions. Only matches in product code count; matches in comments, tests, docs, examples and other file types are listed separately.`);
+        out.push(`Not searched: ${search.notSearched.join('; ')}.`);
+    } else if (result.status === 'complete' || result.status === 'partial') {
         out.push(`Found in the code: every search term (${termList}) has text matches in product code.`
             + (result.status === 'partial' ? ' The terms are word stems, so these matches are lower confidence.' : ''));
         out.push('');
@@ -339,10 +415,9 @@ function renderExistence(result: AnswererResult, perTerm: Array<{ term: SearchTe
             + ' This is the result of a text search, described below; it is not proof that the code never does this.');
         out.push('');
         for (const p of perTerm) {
-            out.push(`- **${quote(p.term.text)}** (${MATCH_WORDS[p.term.match]}): ${p.code.length === 0 ? 'no match in code' : `${p.code.length} match${p.code.length === 1 ? '' : 'es'} in code: ${hitList(p.code)}`}${p.outside.length ? `; ${p.outside.length} outside product code (below)` : ''}.`);
+            out.push(termBullet(p));
         }
-        const byClass = Object.entries(search.filesByClass).map(([c, n]) => `${n} ${HIT_CLASS_LABELS[c as HitClass] ?? c}`).join(', ');
-        out.push('', `Searched: ${search.filesSearched} files of the working tree (${byClass}), with git grep (tracked and untracked files, not git-ignored), and the index's definitions. Only matches in product code count; matches in comments, tests, docs, examples and other file types are listed separately.`);
+        out.push('', `Searched: ${search.filesSearched} files of the working tree (${byClassText()}), with git grep (tracked and untracked files, not git-ignored), and the index's definitions. Only matches in product code count; matches in comments, tests, docs, examples and other file types are listed separately.`);
         out.push(`Not searched: ${search.notSearched.join('; ')}.`);
     }
     const outside = perTerm.flatMap(p => p.outside.map(o => ({ ...o, term: p.term.text })));

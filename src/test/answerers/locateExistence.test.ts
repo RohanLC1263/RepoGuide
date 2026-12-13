@@ -6,7 +6,7 @@ import * as net from 'node:net';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { classifyAnswerRoute, isExistenceQuestion, isLocateQuestion } from '../../answerers/answerRoute';
-import { answerExistence, EXISTENCE_LABEL, existenceQuestionText, existenceTerms, MAX_TERMS } from '../../answerers/existence/existenceAnswerer';
+import { answerExistence, EXISTENCE_LABEL, existenceQuestionText, existenceTerms, existenceVerdict, GENERIC_WORDS, isDistinctive, MAX_TERMS } from '../../answerers/existence/existenceAnswerer';
 import { definitionsFrom } from '../../answerers/locate/definitions';
 import { answerLocate, definitionPattern, LOCATE_LABEL, locateQuestionText } from '../../answerers/locate/locateAnswerer';
 import { classifyPath, commentRegions, inRegions } from '../../answerers/shared/hitClass';
@@ -168,15 +168,17 @@ test('existence found: product-code matches as repo-relative facts, label first,
 test('existence not found: says what was searched and what was not, lists matches outside code by class, never "unused"', async () => {
     const s = await stores();
     const cases: Array<[string, string]> = [
-        ['Does ws send heartbeat messages?', 'documentation'],
+        // T-023: one distinctive term, found only in docs (with "send" and "messages" this is partly found, below).
+        ['Does ws use a heartbeat?', 'documentation'],
         ['Is there any code that handles proxies?', 'test'],
         ['Does ws use memcached?', 'comment or docstring'],
         ['Does ws use coveralls?', 'other file type'],
-        ['Does ws compress with brotli?', 'git-ignored']
+        ['Does ws use brotli?', 'git-ignored']
     ];
     for (const [q, cls] of cases) {
         const { result, text } = await answerExistence(q, s);
         assert.equal(result.status, 'not_found', q);
+        assert.equal(result.search?.verdict, 'not_found', q);
         assert.equal(result.abstention?.kind, 'not_in_code');
         assert.match(text, /^Searched: \d+ files of the working tree/m, q);
         assert.match(text, /^Not searched: .*binary files.*other names or wordings/m, q);
@@ -186,6 +188,58 @@ test('existence not found: says what was searched and what was not, lists matche
         assert.ok(!DEAD_CODE_WORDING.test(text), q);
         assert.ok(!/^No\.?$/m.test(text));
     }
+});
+
+test('existence verdict (T-023): found when every term is in code; partly found when a distinctive term is; generic words alone never are', () => {
+    const t = (text: string, match: 'identifier' | 'literal' | 'literal_ci' | 'stem' = 'stem') => ({ text, variants: [text], match });
+    assert.equal(existenceVerdict([{ term: t('cull'), codeHits: 3 }, { term: t('expir'), codeHits: 9 }]), 'found');
+    // P06 of T-022: two distinctive words in code, the generic "entries" not.
+    assert.equal(existenceVerdict([{ term: t('cull'), codeHits: 3 }, { term: t('expir'), codeHits: 9 }, { term: t('entr'), codeHits: 0 }]), 'partly_found');
+    // Only a generic word matches: still not found.
+    assert.equal(existenceVerdict([{ term: t('encrypt'), codeHits: 0 }, { term: t('valu'), codeHits: 40 }]), 'not_found');
+    assert.equal(existenceVerdict([{ term: t('brotli'), codeHits: 0 }]), 'not_found');
+    // Only generic words: found when all are in code, otherwise not found.
+    assert.equal(existenceVerdict([{ term: t('data'), codeHits: 2 }]), 'found');
+    assert.equal(existenceVerdict([{ term: t('data'), codeHits: 2 }, { term: t('entr'), codeHits: 0 }]), 'not_found');
+    // Names and literals are always distinctive, even when they spell a generic word.
+    assert.ok(isDistinctive(t('Data', 'identifier')) && isDistinctive(t('values', 'literal')));
+    assert.equal(existenceVerdict([{ term: t('Data', 'identifier'), codeHits: 1 }, { term: t('redis'), codeHits: 0 }]), 'partly_found');
+    // Every listed word, and its stem, is generic.
+    for (const w of GENERIC_WORDS) {
+        assert.ok(!isDistinctive(t(w)), w);
+        assert.ok(!isDistinctive(t(stem(w))), `${w} -> ${stem(w)}`);
+    }
+    assert.ok(isDistinctive(t('messag')) && isDistinctive(t('cach')));
+});
+
+test('existence partly found (T-023): names the terms with and without code matches, never "not in the code" or "unused"', async () => {
+    const s = await stores();
+    const { result, text } = await answerExistence('Does ws send heartbeat messages?', s);
+    assert.equal(result.search?.verdict, 'partly_found');
+    assert.equal(result.status, 'partial');
+    assert.equal(result.abstention, undefined);
+    assert.equal(text.split('\n')[0], EXISTENCE_LABEL);
+    assert.match(text.split('\n')[1], /^Partly found in the code: .*`send`.* text matches in product code, but `heartbeat` has none\. The code may use other words for that part/);
+    assert.match(text, /^- \*\*`heartbeat`\*\* \(word start, any case; lower confidence\): no match in code; 1 outside product code/m);
+    assert.match(text, /^- \*\*`send`\*\* .*matches? in code: lib\//m);
+    assert.ok(text.includes('[documentation]'), 'the README hit is listed with its class');
+    assert.match(text, /^Searched: \d+ files/m);
+    assert.match(text, /^Not searched: .*other names or wordings/m);
+    assert.ok(!/not in the code|Not found in the code/i.test(text), text);
+    assert.ok(!DEAD_CODE_WORDING.test(text));
+    const heartbeat = result.search?.terms.find(x => x.text === 'heartbeat');
+    assert.deepEqual([heartbeat?.codeHits, heartbeat?.distinctive], [0, true]);
+    assert.ok(result.facts.length > 0 && result.facts.every(f => f.subject !== 'heartbeat'));
+});
+
+test('existence (T-023): a generic word in code does not turn an absence into partly found, and is labelled as a common word', async () => {
+    const { result, text } = await answerExistence('Is there any code that encrypts data?', await stores());
+    const data = result.search?.terms.find(x => x.text === 'data');
+    assert.ok(data && data.codeHits > 0 && data.distinctive === false, JSON.stringify(result.search?.terms));
+    assert.equal(result.search?.verdict, 'not_found');
+    assert.equal(result.status, 'not_found');
+    assert.match(text, /^Not found in the code that was searched: no product-code line matches `encrypt`\./m);
+    assert.match(text, /^- \*\*`data`\*\* \(word start, any case; lower confidence; a common word, not counted on its own\): \d+ match/m);
 });
 
 test('existence: a docstring-only and a comment-only word is not found in code (both languages)', async () => {
@@ -402,7 +456,7 @@ function emptyStore(): any {
     return new Proxy({}, { get: (_t, k) => (k === 'then' ? undefined : async () => []) });
 }
 
-test('no model is called for a locate or an existence answer: no fetch, no socket, no synthesis; MCP token path and typed tools agree', async () => {
+test('no model is called for a locate or an existence answer (found, partly found, not found): no fetch, no socket, no synthesis; MCP token path and typed tools agree', async () => {
     const root = repo();
     const g = await graph();
     const telemetry: EvidenceQueryTelemetrySnapshot[] = [];
@@ -427,7 +481,9 @@ test('no model is called for a locate or an existence answer: no fetch, no socke
             ['Where is sendAfterClose defined?', 'locate', 'Q1', LOCATE_LABEL],
             ['Where is the GUID constant defined?', 'locate', 'Q1', LOCATE_LABEL],
             ['Is sendAfterClose used anywhere?', 'existence', 'Q9', EXISTENCE_LABEL],
-            ['Does ws compress with brotli?', 'existence', 'Q9', EXISTENCE_LABEL]
+            ['Does ws use brotli?', 'existence', 'Q9', EXISTENCE_LABEL],
+            // T-023: a partly found answer takes the same no-model path.
+            ['Does ws send heartbeat messages?', 'existence', 'Q9', EXISTENCE_LABEL]
         ];
         for (const [q, answerer, cls, label] of cases) {
             const { answer, gateStatus } = await processAskRepoguideTokens(dispatcher.query(q));
@@ -445,6 +501,11 @@ test('no model is called for a locate or an existence answer: no fetch, no socke
         const typedExistence = await dispatcher.computeExistence(existenceQuestionText({ symbol: 'sendAfterClose' }));
         assert.equal(typedExistence.result.status, 'complete');
         assert.deepEqual(typedExistence.result.facts.map(f => `${f.file}:${f.line}`), telemetry[2].answerer?.facts.map(f => `${f.file}:${f.line}`));
+        const typedPartly = await dispatcher.computeExistence(existenceQuestionText({ description: 'sends heartbeat messages' }));
+        assert.equal(typedPartly.result.search?.verdict, 'partly_found');
+        assert.equal(telemetry[4].answerer?.status, 'partial');
+        assert.deepEqual(attempts, [], 'no network attempt from the typed calls');
+        assert.equal(synthCalls, 0);
     } finally {
         globalThis.fetch = realFetch;
         net.Socket.prototype.connect = realConnect;
