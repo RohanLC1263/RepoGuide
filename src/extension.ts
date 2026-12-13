@@ -834,7 +834,8 @@ export async function activate(context: vscode.ExtensionContext) {
         }, repoGuideContext, {
             executionPlanner,
             retrievalOrchestrator,
-            client: 'vscode'
+            client: 'vscode',
+            symbolIndex
         });
         evidenceQueryPipelineRef = evidenceQueryPipeline;
 

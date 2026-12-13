@@ -182,6 +182,9 @@ import { BM25Provider } from '../query/bm25Provider.js';
 import { getRepositoryArtifactPaths } from '../preparation/repositoryPaths.js';
 import { assertRepositoryReady, buildRepositoryReadinessReport, writeRepositoryReadinessReport } from '../preparation/repositoryReadiness.js';
 import { relationsQuestionText } from '../answerers/relations/relationsAnswerer';
+import { locateQuestionText } from '../answerers/locate/locateAnswerer';
+import { existenceQuestionText } from '../answerers/existence/existenceAnswerer';
+import { AnswerRoute } from '../answerers/answererTypes';
 import { processAskRepoguideTokens } from './askRepoguideTokenProcessor.js';
 import { buildDependentsResponse } from './dependentsResponseBuilder.js';
 import { buildDependenciesResponse } from './dependenciesResponseBuilder.js';
@@ -428,7 +431,8 @@ async function main() {
     }, context, {
         executionPlanner,
         retrievalOrchestrator,
-        client: 'mcp'
+        client: 'mcp',
+        symbolIndex
     });
 
     mcpLogger.info('Initialization complete. Starting MCP server...');
@@ -452,7 +456,7 @@ async function main() {
     const TOOLS: Tool[] = [
         {
             name: "ask_repoguide",
-            description: "Get RepoGuide's OWN quick answer about the codebase. Call-graph questions ('What calls X?', 'What does X call?') are answered from the call graph with no model, and the response carries `answer_route` with the answerer's status, subject, candidates and coverage. Other questions are synthesized by a LOCAL model. KNOWN UNRESOLVED LIMITATION: that local model reliably quotes conditional/branch statements but sometimes INVERTS them when applying them to a specific case (confirmed across multiple real files -- a genuine model-capability ceiling, not a fixable bug). PREFER the `gather_evidence` tool when your goal is a well-reasoned, grounded answer rather than RepoGuide's own quick take: `gather_evidence` returns the same retrieved, ranked, cited evidence WITHOUT the local model's narrative conclusion, so YOU do the final reasoning (essential for branch-logic / 'under what condition does X happen' questions, which this tool is unreliable for). Use `ask_repoguide` only when you specifically want RepoGuide's own synthesized take.",
+            description: "Get RepoGuide's OWN quick answer about the codebase. Call-graph questions ('What calls X?', 'What does X call?'), location questions ('Where is X defined?') and existence questions ('Is X used anywhere?', 'Does the code use Y?') are computed from the index and a text search of the working tree with no model, and the response carries `answer_route` with the answerer's status, subject, candidates and coverage. Other questions are synthesized by a LOCAL model. KNOWN UNRESOLVED LIMITATION: that local model reliably quotes conditional/branch statements but sometimes INVERTS them when applying them to a specific case (confirmed across multiple real files -- a genuine model-capability ceiling, not a fixable bug). PREFER the `gather_evidence` tool when your goal is a well-reasoned, grounded answer rather than RepoGuide's own quick take: `gather_evidence` returns the same retrieved, ranked, cited evidence WITHOUT the local model's narrative conclusion, so YOU do the final reasoning (essential for branch-logic / 'under what condition does X happen' questions, which this tool is unreliable for). Use `ask_repoguide` only when you specifically want RepoGuide's own synthesized take.",
             inputSchema: {
                 type: "object",
                 properties: {
@@ -516,6 +520,29 @@ async function main() {
                     symbol: { type: "string", description: "The symbol to find dependencies for." }
                 },
                 required: ["symbol"]
+            }
+        },
+        {
+            name: "find_definition",
+            description: "Where is a symbol defined? Computed from the index (program graph and symbol table) and a text search of the working tree, with NO model call. Returns `result` (the answerer result: status complete / partial / ambiguous_subject / not_found, every definition with repo-relative file and line, similar names when not found, coverage, and what was searched) and `answer` (the same result in plain words). Same answer as asking 'Where is X defined?' in ask_repoguide.",
+            inputSchema: {
+                type: "object",
+                properties: {
+                    symbol: { type: "string", description: "The name to locate: a function, method (`Class.method`), class, constant or file name." },
+                    file: { type: "string", description: "Optional file name or path that narrows the definitions." }
+                },
+                required: ["symbol"]
+            }
+        },
+        {
+            name: "check_existence",
+            description: "Does the code contain or do X at all? Searches the working tree with git grep (tracked and untracked files, not git-ignored) and the index's definitions, with NO model call. Returns `result`: status complete or partial (found, with every product-code match as file:line), not_found (with `search`: the terms, files searched by class, what was NOT searched, and possible matches outside product code such as tests, docs, comments and ignored files), or not_applicable (no search term could be formed). A not_found is the result of a text search, not proof of absence; it never means 'unused' or 'dead code'. Give `symbol` for an exact name, or `description` for a phrase such as 'retries with backoff'.",
+            inputSchema: {
+                type: "object",
+                properties: {
+                    symbol: { type: "string", description: "An exact name or text to look for (searched as written)." },
+                    description: { type: "string", description: "A short phrase describing what to look for; its words are searched as word stems." }
+                }
             }
         },
         {
@@ -791,6 +818,39 @@ async function main() {
                                 text: JSON.stringify({ ...buildDependenciesResponse(items, symbol), relations: (await queryDispatcher.computeRelations(relationsQuestionText({ subject: symbol, relation: 'callees' }))).result, index_age: indexAge }, null, 2)
                             }
                         ]
+                    };
+                }
+
+                case "find_definition":
+                case "check_existence": {
+                    // T-022: thin adapters over the same answerers chat and ask_repoguide use
+                    // (ADR-010); no model, no network.
+                    const args = (request.params.arguments ?? {}) as Record<string, unknown>;
+                    const isLocate = request.params.name === "find_definition";
+                    let question: string;
+                    if (isLocate) {
+                        const symbol = (args.symbol ?? args.query) as string | undefined;
+                        if (symbol === undefined || symbol === null || String(symbol).trim() === '') {
+                            throw new Error("Missing 'symbol' argument");
+                        }
+                        question = locateQuestionText({ symbol: String(symbol), file: args.file === undefined ? undefined : String(args.file) });
+                    } else {
+                        question = existenceQuestionText({
+                            symbol: args.symbol === undefined ? undefined : String(args.symbol),
+                            description: args.description === undefined ? (args.query === undefined ? undefined : String(args.query)) : String(args.description)
+                        });
+                    }
+                    const output = isLocate ? await queryDispatcher.computeLocate(question) : await queryDispatcher.computeExistence(question);
+                    const route: AnswerRoute = {
+                        questionClass: isLocate ? 'Q1' : 'Q9',
+                        kind: 'answerer',
+                        answerer: isLocate ? 'locate' : 'existence',
+                        slots: { subjectText: output.result.subjects.map(s => s.symbol).join(', ') || output.result.search?.terms.map(t => t.text).join(', ') || '' },
+                        classifiedBy: 'rules',
+                        ruleId: request.params.name
+                    };
+                    return {
+                        content: [{ type: "text", text: JSON.stringify({ question, route, result: output.result, answer: output.text, index_age: indexAge }, null, 2) }]
                     };
                 }
 

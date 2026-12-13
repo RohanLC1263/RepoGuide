@@ -5,8 +5,8 @@
  * note and an answer status. It is a pure function of the question and the index snapshot: it
  * makes no model call and no network call. Paths in every fact are repo-relative (T-005).
  *
- * Only `relations` (Q2) is built so far; the other ids are reserved by ADR-001 so routes and
- * results keep one shape as answerers are added.
+ * Built: `relations` (Q2, T-021), `locate` (Q1) and `existence` (Q9, T-022). The other ids are
+ * reserved by ADR-001 so routes and results keep one shape as answerers are added.
  */
 
 export type QuestionClass = 'Q1' | 'Q2' | 'Q3' | 'Q4' | 'Q5' | 'Q6' | 'Q7' | 'Q8' | 'Q9' | 'Q10' | 'Q11';
@@ -93,4 +93,36 @@ export interface AnswererResult {
     /** Index generation id + HEAD sha. */
     indexSnapshot: string;
     timingMs: number;
+    /**
+     * What a text search covered and what it did not (T-022, `locate` and `existence`): every
+     * "not found" answer carries it, so "not in the code" is always scoped to what was searched.
+     */
+    search?: SearchDescription;
+}
+
+export interface SearchTermReport {
+    /** As shown to the user. */
+    text: string;
+    /** identifier: whole identifier, case-sensitive; literal: exact text; literal_ci: text, any case; stem: word start, any case (heuristic). */
+    match: 'identifier' | 'literal' | 'literal_ci' | 'stem';
+    /** Hits in product code (not comments, tests, docs, examples, other file types, vendored or ignored files). */
+    codeHits: number;
+    /** Hits in the searched files that are not product code (listed separately). */
+    outsideHits: number;
+}
+
+export interface SearchDescription {
+    method: string;
+    terms: SearchTermReport[];
+    /** Files searched (tracked and untracked, not git-ignored), and how many of them are in each class. */
+    filesSearched: number;
+    filesByClass: Record<string, number>;
+    /** What was not searched, in plain words. */
+    notSearched: string[];
+    /** Question words left out (over the term limit). */
+    wordsNotSearched?: string[];
+    /** Hits outside product code: tests, docs, comments, other file types, vendored and git-ignored files. */
+    outside: Array<{ file: string; line: number; hitClass: string; term: string; text: string }>;
+    /** An output cap or a timeout stopped a search early. */
+    truncated?: boolean;
 }

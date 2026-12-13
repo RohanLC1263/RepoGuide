@@ -342,7 +342,7 @@ export class ExecutionPlanner {
         // question does not fit (`not_applicable`), the dispatcher re-plans with
         // `answerRouting: false`, which yields exactly the plan this question got before T-021.
         if (request.mode === 'answer' && request.constraints?.answerRouting !== false) {
-            const route = classifyAnswerRoute(request.query, this.programGraphStore);
+            const route = classifyAnswerRoute(request.query, this.programGraphStore, { workspaceRoot: this.context.workspaceRoot });
             if (route) {
                 const plan = await this.plan({
                     ...request,

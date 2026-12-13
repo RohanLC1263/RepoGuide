@@ -9,9 +9,12 @@ import { EvidenceAnswerSynthesizer } from './evidenceAnswerSynthesizer';
 import { renderWithheldAnswer } from './withheldAnswer';
 import { AnswerGate, AnswerGatePolicy, FileUsageGraphLookup, NumericFact } from './answerGate';
 import { answerRelations, RelationsAnswer, unitStoreNameLookup } from '../answerers/relations/relationsAnswerer';
-import { AnswerRoute } from '../answerers/answererTypes';
+import { AnswerRoute, AnswererResult } from '../answerers/answererTypes';
 import { indexSnapshotOf } from '../answerers/indexSnapshot';
 import { computedAnswerPacket } from '../answerers/computedAnswerPacket';
+import { answerLocate } from '../answerers/locate/locateAnswerer';
+import { answerExistence } from '../answerers/existence/existenceAnswerer';
+import { definitionsFrom, DefinitionSource, SymbolTable } from '../answerers/locate/definitions';
 import { ProgramGraphStore } from '../store/programGraphStore';
 import { LogicalUnitStore } from '../store/logicalUnitStore';
 import { extractSymbolsNearNumbers } from './numericClaimSymbols';
@@ -197,6 +200,17 @@ export interface QueryDispatcherOptions {
     client?: PlanningRequest['client'];
     telemetrySink?: EvidenceQueryTelemetrySink;
     emitEvaluationContext?: boolean;
+    /** The symbol index (constants, interfaces) for the `locate` and `existence` answerers (T-022). */
+    symbolIndex?: SymbolTable;
+}
+
+/** What a computed fact is, for the answer's file references. */
+const FACT_REASON: Partial<Record<string, string>> = { call_edge: 'Call edge', definition: 'Definition', existence_hit: 'Text match' };
+
+/** The answerers' common output: the structured result and its rendered text. */
+export interface AnswererOutput {
+    result: AnswererResult;
+    text: string;
 }
 
 function policyFromVerificationPlan(plan: ExecutionPlan['verificationPlan']): AnswerGatePolicy {
@@ -349,6 +363,7 @@ export class QueryDispatcher implements ChatPipeline {
     private readonly graphStore?: FileUsageGraphLookup;
     /** The program graph and unit store the answerers read (ADR-001, T-021). */
     private readonly programGraphStore?: ProgramGraphStore;
+    private readonly symbolIndex?: SymbolTable;
     private readonly unitStore?: LogicalUnitStore;
     /** Live fact store, used ONLY to close the packet-bound numeric gap (LIMITATIONS.md §3.4).
      *  Optional so a dispatcher built without one behaves exactly as before. */
@@ -688,6 +703,7 @@ export class QueryDispatcher implements ChatPipeline {
         this.client = options.client ?? 'vscode';
         this.telemetrySink = options.telemetrySink;
         this.emitEvaluationContext = options.emitEvaluationContext ?? false;
+        this.symbolIndex = options.symbolIndex;
         this.synthesizer = new EvidenceAnswerSynthesizer(this.context);
         this.answerGate = new AnswerGate();
         this.mentorOrchestrator = new MentorOrchestrator();
@@ -813,8 +829,51 @@ export class QueryDispatcher implements ChatPipeline {
         });
     }
 
+    /** The index's definitions (program graph, then symbol index) for `locate` and `existence`. */
+    private answererDefinitions(): DefinitionSource {
+        const graph = this.programGraphStore?.isLoaded() ? this.programGraphStore : null;
+        return definitionsFrom(this.context.workspaceRoot, graph, this.symbolIndex ?? null);
+    }
+
     /**
-     * Runs an answerer route (ADR-001, T-021). Returns false, having yielded nothing, when the
+     * The `locate` answerer (Q1, T-022) over this dispatcher's stores and the working tree. The single
+     * entry point for chat, MCP `ask_repoguide` and MCP `find_definition`. No model, no network.
+     */
+    async computeLocate(question: string): Promise<AnswererOutput> {
+        const graph = this.programGraphStore?.isLoaded() ? this.programGraphStore : null;
+        return answerLocate(question, {
+            workspaceRoot: this.context.workspaceRoot,
+            definitions: this.answererDefinitions(),
+            builtAt: graph?.getBuiltAt(),
+            indexSnapshot: indexSnapshotOf(this.context.workspaceRoot, graph?.getBuiltAt())
+        });
+    }
+
+    /**
+     * The `existence` answerer (Q9, T-022): git grep over the working tree plus the index's
+     * definitions. The single entry point for chat, MCP `ask_repoguide` and MCP `check_existence`.
+     * No model, no network.
+     */
+    async computeExistence(question: string): Promise<AnswererOutput> {
+        const graph = this.programGraphStore?.isLoaded() ? this.programGraphStore : null;
+        return answerExistence(question, {
+            workspaceRoot: this.context.workspaceRoot,
+            definitions: this.answererDefinitions(),
+            indexSnapshot: indexSnapshotOf(this.context.workspaceRoot, graph?.getBuiltAt())
+        });
+    }
+
+    /** Runs the answerer a route names. */
+    async computeAnswer(answerer: AnswerRoute['answerer'], question: string): Promise<AnswererOutput> {
+        switch (answerer) {
+            case 'locate': return this.computeLocate(question);
+            case 'existence': return this.computeExistence(question);
+            default: return this.computeRelations(question);
+        }
+    }
+
+    /**
+     * Runs an answerer route (ADR-001, T-021, T-022). Returns false, having yielded nothing, when the
      * answerer finds the question does not fit (`not_applicable`); the caller then re-routes to
      * the open path. Otherwise delivers the deterministic template answer and returns true.
      *
@@ -832,13 +891,13 @@ export class QueryDispatcher implements ChatPipeline {
         onConfidence?: (confidence: ConfidenceResult) => Promise<void> | void
     ): AsyncGenerator<string, boolean> {
         const answerStartedAt = performance.now();
-        const { result, text } = await this.computeRelations(question);
+        const { result, text } = await this.computeAnswer(route.answerer, question);
         telemetry.answerer = result;
         if (result.status === 'not_applicable') {
             this.context.logger.info(`[Answerer] ${route.answerer} not applicable; re-routing to the open path.`);
             return false;
         }
-        route.slots = { ...route.slots, subjectText: result.subjects.map(s => s.symbol).join(', ') || route.slots.subjectText };
+        route.slots = { ...route.slots, subjectText: result.subjects.map(s => s.symbol).join(', ') || result.search?.terms.map(t => t.text).join(', ') || route.slots.subjectText };
 
         const packet = computedAnswerPacket(question, executionPlan, result, text);
         telemetry.packet = packet;
@@ -871,7 +930,7 @@ export class QueryDispatcher implements ChatPipeline {
             schema: 'repoguide.answer_metadata.v1',
             mode: 'evidence',
             question,
-            file_references: result.facts.map(f => ({ file: f.file, line_start: f.line, line_end: f.line, reason: `Call edge: ${f.symbol}`, source: 'retrieval' }))
+            file_references: result.facts.map(f => ({ file: f.file, line_start: f.line, line_end: f.endLine ?? f.line, reason: `${FACT_REASON[f.kind] ?? 'Fact'}: ${f.symbol}`, source: 'retrieval' }))
         };
         yield JSON.stringify({ __type: 'answerMetadata', metadata });
         yield answer;
