@@ -2,7 +2,7 @@
 import * as path from 'path';
 import { buildBriefing } from './briefingBuilder';
 import { renderBriefingText } from './briefingRenderer';
-import { ChangeBase } from './changeTypes';
+import { parseBase } from './changeBase';
 import { markBriefingRead } from './rangeResolver';
 
 /**
@@ -25,21 +25,8 @@ const USAGE = `Usage: npm run changes -- <repoPath> [options]
   --mark-read           after printing, mark this briefing as read (moves the "last" marker)
   --no-working-tree     committed changes only (default includes staged, unstaged and untracked files)`;
 
-export function parseBase(value: string | undefined): ChangeBase {
-    if (!value || value === 'last') {
-        return { kind: 'last_briefing' };
-    }
-    if (value.startsWith('date:')) {
-        return { kind: 'date', isoDate: value.slice(5) };
-    }
-    if (value === 'branch') {
-        return { kind: 'branch_point' };
-    }
-    if (value.startsWith('branch:')) {
-        return { kind: 'branch_point', branch: value.slice(7) };
-    }
-    return { kind: 'commit', sha: value };
-}
+// parseBase lives in its own module so the MCP server can use it without loading this CLI (T-025).
+export { parseBase };
 
 export async function main(argv: string[]): Promise<number> {
     const args = [...argv];

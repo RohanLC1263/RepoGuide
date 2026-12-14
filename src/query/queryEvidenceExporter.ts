@@ -11,7 +11,7 @@ import { GateResult } from './answerGate';
  *
  * Extracted as a standalone, side-effect-free module (buildEntry) plus a thin
  * file-I/O function (exportQueryEvidence), the same pattern as
- * askRepoguideTokenProcessor.ts/dependentsResponseBuilder.ts: mcpServer.ts
+ * askRepoguideTokenProcessor.ts/toolHandlers.ts: mcpServer.ts
  * can't be imported into a test process, and this way queryDispatcher.ts's
  * own tests don't need real disk I/O just to exercise entry-building logic.
  *

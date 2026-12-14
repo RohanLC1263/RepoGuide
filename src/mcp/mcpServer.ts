@@ -181,26 +181,30 @@ import { LanceStoreProvider } from '../query/lanceStoreProvider.js';
 import { BM25Provider } from '../query/bm25Provider.js';
 import { getRepositoryArtifactPaths } from '../preparation/repositoryPaths.js';
 import { assertRepositoryReady, buildRepositoryReadinessReport, writeRepositoryReadinessReport } from '../preparation/repositoryReadiness.js';
-import { relationsQuestionText } from '../answerers/relations/relationsAnswerer';
-import { locateQuestionText } from '../answerers/locate/locateAnswerer';
-import { existenceQuestionText } from '../answerers/existence/existenceAnswerer';
-import { valueQuestionText } from '../answerers/value/valueAnswerer';
-import { impactQuestionText } from '../answerers/impact/impactAnswerer';
-import { AnswerRoute } from '../answerers/answererTypes';
-import { processAskRepoguideTokens } from './askRepoguideTokenProcessor.js';
-import { buildDependentsResponse } from './dependentsResponseBuilder.js';
-import { buildDependenciesResponse } from './dependenciesResponseBuilder.js';
-import { rankAndCapCitations } from './citationRanker.js';
-import { trimEvidenceItemsForMcp } from './evidenceItemTrimmer.js';
-import { buildGatherEvidenceMarkdown } from './gatherEvidenceMarkdownBuilder.js';
-import { GATHER_EVIDENCE_MAX_PER_KIND } from './gatherEvidenceResponseBuilder.js';
 import { GATHER_EVIDENCE_UI_URI, GATHER_EVIDENCE_CARD_HTML } from './gatherEvidenceCardHtml.js';
-import { computeIndexAge } from './indexAge.js';
+import { buildToolDefinitions } from './toolDefinitions.js';
+import { createToolHandler, ToolDeps } from './toolHandlers.js';
+import { buildBriefing } from '../changes/briefingBuilder.js';
+import { parseBase } from '../changes/changeBase.js';
+import { classifyPath } from '../answerers/shared/hitClass.js';
 import { readQueryEvidence } from '../query/queryEvidenceExporter.js';
 import { guardOutboundValue } from '../query/evidencePathGuard';
-import { buildLastChatEvidenceResponse } from './lastChatEvidenceResponseBuilder.js';
-import { assessEvidenceRelevance } from './evidenceRelevance.js';
 import { ensureRepoguideDirIgnored } from '../store/repoguideDirIgnore';
+
+/** The server's own version, from package.json (ledger #114). */
+function readServerVersion(): string {
+    for (const candidate of [path.join(__dirname, '..', '..', 'package.json'), path.join(__dirname, '..', 'package.json')]) {
+        try {
+            const pkg = JSON.parse(fs.readFileSync(candidate, 'utf8')) as { name?: string; version?: string };
+            if (pkg.name === 'repoguide' && typeof pkg.version === 'string') {
+                return pkg.version;
+            }
+        } catch {
+            // try the next location
+        }
+    }
+    return '0.0.0';
+}
 
 async function main() {
     // 1. Parse arguments
@@ -262,7 +266,23 @@ async function main() {
         notifyError: async () => {}
     };
 
-    // 3. Initialize Stores & Searchers
+    // 3. Initialize Stores & Searchers -- only when an index exists (T-025). Without one the
+    // server still starts, and every index tool answers with the typed `not_indexed` state and
+    // how to get an index (ADR-010 section 4), instead of the process exiting with an error.
+    const serverVersion = readServerVersion();
+    let index: ToolDeps['index'] = null;
+    if (!fs.existsSync(path.join(repoguideDir, 'manifest.json'))) {
+        mcpLogger.warn(`No RepoGuide index in ${repoguideDir}: starting without one; tools answer not_indexed.`);
+    } else {
+        try {
+            index = await initIndex();
+        } catch (error) {
+            mcpLogger.error(`The RepoGuide index could not be loaded, starting without one: ${error instanceof Error ? error.message : String(error)}`);
+            index = null;
+        }
+    }
+
+    async function initIndex(): Promise<NonNullable<ToolDeps['index']>> {
     mcpLogger.info('Initializing RepoGuide data stores...');
     // T-019: the index folder must never show up in the user's `git status`.
     ensureRepoguideDirIgnored(repoguideDir);
@@ -438,12 +458,31 @@ async function main() {
     });
 
     mcpLogger.info('Initialization complete. Starting MCP server...');
+    const graphTestFiles = new Set(programGraphStore.getAllNodes()
+        .filter(n => (n.type === 'function' || n.type === 'method' || n.type === 'class') && classifyPath(n.filePath) === 'test')
+        .map(n => n.filePath)).size;
+    return {
+        dispatcher: queryDispatcher as unknown as NonNullable<ToolDeps['index']>['dispatcher'],
+        manifest: manifestStore,
+        coverage: {
+            manifestEntries: () => manifestStore.getAllPaths().map(p => {
+                const e = manifestStore.getEntry(p);
+                return { relativePath: p, language: e?.language ?? 'unknown', role: e?.role ?? 'unknown' };
+            }),
+            graphFiles: () => new Set(programGraphStore.getAllNodes().map(n => n.filePath)).size,
+            graphNodes: () => programGraphStore.getAllNodes().length,
+            graphBuiltAt: () => programGraphStore.getBuiltAt() ?? null,
+            graphTestFilesWithFunctions: () => graphTestFiles
+        }
+    };
+    }
 
     // 4. Set up MCP Server
     const server = new Server(
         {
             name: "repoguide",
-            version: "0.0.1"
+            // ledger #114: the real version, from package.json.
+            version: serverVersion
         },
         {
             capabilities: {
@@ -455,144 +494,19 @@ async function main() {
         }
     );
 
-    const TOOLS: Tool[] = [
-        {
-            name: "ask_repoguide",
-            description: "Get RepoGuide's OWN quick answer about the codebase. Call-graph questions ('What calls X?', 'What does X call?'), location questions ('Where is X defined?') and existence questions ('Is X used anywhere?', 'Does the code use Y?') are computed from the index and a text search of the working tree with no model, and the response carries `answer_route` with the answerer's status, subject, candidates and coverage. Other questions are synthesized by a LOCAL model. KNOWN UNRESOLVED LIMITATION: that local model reliably quotes conditional/branch statements but sometimes INVERTS them when applying them to a specific case (confirmed across multiple real files -- a genuine model-capability ceiling, not a fixable bug). PREFER the `gather_evidence` tool when your goal is a well-reasoned, grounded answer rather than RepoGuide's own quick take: `gather_evidence` returns the same retrieved, ranked, cited evidence WITHOUT the local model's narrative conclusion, so YOU do the final reasoning (essential for branch-logic / 'under what condition does X happen' questions, which this tool is unreliable for). Use `ask_repoguide` only when you specifically want RepoGuide's own synthesized take.",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    question: { type: "string", description: "The question about the repository. (Canonical argument name across this server is `query`; `question` is accepted here as an alias.)" }
-                },
-                required: ["question"]
-            }
-        },
-        {
-            name: "gather_evidence",
-            description: "PREFERRED for well-reasoned answers. Gathers grounded, cited evidence about the codebase for YOU to reason over and answer yourself. Runs RepoGuide's full retrieval + ranking + evidence-packet pipeline but STOPS before any local-model narrative synthesis, so you get organized material and NO local conclusion: `deterministic_facts` (AST-derived, high-confidence structured facts) separated from `retrieved_code_context` (real but lower-certainty relevance-ranked code), each with a file:line citation and which retrieval method surfaced it, plus `coverage` metadata telling you whether grounding is strong or thin before you commit. Use this instead of ask_repoguide for open-ended how/why/what-happens questions, and ALWAYS for conditional/branch logic where RepoGuide's own local model is unreliable.",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    question: { type: "string", description: "The question about the repository to gather evidence for. (The alias 'query' is also accepted.)" },
-                    query: { type: "string", description: "Alias for 'question' -- accepted so callers consistent with retrieve_raw_evidence/get_facts (which use 'query') do not silently error." }
-                }
-            },
-            // MCP Apps (SEP-1865): link this tool to its inline UI resource. Hosts that
-            // support the extension render GATHER_EVIDENCE_UI_URI in a sandboxed iframe in
-            // place of the generic "Used repoguide integration" panel; hosts that don't
-            // simply ignore _meta and show the normal text/markdown result. visibility keeps
-            // the tool model-callable as before ("model") while also allowing the app UI to
-            // re-invoke it ("app").
-            _meta: {
-                ui: {
-                    resourceUri: GATHER_EVIDENCE_UI_URI,
-                    visibility: ["model", "app"]
-                }
-            }
-        },
-        {
-            name: "retrieve_raw_evidence",
-            description: "Retrieve raw code chunks, annotations, and community summaries without generating an answer.",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    query: { type: "string", description: "The query to search for. Canonical argument name across this server. The response carries a `relevance` field -- check `relevance.verdict === 'none'` before treating the returned items as evidence for your query." },
-                    seedFiles: { type: "array", items: { type: "string" }, description: "Optional seed files to prioritize." }
-                },
-                required: ["query"]
-            }
-        },
-        {
-            name: "get_dependents",
-            description: "Find what depends on or imports a specific symbol or file -- use before modifying any exported/shared symbol to see what could break. Returns each dependent with its file, symbol, line, and relationship (caller/reader/importer/instantiator/fallback_consumer/framework_route_invoker/framework_lifespan_invoker -- the last two are web-framework-driven invocation inferred from a static pattern rather than a literal call site: a decorated route handler, or a function registered via FastAPI's `lifespan=` keyword argument).",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    symbol: { type: "string", description: "The symbol to find dependents for." }
-                },
-                required: ["symbol"]
-            }
-        },
-        {
-            name: "get_dependencies",
-            description: "Find what a specific symbol or file itself calls, reads, imports, instantiates, or falls back to -- the reverse of get_dependents. Use to understand what a symbol relies on before refactoring or removing something it uses. Returns each dependency with its file, symbol, line, and relationship (callee/read_target/import_target/instantiation_target/fallback_target).",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    symbol: { type: "string", description: "The symbol to find dependencies for." }
-                },
-                required: ["symbol"]
-            }
-        },
-        {
-            name: "find_definition",
-            description: "Where is a symbol defined? Computed from the index (program graph and symbol table) and a text search of the working tree, with NO model call. Returns `result` (the answerer result: status complete / partial / ambiguous_subject / not_found, every definition with repo-relative file and line, similar names when not found, coverage, and what was searched) and `answer` (the same result in plain words). Same answer as asking 'Where is X defined?' in ask_repoguide.",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    symbol: { type: "string", description: "The name to locate: a function, method (`Class.method`), class, constant or file name." },
-                    file: { type: "string", description: "Optional file name or path that narrows the definitions." }
-                },
-                required: ["symbol"]
-            }
-        },
-        {
-            name: "check_existence",
-            description: "Does the code contain or do X at all? Searches the working tree with git grep (tracked and untracked files, not git-ignored) and the index's definitions, with NO model call. Returns `verdict` (found / partly_found / not_found) and `result`. found: every search term has product-code matches (file:line). partly_found: some distinctive terms match product code and others do not; `result.search.terms` gives each term's code and outside hit counts and whether it is distinctive (a common word such as 'entries' or 'values' is not); the code may use other words for the missing ones, so this is not a statement of absence. not_found: no distinctive term matches product code; `result.search` lists the terms, files searched by class, what was NOT searched, and possible matches outside product code such as tests, docs, comments and ignored files. not_applicable: no search term could be formed. A not_found is the result of a text search, not proof of absence; no answer ever means 'unused' or 'dead code'. Give `symbol` for an exact name, or `description` for a phrase such as 'retries with backoff'.",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    symbol: { type: "string", description: "An exact name or text to look for (searched as written)." },
-                    description: { type: "string", description: "A short phrase describing what to look for; its words are searched as word stems." }
-                }
-            }
-        },
-        {
-            name: "get_value",
-            description: "What is the value or default of a constant, setting, parameter default or environment-variable fallback? Computed from a whole-word text search of the working tree (Python, JavaScript, TypeScript) and the indexed facts, with NO model call. Returns `result` (status complete / partial / cannot_determine / not_found / not_applicable; `result.facts` has one `value` fact per definition site with repo-relative file and line, and `value` set only where a literal is written) and `answer` (the same in plain words). Values are exactly as written in the code, never evaluated (`2**30` stays `2**30`). Several definitions are all listed, each with its place. cannot_determine means no value is written where it is set (a call, a computation, an environment variable with no default, or two assignments in different branches): the lines and reasons are given. not_found is the result of a text search over product code, not proof the value does not exist (it may come from a dependency or the environment). Same answer as asking 'What is the value of X?' in ask_repoguide.",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    symbol: { type: "string", description: "The name whose value to read: a constant, a setting key, a parameter or an environment variable. `Class.name` narrows it to a class." },
-                    scope: { type: "string", description: "Optional class, function or file name that narrows the definitions." }
-                },
-                required: ["symbol"]
-            }
-        },
-        {
-            name: "get_impact",
-            description: "What is directly affected if I change a function, method or class? Computed from the program graph with the same caller lookup the change briefing uses, with NO model call. Returns `result` (status partial / ambiguous_subject / not_found / not_indexed / not_applicable; never complete, because test code is only partly in the call graph and calls from tests are often missing; `result.facts` has one `impact` fact per direct call site, each `precise` or `heuristic`, plus `import` facts for files importing the defining file; `result.unresolved` has call sites that may call it because the receiver's type is unknown) and `answer` (the same in plain words, with callers in product code and in tests listed separately). Direct impact only: what calls those callers is not followed. An empty list means no direct callers were found in the indexed code; it never means the symbol is unused or safe to change (callbacks, dynamic calls, other languages and unindexed files are not covered; see `result.coverage`). Same answer as asking 'What is directly affected if I change X?' in ask_repoguide.",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    symbol: { type: "string", description: "The function, method (`Class.method`) or class to assess." },
-                    file: { type: "string", description: "Optional file name or path that picks one definition when the name has several." }
-                },
-                required: ["symbol"]
-            }
-        },
-        {
-            name: "get_facts",
-            description: "Retrieve structured facts extracted from the codebase.",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    query: { type: "string", description: "The term or query to match against facts. Canonical argument name across this server. The response carries a `relevance` field -- check `relevance.verdict === 'none'` before treating the returned facts as evidence for your query." }
-                },
-                required: ["query"]
-            }
-        },
-        {
-            name: "get_last_chat_evidence",
-            description: "Retrieve the evidence (file/line references, not content) behind recent RepoGuide chat or ask_repoguide answers, newest first -- start here if the user was just discussing this in RepoGuide chat, instead of rediscovering the same context independently. Each entry gives a question, its answer, and the references that supported it; Read the referenced files yourself before acting on them.",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    limit: { type: "number", description: "Maximum number of recent entries to return (default: all, up to 10)." }
-                }
-            }
-        }
-    ];
+    // ADR-010 section 1 tool table (T-025): typed fact tools, the briefing, coverage, the kept
+    // tools, and the two deprecated aliases. Every result is the v2 envelope (envelope.ts).
+    const TOOLS: Tool[] = buildToolDefinitions();
+    const callTool = createToolHandler({
+        workspaceRoot,
+        repoguideDir,
+        serverVersion,
+        index,
+        buildBriefing: (root, options) => buildBriefing(root, options),
+        parseBase,
+        readChatEvidence: readQueryEvidence,
+        log: msg => mcpLogger.error(msg)
+    });
 
     server.setRequestHandler(ListToolsRequestSchema, async () => {
         return { tools: TOOLS };
@@ -636,333 +550,10 @@ async function main() {
     // Every tool response passes the local-path guard on its way out (T-005): answers,
     // evidence JSON, gather_evidence markdown, the stored last-chat evidence (which may predate
     // the repo-relative ids) and error text. Strict mode (tests) throws; production redacts.
-    server.setRequestHandler(CallToolRequestSchema, async (request) =>
-        guardOutboundValue(await handleCallTool(request), workspaceRoot, `MCP ${request.params.name}`)
-    );
-
-    async function handleCallTool(request: { params: { name: string; arguments?: Record<string, unknown> } }) {
-        try {
-            // Recomputed per call (not cached at startup) so it reflects a reindex
-            // that happened, and an MCP server restart that picked it up, partway
-            // through a session -- see indexAge.ts's doc comment.
-            const indexAge = computeIndexAge(repoguideDir);
-            switch (request.params.name) {
-                case "ask_repoguide": {
-                    // Canonical argument is `query` across every tool; `question` remains accepted here
-                    // because it was this tool's original name. Inconsistent naming already
-                    // produced a false finding in the MCP audit's own harness.
-                    const question = (request.params.arguments?.query ?? request.params.arguments?.question) as string;
-                    if (!question) throw new Error("Missing 'question' argument");
-
-                    let confidenceData: any = null;
-                    const generator = queryDispatcher.query(question, undefined, async (conf) => {
-                        confidenceData = conf;
-                    });
-
-                    const { answer, metadata, gateStatus } = await processAskRepoguideTokens(generator);
-
-                    // Parse embedded citations
-                    const citations: any[] = [];
-                    const cleanAnswer = answer.replace(/___CITE___(.*?)\|(.*?)\|(.*?)\|(.*?)___CITE_END___/g, (match, file, startLineStr, endLineStr, display) => {
-                        const line_start = parseInt(startLineStr, 10);
-                        const line_end = parseInt(endLineStr, 10);
-                        citations.push({
-                            file,
-                            line_start: isNaN(line_start) ? undefined : line_start,
-                            line_end: isNaN(line_end) ? undefined : line_end,
-                            display
-                        });
-                        return display;
-                    });
-
-                    // Merge with file_references from metadata
-                    if (metadata?.metadata?.file_references) {
-                        for (const ref of metadata.metadata.file_references) {
-                            if (!citations.some(c => c.file === ref.file && c.line_start === ref.line_start)) {
-                                citations.push(ref);
-                            }
-                        }
-                    }
-
-                    // emitFinalAnswer (shared with chat) maps every fact in the evidence
-                    // packet into file_references uncapped -- rank-and-cap here, scoped
-                    // to this MCP response only, never touching the shared function chat
-                    // also relies on. See citationRanker.ts's doc comment.
-                    const rankedCitations = rankAndCapCitations(citations, cleanAnswer);
-
-                    return {
-                        content: [
-                            {
-                                type: "text",
-                                text: JSON.stringify({
-                                    answer: cleanAnswer,
-                                    citations: rankedCitations,
-                                    confidence: confidenceData,
-                                    gateStatus: gateStatus,
-                                    // T-021: which answer path ran. For an answerer route: the
-                                    // AnswerRoute plus the answerer's status, subject and coverage.
-                                    ...(gateStatus?.route ? { answer_route: { ...gateStatus.route, answerer_result: gateStatus.answerer } } : {}),
-                                    index_age: indexAge
-                                }, null, 2)
-                            }
-                        ]
-                    };
-                }
-
-                case "gather_evidence": {
-                    // Runs the SAME retrieval + ranking + evidence-packet pipeline as ask_repoguide
-                    // but returns the built EvidencePacket directly (QueryDispatcher.gatherEvidencePacket)
-                    // -- no local-model narrative synthesis, no AnswerGate. The caller reasons over it.
-                    // Accept `query` as an alias for `question`: retrieve_raw_evidence/get_facts
-                    // use `query`, so a caller (or Claude Desktop phrasing it differently) that
-                    // passes `query` here would otherwise silently error. Non-breaking -- `question`
-                    // remains the documented primary parameter.
-                    const question = (request.params.arguments?.question ?? request.params.arguments?.query) as string;
-                    if (!question) { throw new Error("gather_evidence requires a 'question' argument (its alias 'query' is also accepted) -- the question to gather codebase evidence for."); }
-                    const packet = await queryDispatcher.gatherEvidencePacket(question);
-                    // Tiered markdown is the deliberate hand-off format (see
-                    // gatherEvidenceMarkdownBuilder.ts). Returned in TWO content blocks:
-                    // an inline TextContent block (Claude Desktop renders this today) and
-                    // an identical EmbeddedResource block carrying the same markdown as a
-                    // .md resource -- currently not surfaced as a visible attachment by
-                    // Claude Desktop (a tracked client-side gap), but included at zero cost
-                    // so the output upgrades automatically once the client renders it.
-                    const markdown = buildGatherEvidenceMarkdown(packet, indexAge ?? undefined);
-                    const resourceUri = `repoguide://gather-evidence/${encodeURIComponent(question).slice(0, 120)}.md`;
-
-                    // structuredContent feeds the MCP Apps UI card (SEP-1865) and is NOT added
-                    // to model context -- it's display-only data for the inline confirmation
-                    // view. Counts mirror gatherEvidenceResponseBuilder's coverage (returned =
-                    // capped at GATHER_EVIDENCE_MAX_PER_KIND, found = true total; sparse uses the
-                    // same threshold as that builder). Computed from the packet directly to avoid
-                    // re-trimming the (potentially large) content a second time.
-                    const codeFound = packet.items.length;
-                    const factsFound = packet.facts.length;
-                    const structuredContent = {
-                        repo: path.basename(workspaceRoot) || workspaceRoot,
-                        question,
-                        codeContextReturned: Math.min(codeFound, GATHER_EVIDENCE_MAX_PER_KIND),
-                        codeContextFound: codeFound,
-                        factsReturned: Math.min(factsFound, GATHER_EVIDENCE_MAX_PER_KIND),
-                        factsFound,
-                        // coveragePct intentionally omitted from the card: coverageScore is
-                        // not diagnostic of grounding (0 for most queries). sparse keys only
-                        // on actual grounding volume, matching gatherEvidenceResponseBuilder.
-                        sparse: (factsFound + codeFound) < 3
-                    };
-
-                    return {
-                        content: [
-                            { type: "text", text: markdown },
-                            {
-                                type: "resource",
-                                resource: { uri: resourceUri, mimeType: "text/markdown", text: markdown }
-                            }
-                        ],
-                        structuredContent,
-                        // Belt-and-suspenders: hosts that read the UI link from the tool RESULT
-                        // (rather than the tool DEFINITION) also find it here.
-                        _meta: { ui: { resourceUri: GATHER_EVIDENCE_UI_URI } }
-                    };
-                }
-
-                case "retrieve_raw_evidence": {
-                    // Routed through QueryDispatcher's canonical mode:'raw_evidence' path
-                    // (ExecutionPlanner -> RetrievalOrchestrator, no synthesis/gate) instead
-                    // of calling HybridRetrievalProvider directly — this is a strict
-                    // evidence upgrade, since the orchestrator also invokes
-                    // fact_store/symbol_index/program_graph providers for the same query.
-                    const query = request.params.arguments?.query as string;
-                    const seedFiles = (request.params.arguments?.seedFiles as string[]) ?? [];
-                    if (!query) throw new Error("Missing 'query' argument");
-                    const { items, gaps } = await queryDispatcher.retrieveRawEvidenceWithGaps(query, { seedFiles });
-
-                    return {
-                        content: [
-                            {
-                                type: "text",
-                                // `gaps` (T-019): e.g. "Semantic search unavailable (no embedding
-                                // model)..." -- present only when a retrieval channel could not run.
-                                text: JSON.stringify({ relevance: assessEvidenceRelevance(query, items), ...(gaps.length > 0 ? { gaps } : {}), items: trimEvidenceItemsForMcp(items), index_age: indexAge }, null, 2)
-                            }
-                        ]
-                    };
-                }
-
-                case "get_dependents": {
-                    // Forces symbol_index + program_graph regardless of how the bare
-                    // symbol string would otherwise classify — ProgramGraphStore.getDependents()
-                    // (via ProgramGraphProvider) already covers caller/reader/importer/
-                    // instantiator/fallback-consumer relationships, the same data
-                    // ImportGraphSearcher.getBlastRadius() provided directly before.
-                    // `symbol` is this tool's own correct name; `query` is accepted as an alias so a
-                    // caller using the canonical free-text argument name does not silently error.
-                    // Inconsistent naming already produced a false finding in the MCP audit harness.
-                    const symbol = (request.params.arguments?.symbol ?? request.params.arguments?.query) as string;
-                    if (!symbol) throw new Error("Missing 'symbol' argument");
-
-                    const items = await queryDispatcher.retrieveRawEvidence(symbol, {
-                        targetSymbols: [symbol],
-                        forceProviderIds: ['symbol_index', 'program_graph']
-                    });
-
-                    return {
-                        content: [
-                            {
-                                type: "text",
-                                // `relations` (T-021): the same answerer result chat and ask_repoguide
-                                // give for "What calls X?"; the fields before it are unchanged.
-                                text: JSON.stringify({ ...buildDependentsResponse(items, symbol), relations: (await queryDispatcher.computeRelations(relationsQuestionText({ subject: symbol, relation: 'callers' }))).result, index_age: indexAge }, null, 2)
-                            }
-                        ]
-                    };
-                }
-
-                case "get_dependencies": {
-                    // Same routing as get_dependents (forces symbol_index + program_graph) --
-                    // ProgramGraphProvider computes both the inbound (dependents) and outbound
-                    // (dependencies) breakdown for every target unconditionally; this tool's own
-                    // buildDependenciesResponse filters the combined item set down to only the
-                    // outbound-relationship signals, the reverse mirror of buildDependentsResponse.
-                    // `symbol` is this tool's own correct name; `query` is accepted as an alias so a
-                    // caller using the canonical free-text argument name does not silently error.
-                    // Inconsistent naming already produced a false finding in the MCP audit harness.
-                    const symbol = (request.params.arguments?.symbol ?? request.params.arguments?.query) as string;
-                    if (!symbol) throw new Error("Missing 'symbol' argument");
-
-                    const items = await queryDispatcher.retrieveRawEvidence(symbol, {
-                        targetSymbols: [symbol],
-                        forceProviderIds: ['symbol_index', 'program_graph']
-                    });
-
-                    return {
-                        content: [
-                            {
-                                type: "text",
-                                // `relations` (T-021): the same answerer result chat and ask_repoguide
-                                // give for "What does X call?"; the fields before it are unchanged.
-                                text: JSON.stringify({ ...buildDependenciesResponse(items, symbol), relations: (await queryDispatcher.computeRelations(relationsQuestionText({ subject: symbol, relation: 'callees' }))).result, index_age: indexAge }, null, 2)
-                            }
-                        ]
-                    };
-                }
-
-                case "find_definition":
-                case "check_existence": {
-                    // T-022: thin adapters over the same answerers chat and ask_repoguide use
-                    // (ADR-010); no model, no network.
-                    const args = (request.params.arguments ?? {}) as Record<string, unknown>;
-                    const isLocate = request.params.name === "find_definition";
-                    let question: string;
-                    if (isLocate) {
-                        const symbol = (args.symbol ?? args.query) as string | undefined;
-                        if (symbol === undefined || symbol === null || String(symbol).trim() === '') {
-                            throw new Error("Missing 'symbol' argument");
-                        }
-                        question = locateQuestionText({ symbol: String(symbol), file: args.file === undefined ? undefined : String(args.file) });
-                    } else {
-                        question = existenceQuestionText({
-                            symbol: args.symbol === undefined ? undefined : String(args.symbol),
-                            description: args.description === undefined ? (args.query === undefined ? undefined : String(args.query)) : String(args.description)
-                        });
-                    }
-                    const output = isLocate ? await queryDispatcher.computeLocate(question) : await queryDispatcher.computeExistence(question);
-                    const route: AnswerRoute = {
-                        questionClass: isLocate ? 'Q1' : 'Q9',
-                        kind: 'answerer',
-                        answerer: isLocate ? 'locate' : 'existence',
-                        slots: { subjectText: output.result.subjects.map(s => s.symbol).join(', ') || output.result.search?.terms.map(t => t.text).join(', ') || '' },
-                        classifiedBy: 'rules',
-                        ruleId: request.params.name
-                    };
-                    return {
-                        // T-023: check_existence names its three-state verdict at the top level
-                        // (absent when the search could not finish or no term could be formed).
-                        content: [{ type: "text", text: JSON.stringify({ question, route, ...(isLocate ? {} : { verdict: output.result.search?.verdict ?? null }), result: output.result, answer: output.text, index_age: indexAge }, null, 2) }]
-                    };
-                }
-
-                case "get_value":
-                case "get_impact": {
-                    // T-024: thin adapters over the same answerers chat and ask_repoguide use
-                    // (ADR-010); no model, no network. An empty symbol is answered (not_applicable).
-                    const args = (request.params.arguments ?? {}) as Record<string, unknown>;
-                    const raw = args.symbol ?? args.query;
-                    if (raw === undefined || raw === null) {
-                        throw new Error("Missing 'symbol' argument");
-                    }
-                    const symbol = String(raw);
-                    const isValue = request.params.name === "get_value";
-                    const narrow = isValue ? args.scope : args.file;
-                    const narrowText = narrow === undefined || narrow === null ? undefined : String(narrow);
-                    const question = isValue ? valueQuestionText({ symbol, scope: narrowText }) : impactQuestionText({ symbol, file: narrowText });
-                    const output = isValue
-                        ? await queryDispatcher.computeValue(question, { symbol, scope: narrowText })
-                        : await queryDispatcher.computeImpact(question, { symbol, file: narrowText });
-                    const route: AnswerRoute = {
-                        questionClass: isValue ? 'Q3' : 'Q8',
-                        kind: 'answerer',
-                        answerer: isValue ? 'value' : 'impact',
-                        slots: { subjectText: output.result.subjects.map(s => s.symbol).join(', ') },
-                        classifiedBy: 'rules',
-                        ruleId: request.params.name
-                    };
-                    return {
-                        content: [{ type: "text", text: JSON.stringify({ question, route, result: output.result, answer: output.text, index_age: indexAge }, null, 2) }]
-                    };
-                }
-
-                case "get_facts": {
-                    // Forces fact_store; FactStoreProvider.retrieve() already covers both
-                    // symbol-lookup and general fact-scoring, matching this tool's prior
-                    // two-step findBySymbol/findExactValue behavior.
-                    const query = request.params.arguments?.query as string;
-                    if (!query) throw new Error("Missing 'query' argument");
-
-                    const items = await queryDispatcher.retrieveRawEvidence(query, {
-                        forceProviderIds: ['fact_store']
-                    });
-
-                    return {
-                        content: [
-                            {
-                                type: "text",
-                                text: JSON.stringify({ relevance: assessEvidenceRelevance(query, items), facts: trimEvidenceItemsForMcp(items), index_age: indexAge }, null, 2)
-                            }
-                        ]
-                    };
-                }
-
-                case "get_last_chat_evidence": {
-                    // Read-only over the same file queryEvidenceExporter.ts writes on
-                    // every chat/ask_repoguide answer -- fresh per call, no caching, so
-                    // a chat answer produced after this MCP server started is still
-                    // visible (unlike every other tool here, which reads only the
-                    // in-memory stores loaded once at startup).
-                    const entries = await readQueryEvidence(repoguideDir);
-                    const response = buildLastChatEvidenceResponse(entries, request.params.arguments?.limit, indexAge);
-
-                    return {
-                        content: [
-                            {
-                                type: "text",
-                                text: JSON.stringify(response, null, 2)
-                            }
-                        ]
-                    };
-                }
-
-                default:
-                    throw new Error(`Unknown tool: ${request.params.name}`);
-            }
-        } catch (error: any) {
-            mcpLogger.error(`Error in tool ${request.params.name}: ${error.message}`);
-            return {
-                isError: true,
-                content: [{ type: "text", text: `Error: ${error.message}` }]
-            };
-        }
-    }
+    server.setRequestHandler(CallToolRequestSchema, async (request) => {
+        const { envelope: _envelope, ...result } = await callTool(request.params.name, request.params.arguments);
+        return guardOutboundValue(result, workspaceRoot, `MCP ${request.params.name}`);
+    });
 
     const transport = new StdioServerTransport();
     await server.connect(transport);

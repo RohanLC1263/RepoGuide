@@ -14,7 +14,7 @@ import { EvidenceItem } from '../query/evidencePacket';
  * deterministic checks used everywhere else in this project: a caller (or the gate, or an
  * external agent) can branch on `verdict === 'none'` without parsing English.
  *
- * SCOPE NOTE, corrected from the audit that prompted this: `retrieveRawEvidence`'s only
+ * SCOPE NOTE, corrected from the audit that prompted this: `retrieveRawEvidenceWithGaps`'s only
  * production callers are the MCP tools -- the Chat path builds its packet through
  * `buildPacket` instead. Both share `retrievalOrchestrator.execute()` one level down, but
  * this signal is computed on the MCP side only and cannot alter Chat retrieval.

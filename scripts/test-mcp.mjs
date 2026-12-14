@@ -29,11 +29,11 @@ async function main() {
     console.log(JSON.stringify(tools, null, 2));
     console.log(`Latency: ${t1 - t0}ms`);
 
-    // Test 1: get_dependents
-    console.log('\n--- Test 1: get_dependents ---');
+    // Test 1: get_callers
+    console.log('\n--- Test 1: get_callers ---');
     const t2 = Date.now();
     const depResult = await client.callTool({
-        name: 'get_dependents',
+        name: 'get_callers',
         arguments: { symbol: 'QueryDispatcher' }
     });
     const t3 = Date.now();

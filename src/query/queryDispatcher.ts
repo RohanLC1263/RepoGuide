@@ -65,7 +65,7 @@ const CONDITION_FACT_SCAN_LIMIT = 500;
  * expected answer shape, never for single-fact lookups.
  */
 /**
- * Per-provider retrieval cap AND the final aggregate cap retrieveRawEvidence()
+ * Per-provider retrieval cap AND the final aggregate cap retrieveRawEvidenceWithGaps()
  * truncates to after round-robin interleaving each provider's results (see
  * interleaveAndCapEvidence in retrievalOrchestrator.ts) -- a single source of
  * truth so the two can't drift apart. Without the aggregate step, RetrievalOrchestrator.execute()
@@ -819,7 +819,7 @@ export class QueryDispatcher implements ChatPipeline {
     /**
      * The `relations` answerer over this dispatcher's stores (ADR-001, T-021). The single entry
      * point for chat, MCP `ask_repoguide` (through `runAnswererRoute`) and the MCP lookup tools
-     * `get_dependents` / `get_dependencies`, so every surface gets the same result for the same
+     * `get_callers` / `get_callees` (and their deprecated aliases), so every surface gets the same result for the same
      * question. No model, no network.
      */
     async computeRelations(question: string): Promise<RelationsAnswer> {
@@ -1759,15 +1759,9 @@ export class QueryDispatcher implements ChatPipeline {
         return packet;
     }
 
-    async retrieveRawEvidence(
-        query: string,
-        options: { seedFiles?: string[]; targetSymbols?: string[]; forceProviderIds?: string[] } = {}
-    ): Promise<EvidenceItem[]> {
-        return (await this.retrieveRawEvidenceWithGaps(query, options)).items;
-    }
-
     /**
-     * retrieveRawEvidence plus the retrieval gaps the providers reported (T-019): without them
+     * Raw evidence for MCP `retrieve_raw_evidence` and `get_facts`, plus the retrieval gaps the
+     * providers reported (T-019): without them
      * a caller cannot tell "searched by meaning, found nothing" from "could not search by
      * meaning" (no embedding model), which is exactly the silent result T-019 rules out.
      */
@@ -1782,7 +1776,9 @@ export class QueryDispatcher implements ChatPipeline {
             workspaceRoot: this.context.workspaceRoot,
             repoguideDir: this.context.repoguideDataDir ?? this.context.workspaceRoot,
             mode: 'raw_evidence',
-            constraints: { allowLLMPlanning: true, maxEvidenceItems: RAW_EVIDENCE_AGGREGATE_CAP }
+            // T-025 (ledger #140): regex planning only. These are the MCP data tools, which promise
+            // no model call; the 3B intent call they used to make is gone.
+            constraints: { allowLLMPlanning: false, maxEvidenceItems: RAW_EVIDENCE_AGGREGATE_CAP }
         }, getProfile().inferenceModel);
         if (options.seedFiles && options.seedFiles.length > 0) {
             executionPlan.retrievalPlan.targetFiles = Array.from(new Set([...executionPlan.retrievalPlan.targetFiles, ...options.seedFiles]));

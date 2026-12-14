@@ -4,7 +4,7 @@ import { IndexAgeInfo } from './indexAge';
 /**
  * Builds the get_last_chat_evidence MCP response -- extracted as a
  * standalone, side-effect-free module for the same reason as
- * dependentsResponseBuilder.ts: mcpServer.ts runs a heavyweight main() as an
+ * toolHandlers.ts: mcpServer.ts runs a heavyweight main() as an
  * unconditional side effect of being imported, so it can't be imported into
  * a test process at all.
  */

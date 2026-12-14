@@ -1,6 +1,6 @@
 # ADR-010 MCP surface (U4): precise facts and a claim checker for other AI assistants
 
-**Status:** Proposed (2026-12-03). **Task:** T-011. **Requirements:** U4 (first release), C1, C6, C7, P1, T2, T6; positioning (section 0); freeze "MCP is a facade over the canonical engine"; ledger #7, #45, #46.
+**Status:** Proposed (2026-12-03); sections 1-4 implemented 2026-12-14 in T-025 except `evaluate_condition`, `check_claims` (T-026) and depth 2 (`docs/tasks/T-025-mcp-v2-tools.report.md`; envelope schema `docs/mcp/envelope.schema.json`). **Task:** T-011. **Requirements:** U4 (first release), C1, C6, C7, P1, T2, T6; positioning (section 0); freeze "MCP is a facade over the canonical engine"; ledger #7, #45, #46.
 
 ## Summary for the owner
 

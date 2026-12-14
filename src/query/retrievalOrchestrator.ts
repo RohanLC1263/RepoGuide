@@ -105,7 +105,7 @@ export class RetrievalOrchestrator {
             try {
                 const raw = await provider.retrieve(request);
                 // Guarded per provider result, not only the merged list: the MCP raw-evidence
-                // tools read providerResults directly (queryDispatcher.retrieveRawEvidence).
+                // tools read providerResults directly (queryDispatcher.retrieveRawEvidenceWithGaps).
                 const result = {
                     ...raw,
                     items: guardEvidenceItems(raw.items, this.options.workspaceRoot, `RetrievalOrchestrator/${provider.id}`, m => console.error(m))
@@ -180,8 +180,8 @@ function dedupeEvidence(items: EvidenceItem[]): EvidenceItem[] {
 /**
  * Interleaves each provider's own already-ranked item list (round-robin,
  * one item per provider per pass) and truncates to `cap` -- built for
- * QueryDispatcher.retrieveRawEvidence(), whose only production callers are
- * the MCP raw-evidence/get_dependents/get_facts tools. Deliberately NOT
+ * QueryDispatcher.retrieveRawEvidenceWithGaps(), whose only production callers are
+ * the MCP retrieve_raw_evidence and get_facts tools. Deliberately NOT
  * folded into execute() itself, which chat/investigationEngine/planAnalyzer/
  * doc-report generation also call for answer-synthesis packet building --
  * their token-budgeted selection logic must not be affected by a cap meant

@@ -330,6 +330,8 @@ export { shapeOf };
 export interface RelationsQuestion {
     subject: string;
     relation: 'callers' | 'callees';
+    /** Optional file that picks one definition when the name has several (MCP `get_callers` / `get_callees`, T-025). */
+    file?: string;
 }
 
 /**
@@ -337,7 +339,8 @@ export interface RelationsQuestion {
  * reads chat questions, so `get_dependents("X")` and "What calls X?" in chat give one result.
  */
 export function relationsQuestionText(q: RelationsQuestion): string {
-    return q.relation === 'callers' ? `What calls ${q.subject}?` : `What does ${q.subject} call?`;
+    const where = q.file ? ` in ${q.file}` : '';
+    return q.relation === 'callers' ? `What calls ${q.subject}${where}?` : `What does ${q.subject}${where} call?`;
 }
 
 /** The subset of LogicalUnitStore `unitStoreNameLookup` reads. */

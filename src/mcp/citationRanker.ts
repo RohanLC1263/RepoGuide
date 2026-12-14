@@ -1,7 +1,7 @@
 /**
  * Ranks and caps the citation list mcpServer.ts's ask_repoguide handler
  * returns -- extracted as a standalone, side-effect-free module for the same
- * reason as dependentsResponseBuilder.ts/mcpConfigBuilder.ts (mcpServer.ts
+ * reason as toolHandlers.ts/mcpConfigBuilder.ts (mcpServer.ts
  * can't be imported into a test process).
  *
  * queryDispatcher.ts's emitFinalAnswer (shared by chat and MCP) maps every

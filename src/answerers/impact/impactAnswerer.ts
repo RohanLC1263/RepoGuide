@@ -2,10 +2,11 @@ import { ProgramGraphNode } from '../../graph/programGraphTypes';
 import { ImpactFinder, ImpactSubject, PossibleCaller } from '../../changes/impact';
 import { AffectedCaller } from '../../changes/changeTypes';
 import { ProgramGraphStore } from '../../store/programGraphStore';
-import { AnswererResult, ComputedFact, ResolvedSubject, UnresolvedSite } from '../answererTypes';
+import { AnswererResult, ComputedFact, ResolvedSubject, TextMatchInTests, UnresolvedSite } from '../answererTypes';
 import { CallEdgeSubject, resolveSubjects } from '../relations/callEdgeFacts';
 import { similarDefinitions } from '../relations/relationsAnswerer';
 import { classifyPath } from '../shared/hitClass';
+import { grepTerm } from '../shared/workingTreeSearch';
 
 /**
  * The `impact` answerer (Q8, direct only: "what is affected if I change X"; ADR-001, T-024).
@@ -22,6 +23,45 @@ export const IMPACT_COMPUTED_LABEL = 'Computed from your code, no model used.';
 /** Call sites listed per definition (more are counted, not listed). */
 export const MAX_IMPACT_CALLERS = 60;
 const MAX_POSSIBLE = 20;
+/** Name matches in test files kept in the result (T-025); the answer text lists fewer. */
+export const MAX_TEST_MATCHES = 50;
+const MAX_TEST_MATCHES_IN_TEXT = 10;
+const MAX_MATCH_TEXT = 200;
+
+/**
+ * Whole-identifier matches of `name` in test files, from the same bounded `git grep` search the
+ * `existence` answerer uses (ledger #148: the index misses most calls made from tests). Sites
+ * already listed as callers or possible callers are left out. Heuristic: a match may be an
+ * import, a comment or another symbol with the same name.
+ */
+async function textMatchesInTests(root: string, name: string, listed: Set<string>): Promise<TextMatchInTests> {
+    const r = await grepTerm(root, { text: name, variants: [name], match: 'identifier' });
+    const inTests = r.hits.filter(h => classifyPath(h.file) === 'test' && !listed.has(`${h.file}:${h.line}`))
+        .sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+    return {
+        name, method: 'git_grep_identifier', precision: 'heuristic',
+        matches: inTests.slice(0, MAX_TEST_MATCHES).map(h => ({ file: h.file, line: h.line, text: h.text.trim().slice(0, MAX_MATCH_TEXT) })),
+        omitted: Math.max(0, inTests.length - MAX_TEST_MATCHES),
+        searchTruncated: r.truncated || !!r.failed,
+        filesWithMatches: new Set(inTests.map(h => h.file)).size
+    };
+}
+
+function describeTestMatches(t: TextMatchInTests): string[] {
+    const total = t.matches.length + t.omitted;
+    if (total === 0) {
+        // The name is not repeated here: next to a file list, the answer gate would read it as a claim
+        // that the name occurs in those files.
+        return [`No other matches of this name in test files (whole-word text search${t.searchTruncated ? ', stopped early' : ''}).`];
+    }
+    const out = [`Name matches in test files (text search, not resolved: they may be calls, imports, comments or other things named \`${t.name}\`): ` +
+        `${plural(total, 'line')} in ${plural(t.filesWithMatches, 'file')}${t.searchTruncated ? ' (the search stopped early, so there may be more)' : ''}:`,
+    ...t.matches.slice(0, MAX_TEST_MATCHES_IN_TEXT).map(m => `- ${at(m.file, m.line)}`)];
+    if (total > MAX_TEST_MATCHES_IN_TEXT) {
+        out.push(`... and ${total - MAX_TEST_MATCHES_IN_TEXT} more not listed.`);
+    }
+    return out;
+}
 
 export interface ImpactStores {
     workspaceRoot: string;
@@ -248,6 +288,15 @@ export async function answerImpact(question: string, stores: ImpactStores, typed
         })));
     }
     result.subjects = impacts.map(i => toSubject(i.subject.node));
+    const omittedCallers = impacts.reduce((n, i) => n + i.more, 0);
+    const omittedPossible = impacts.reduce((n, i) => n + Math.max(0, i.possible.length - MAX_POSSIBLE), 0);
+    if (omittedCallers > 0 || omittedPossible > 0) {
+        result.omitted = { ...(omittedCallers ? { callers: omittedCallers } : {}), ...(omittedPossible ? { possible_callers_in_text: omittedPossible } : {}) };
+    }
+    // T-025 (#148): test references by text, in their own field, never mixed into the callers.
+    const listedSites = new Set([...impacts.flatMap(i => i.callers), ...impacts.flatMap(i => i.possible)].map(c => `${c.file}:${c.line}`));
+    const shortName = impacts[0].subject.node.symbol ?? impacts[0].subject.label.split('.').pop() as string;
+    result.textMatchInTests = await textMatchesInTests(stores.workspaceRoot, shortName, listedSites);
     const lines: string[] = [IMPACT_COMPUTED_LABEL];
     if (resolution.ambiguous.size > 0) {
         const name = [...resolution.ambiguous.keys()][0];
@@ -276,6 +325,7 @@ export async function answerImpact(question: string, stores: ImpactStores, typed
             lines.push(...describe(each, impacts.length > 1));
         }
     }
+    lines.push('', ...describeTestMatches(result.textMatchInTests));
     if (finder.notes.size > 0) {
         lines.push('', `Notes: ${[...finder.notes].join('; ')}.`);
     }

@@ -1,7 +1,7 @@
 /**
  * Builds ready-to-paste MCP client config snippets for RepoGuide's
  * standalone MCP server, given already-resolved paths -- extracted as a
- * standalone, side-effect-free module (see dependentsResponseBuilder.ts's
+ * standalone, side-effect-free module (see toolHandlers.ts's
  * doc comment for why: mcpServer.ts runs a heavyweight main() as an
  * unconditional side effect of import, so nothing that needs to be unit
  * tested can pull it in just to reuse a shape).

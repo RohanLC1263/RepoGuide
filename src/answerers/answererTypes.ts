@@ -98,6 +98,28 @@ export interface AnswererResult {
      * "not found" answer carries it, so "not in the code" is always scoped to what was searched.
      */
     search?: SearchDescription;
+    /** Items an answerer counted but did not list (list name -> count), e.g. impact callers past the cap (T-025). */
+    omitted?: Record<string, number>;
+    /**
+     * `impact` only (T-025, ledger #148): whole-identifier matches of the subject's name in test
+     * files, from the bounded working-tree search `existence` uses. A text match, not a resolved
+     * call: never counted as a caller and never listed among `facts`.
+     */
+    textMatchInTests?: TextMatchInTests;
+}
+
+export interface TextMatchInTests {
+    /** The name searched (the subject's bare name). */
+    name: string;
+    method: 'git_grep_identifier';
+    precision: 'heuristic';
+    /** Matches not already listed as callers or possible callers, at most the cap. */
+    matches: Array<{ file: string; line: number; text: string }>;
+    /** Matches found but not listed (over the cap). */
+    omitted: number;
+    /** The search itself stopped early (per-file or per-class cap, output limit or timeout). */
+    searchTruncated: boolean;
+    filesWithMatches: number;
 }
 
 export interface SearchTermReport {

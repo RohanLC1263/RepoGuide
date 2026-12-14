@@ -14,7 +14,7 @@ import { RetrievalOrchestrationResult } from '../../query/retrievalOrchestrator'
  * no aggregate cap, so N providers each independently honoring the 50-item
  * per-provider limit could union into far more than 50 total.
  *
- * Drives the REAL QueryDispatcher.retrieveRawEvidence() (not a reimplementation
+ * Drives the REAL QueryDispatcher.retrieveRawEvidenceWithGaps() (not a reimplementation
  * of its logic) with a stubbed retrievalOrchestrator returning a canned,
  * multi-provider RetrievalOrchestrationResult shaped exactly like the real
  * bug: 5 providers, 30 real EvidenceItem objects each (150 total, matching
@@ -124,15 +124,15 @@ function makeDispatcher(): QueryDispatcher {
     );
 }
 
-test('retrieveRawEvidence: 5 providers x 30 items (150 total, unfiltered) truncates to exactly 50, reproducing and fixing the live 137-item bug', async () => {
+test('retrieveRawEvidenceWithGaps: 5 providers x 30 items (150 total, unfiltered) truncates to exactly 50, reproducing and fixing the live 137-item bug', async () => {
     const dispatcher = makeDispatcher();
-    const items = await dispatcher.retrieveRawEvidence('some query');
+    const { items } = await dispatcher.retrieveRawEvidenceWithGaps('some query');
     assert.equal(items.length, 50);
 });
 
-test('retrieveRawEvidence: the cap is round-robin, not first-provider-wins -- every provider is represented in the capped result', async () => {
+test('retrieveRawEvidenceWithGaps: the cap is round-robin, not first-provider-wins -- every provider is represented in the capped result', async () => {
     const dispatcher = makeDispatcher();
-    const items = await dispatcher.retrieveRawEvidence('some query');
+    const { items } = await dispatcher.retrieveRawEvidenceWithGaps('some query');
     const byProvider = new Set(items.map(i => i.extractionMethod));
     assert.deepEqual(
         Array.from(byProvider).sort(),
@@ -145,9 +145,9 @@ test('retrieveRawEvidence: the cap is round-robin, not first-provider-wins -- ev
     }
 });
 
-test('retrieveRawEvidence: within each provider, its own highest-scored (first) items survive the cap -- interleaving preserves rank order, doesn\'t re-sort', async () => {
+test('retrieveRawEvidenceWithGaps: within each provider, its own highest-scored (first) items survive the cap -- interleaving preserves rank order, doesn\'t re-sort', async () => {
     const dispatcher = makeDispatcher();
-    const items = await dispatcher.retrieveRawEvidence('some query');
+    const { items } = await dispatcher.retrieveRawEvidenceWithGaps('some query');
     const factStoreItems = items.filter(i => i.extractionMethod === 'fact_store');
     // The 30 fact_store items were generated with descending scores (30, 29, ..., 1);
     // the surviving 10 must be exactly the top 10 (score 30 down to 21), in order.

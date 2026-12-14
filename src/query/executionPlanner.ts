@@ -106,7 +106,7 @@ export interface RetrievalPlan {
     targetFiles: string[];
     targetConcepts: string[];
     providerIds: string[];
-    // Providers a caller explicitly force-selected (via retrieveRawEvidence's
+    // Providers a caller explicitly force-selected (via retrieveRawEvidenceWithGaps's
     // forceProviderIds), as opposed to ones the planner chose. A force-selected
     // provider has been deliberately narrowed to by the caller, so category-based
     // self-gating in canHandle should not second-guess it (e.g. get_dependents
@@ -668,7 +668,7 @@ function verificationPlanForMode(mode: PlanningRequest['mode'], requiredEvidence
     }
     if (mode === 'raw_evidence') {
         // No answer is synthesized for raw_evidence requests, so gate checks are moot —
-        // QueryDispatcher.retrieveRawEvidence() never calls AnswerGate. Recorded here for
+        // QueryDispatcher.retrieveRawEvidenceWithGaps() never calls AnswerGate. Recorded here for
         // diagnostic clarity only.
         return {
             requireAnswerGate: false,
