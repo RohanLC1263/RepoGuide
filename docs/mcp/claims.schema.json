@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://repoguide.local/schemas/code-claim-1.0.0.json",
+  "title": "RepoGuide structured code claim, Release 0 (ADR-006 CodeClaim, ADR-010 check_claims, T-026)",
+  "description": "One statement about a codebase in structured form, as `check_claims` accepts it. Release 0 checks only these eight types and never parses sentences: a plain string is answered `not_checkable` with the structure to use. Names are written as in the code (`Class.method` or a bare function, class or constant name). Paths are repo-relative with forward slashes. `negated: true` states the opposite (`exists` + negated = 'there is no X'; `calls` + negated = 'X does not call Y'; `changed` + negated = 'X did not change'). Callers, callees and counts are about product code: test files are left out unless the claim names one.",
+  "definitions": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "path": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "common": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100, "description": "Optional label chosen by the caller, echoed in the result." },
+        "negated": { "type": "boolean", "default": false }
+      }
+    },
+    "exists": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "subject"],
+      "properties": {
+        "type": { "const": "exists" },
+        "id": { "$ref": "#/definitions/common/properties/id" },
+        "negated": { "type": "boolean" },
+        "subject": { "$ref": "#/definitions/name" },
+        "kind": { "enum": ["function", "method", "class", "constant", "any"] }
+      }
+    },
+    "defined_in": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "subject", "file"],
+      "properties": {
+        "type": { "const": "defined_in" },
+        "id": { "$ref": "#/definitions/common/properties/id" },
+        "subject": { "$ref": "#/definitions/name" },
+        "file": { "$ref": "#/definitions/path" },
+        "line": { "type": "integer", "minimum": 1 },
+        "kind": { "enum": ["function", "method", "class", "constant", "any"] }
+      }
+    },
+    "calls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "subject", "object"],
+      "description": "`subject` (the caller) calls `object` (the callee) directly.",
+      "properties": {
+        "type": { "const": "calls" },
+        "id": { "$ref": "#/definitions/common/properties/id" },
+        "negated": { "type": "boolean" },
+        "subject": { "$ref": "#/definitions/name" },
+        "object": { "$ref": "#/definitions/name" },
+        "file": { "$ref": "#/definitions/path", "description": "File defining the subject, when the name has several definitions." }
+      }
+    },
+    "called_by": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "subject", "object"],
+      "description": "`subject` (the callee) is called directly by `object` (the caller). `only: true` = 'is only called from object' (no other direct caller in product code).",
+      "properties": {
+        "type": { "const": "called_by" },
+        "id": { "$ref": "#/definitions/common/properties/id" },
+        "negated": { "type": "boolean" },
+        "subject": { "$ref": "#/definitions/name" },
+        "object": { "$ref": "#/definitions/name" },
+        "file": { "$ref": "#/definitions/path", "description": "File defining the subject." },
+        "only": { "type": "boolean" }
+      }
+    },
+    "imports": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "subject", "object"],
+      "description": "File `subject` imports `object`: a repo file path or a module specifier as written (`./utils.js`, `requests.compat`, `zlib`).",
+      "properties": {
+        "type": { "const": "imports" },
+        "id": { "$ref": "#/definitions/common/properties/id" },
+        "negated": { "type": "boolean" },
+        "subject": { "$ref": "#/definitions/path" },
+        "object": { "$ref": "#/definitions/path" },
+        "names": { "type": "array", "items": { "$ref": "#/definitions/name" }, "maxItems": 20, "description": "Names the import brings in, when the claim says which." }
+      }
+    },
+    "value_of": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "subject", "value"],
+      "description": "`subject` (a constant, attribute, property, parameter default or environment fallback) is set to `value`, written as code (`30`, `'utf-8'`, `None`, `2**30`).",
+      "properties": {
+        "type": { "const": "value_of" },
+        "id": { "$ref": "#/definitions/common/properties/id" },
+        "subject": { "$ref": "#/definitions/name" },
+        "value": { "type": "string", "maxLength": 1000 },
+        "scope": { "type": "string", "maxLength": 300, "description": "Class, function or file the value belongs to, when the name is set in several places." }
+      }
+    },
+    "count": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "subject", "relation", "count"],
+      "description": "`subject` has exactly `count` direct callers, callees (functions, methods or classes defined in this repository) or definitions, in product code.",
+      "properties": {
+        "type": { "const": "count" },
+        "id": { "$ref": "#/definitions/common/properties/id" },
+        "subject": { "$ref": "#/definitions/name" },
+        "relation": { "enum": ["callers", "callees", "definitions"] },
+        "count": { "type": "integer", "minimum": 0 },
+        "unit": { "enum": ["functions", "call_sites"], "default": "functions", "description": "callers / callees: distinct functions (default) or call sites." },
+        "file": { "$ref": "#/definitions/path", "description": "File defining the subject." }
+      }
+    },
+    "changed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "subject", "base"],
+      "description": "`subject` (a function, method or class name, or a repo file path) changed between `base` and `head` (the range `get_changes` uses).",
+      "properties": {
+        "type": { "const": "changed" },
+        "id": { "$ref": "#/definitions/common/properties/id" },
+        "negated": { "type": "boolean" },
+        "subject": { "$ref": "#/definitions/name" },
+        "file": { "$ref": "#/definitions/path" },
+        "base": { "type": "string", "minLength": 1, "maxLength": 200, "description": "A git revision: sha, `HEAD~5`, tag." },
+        "head": { "type": "string", "maxLength": 200, "description": "Defaults to HEAD. Release 0 checks only ranges that end at the current HEAD." }
+      }
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/definitions/exists" },
+    { "$ref": "#/definitions/defined_in" },
+    { "$ref": "#/definitions/calls" },
+    { "$ref": "#/definitions/called_by" },
+    { "$ref": "#/definitions/imports" },
+    { "$ref": "#/definitions/value_of" },
+    { "$ref": "#/definitions/count" },
+    { "$ref": "#/definitions/changed" }
+  ]
+}
