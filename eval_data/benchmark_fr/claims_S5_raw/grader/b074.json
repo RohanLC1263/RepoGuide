@@ -1,0 +1,24 @@
+{
+ "i": 74,
+ "repo": "ws",
+ "ids": [
+  "S5-1081",
+  "S5-0527",
+  "S5-0520",
+  "S5-1078",
+  "S5-0518",
+  "S5-1077",
+  "S5-1033",
+  "S5-1302",
+  "S5-0556",
+  "S5-0553",
+  "S5-0510",
+  "S5-1052"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.1598622,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket-server.js:482 function emitClose(server)\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"lib/sender.js:446-447 blob.arrayBuffer() called in getBlobData; arrayBuffer is a platform Blob method not defined in the repository\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:365 and 406 isBlob(data) in send\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1379 websocket.emitClose() in socketOnClose\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:354 send(data, options, cb) {\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1080 websocket.emitClose() in emitErrorAndClose\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:408 and 413 this.enqueue([...]) in send\"}\n{\"n\": 8, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:352 (WebSocket.close) and lib/websocket.js:1306 (senderOnError): only 2 callers\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket-server.js:505 function abortHandshake(socket, code, message, headers)\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:319 abortHandshake(this, this._req, msg) in close\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1159 isBlob(data) in sendAfterClose\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1121 and lib/websocket-server.js:505 are the two function abortHandshake definitions\"}"
+}

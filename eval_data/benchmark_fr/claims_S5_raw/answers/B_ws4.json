@@ -1,0 +1,19 @@
+{
+ "key": "B_ws4",
+ "id": "ws4",
+ "repo": "ws",
+ "condition": "B",
+ "question": "What calls `abortHandshake`, and in which files?",
+ "prompt": "You are helping a developer understand the ws (Node.js WebSocket library, websockets/ws) project (the source repository at commit b54ca101). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What calls `abortHandshake`, and in which files?",
+ "exit": 0,
+ "ms": 12016,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "There are **two separate functions** named `abortHandshake`, one for the client and one for the server. This is from memory, so I've left out line numbers rather than guess them.\n\n## Client: `lib/websocket.js`\n`abortHandshake(websocket, stream, message)` creates an `Error`, sets `readyState` to `CLOSING`, aborts or destroys the request or socket, and emits `error` followed by `close`.\n\nIts callers:\n- **`WebSocket.prototype.close()` and `terminate()`**, when still `CONNECTING` (\"WebSocket was closed before the connection was established\")\n- **`initAsClient()`**, in these request handlers:\n  - `timeout`: \"Opening handshake has timed out\"\n  - `response`: \"Maximum redirects exceeded\", or \"Unexpected server response\" if there is no `unexpected-response` listener\n  - `upgrade`: invalid `Upgrade` header, bad `Sec-WebSocket-Accept`, subprotocol mismatches, and invalid or unrequested extensions\n\n## Server: `lib/websocket-server.js`\n`abortHandshake(socket, code, message, headers)` writes an HTTP error response and destroys the socket.\n\nIts callers:\n- **`WebSocketServer#handleUpgrade()`**, when `verifyClient` rejects (401 by default; the async callback can supply code, message and headers)\n- **`WebSocketServer#completeUpgrade()`**, with 503 if the server is closing or closed\n- **`abortHandshakeOrEmitWsClientError()`**, which emits `wsClientError` if there are listeners and otherwise calls `abortHandshake`\n\n`handleUpgrade()` uses that wrapper for protocol validation failures, such as a bad method, key or version.\n\nTo confirm the exact lines at b54ca101, run `git grep -n \"abortHandshake\" b54ca101 -- lib`.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

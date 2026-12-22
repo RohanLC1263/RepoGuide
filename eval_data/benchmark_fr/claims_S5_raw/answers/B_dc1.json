@@ -1,0 +1,19 @@
+{
+ "key": "B_dc1",
+ "id": "dc1",
+ "repo": "diskcache",
+ "condition": "B",
+ "question": "Where is `Cache.cull` defined, and what calls it?",
+ "prompt": "You are helping a developer understand the python-diskcache (grantjenks/python-diskcache) project (the source repository at commit ebfa37cd). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Where is `Cache.cull` defined, and what calls it?",
+ "exit": 0,
+ "ms": 10675,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Cache.cull(self, retry=False)` is defined in `diskcache/core.py`, near `expire`, `evict` and `clear`. I think it's around line 2100–2200, but I can't open the file, so treat that as approximate.\n\nIt first calls `self.expire(now)`. Then, if the eviction policy has a `cull` query (i.e. it isn't `'none'`), it deletes entries in batches, in policy order, while `volume()` exceeds `size_limit`. It removes the associated value files and returns the number of items removed.\n\n**Callers, as I recall them:**\n- `FanoutCache.cull` in `diskcache/fanout.py` applies `Cache.cull` to each shard and sums the counts, via the `_remove` helper.\n- `DjangoCache.cull` in `diskcache/djangocache.py` delegates to `self._cache.cull()`, which is the `FanoutCache` method, so it reaches `Cache.cull` indirectly.\n- Tests, mainly `tests/test_core.py`, call it directly.\n\n**Easy to confuse:** normal writes such as `set`, `add` and `incr` don't call the public `cull`. They go through the private `Cache._cull`, which does limited lazy culling during the write, bounded by the `cull_limit` setting (default 10). Setting `cull_limit=0` disables that automatic culling, and you would then call `cull()` yourself.\n\nTo confirm the exact line and callers in your checkout:\n\n```\ngit grep -nE \"\\bcull\\b|\\.cull\\(|'cull'\" ebfa37cd -- diskcache tests\n```\n\nThe `'cull'` pattern matters because `FanoutCache` may pass the method name as a string to its helper.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

@@ -1,0 +1,24 @@
+{
+ "i": 7,
+ "repo": "requests",
+ "ids": [
+  "S5-0332",
+  "S5-0885",
+  "S5-0248",
+  "S5-0232",
+  "S5-0819",
+  "S5-0282",
+  "S5-1270",
+  "S5-0851",
+  "S5-0330",
+  "S5-0812",
+  "S5-0899",
+  "S5-0287"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.1024198,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_requests.py:1101 def in class TestRequests; test file\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:241 and :243 requote_uri(url)\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:203 pool_connections: int = DEFAULT_POOLSIZE\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:804 and :821 self.resolve_redirects(...), inherited from SessionRedirectMixin (:186)\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/models.py:445 self.prepare_auth(auth, url)\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"src/requests/sessions.py:292 self.send(...); bare name send has several definitions (sessions.py:132, :752, adapters.py:128, :634)\"}\n{\"n\": 7, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:81 DEFAULT_RETRIES = 0\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:502 and :503 self.mount(..., HTTPAdapter())\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_requests.py:1090 def in class TestRequests; test file\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:540 p = PreparedRequest()\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:332 prepared_request.prepare_auth(new_auth)\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"src/requests/sessions.py:232 parsed._replace(fragment=previous_fragment); _replace is a stdlib namedtuple method, not defined in the repository\"}"
+}

@@ -1,0 +1,19 @@
+{
+ "key": "B_ws5",
+ "id": "ws5",
+ "repo": "ws",
+ "condition": "B",
+ "question": "Which files import `lib/constants.js`?",
+ "prompt": "You are helping a developer understand the ws (Node.js WebSocket library, websockets/ws) project (the source repository at commit b54ca101). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Which files import `lib/constants.js`?",
+ "exit": 0,
+ "ms": 13030,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "From memory of `websockets/ws` (I can't open files to check this against b54ca101), these library files require `./constants`:\n\n| File | Names imported (approximate) |\n|---|---|\n| `lib/buffer-util.js` | `EMPTY_BUFFER` |\n| `lib/event-target.js` | `kForOnEventAttribute`, `kListener` |\n| `lib/permessage-deflate.js` | `kStatusCode` |\n| `lib/receiver.js` | `BINARY_TYPES`, `EMPTY_BUFFER`, `kStatusCode`, `kWebSocket` |\n| `lib/sender.js` | `EMPTY_BUFFER`, `kWebSocket`, `NOOP` and others |\n| `lib/validation.js` | `hasBlob` |\n| `lib/websocket.js` | the largest set, including `BINARY_TYPES`, `EMPTY_BUFFER`, `GUID`, the `k*` symbols and `NOOP` |\n| `lib/websocket-server.js` | `GUID`, `kWebSocket` and, in recent versions, `CLOSE_TIMEOUT` |\n\nSome tests also import it via `../lib/constants`, including `test/websocket.test.js`, `test/receiver.test.js` and `test/sender.test.js`. I'm less sure that this list of test importers is complete.\n\nI've left out line numbers because I can't give them reliably. To confirm the full list in your checkout, run:\n\n```\ngit grep -nE \"require\\(['\\\"][./]*(lib/)?constants['\\\"]\\)\"\n```",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

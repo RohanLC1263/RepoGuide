@@ -1,0 +1,18 @@
+Below is a question a developer asked about a code repository and an AI assistant's answer. Extract every statement in the answer that fits one of these structured claim types, as a JSON array. Output only the JSON array.
+
+Types (fields in brackets are optional):
+- exists: {"type":"exists","subject":NAME,["kind":"function|method|class|constant|any"],["negated":true]} — NAME is defined somewhere; negated: there is no NAME.
+- defined_in: {"type":"defined_in","subject":NAME,"file":PATH,["line":N],["kind":...]} — NAME is defined in PATH (at line N).
+- calls: {"type":"calls","subject":CALLER,"object":CALLEE,["file":PATH of the caller],["negated":true]} — CALLER calls CALLEE directly.
+- called_by: {"type":"called_by","subject":CALLEE,"object":CALLER,["file":PATH of the callee],["only":true],["negated":true]} — CALLEE is called by CALLER; only: CALLER is its only caller.
+- imports: {"type":"imports","subject":FILE,"object":FILE_OR_MODULE,["names":[NAME,...]],["negated":true]} — FILE imports FILE_OR_MODULE.
+- value_of: {"type":"value_of","subject":NAME,"value":VALUE,["scope":CLASS_FUNCTION_OR_FILE]} — NAME is set to VALUE.
+- count: {"type":"count","subject":NAME,"relation":"callers|callees|definitions","count":N,["unit":"functions|call_sites"],["file":PATH]} — NAME has exactly N callers / callees / definitions.
+- changed: {"type":"changed","subject":NAME_OR_FILE,"base":REV,["head":REV],["file":PATH],["negated":true]} — NAME changed between base and head.
+
+Rules: one claim per fact (a sentence naming three callers gives three called_by claims). Write names as the answer writes them, as code (`Class.method` when the answer ties a method to a class). Paths repo-relative as the answer writes them. Values as code when the answer gives code (`30`, `'utf-8'`, `None`), otherwise as written. A line number goes into `line` only for defined_in. For "X is called from Y at file:N", emit called_by with subject X, object Y. "X is the only caller of Y" → called_by with only:true. "X calls Y and Z" → two calls claims. Do not invent claims the answer does not make, do not merge, do not correct. Add to every claim a field "source_text" holding the exact sentence or list item (verbatim, from the answer) the claim comes from. If the question names a commit range for changes, use it as base/head. If nothing fits, output [].
+
+Question: {question}
+
+Answer:
+{answer}

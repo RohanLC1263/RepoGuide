@@ -1,0 +1,19 @@
+{
+ "key": "B_dc2",
+ "id": "dc2",
+ "repo": "diskcache",
+ "condition": "B",
+ "question": "What are the default `size_limit`, `cull_limit` and `eviction_policy` in `DEFAULT_SETTINGS`?",
+ "prompt": "You are helping a developer understand the python-diskcache (grantjenks/python-diskcache) project (the source repository at commit ebfa37cd). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What are the default `size_limit`, `cull_limit` and `eviction_policy` in `DEFAULT_SETTINGS`?",
+ "exit": 0,
+ "ms": 8550,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "In `diskcache/core.py`, the `DEFAULT_SETTINGS` dict sets:\n\n| Setting | Default |\n|---|---|\n| `size_limit` | `2**30` (1,073,741,824 bytes, 1 GiB) |\n| `cull_limit` | `10` |\n| `eviction_policy` | `'least-recently-stored'` |\n\n**How they're used**\n\n- **`size_limit`:** culling by eviction starts only once `Cache.volume()` exceeds this value. It is a soft limit, not a hard cap on writes.\n- **`cull_limit`:** the maximum number of items removed per write, in `Cache._cull`, which is called from write paths such as `set`, `add`, `incr` and `push`. Expired items are removed first, then the eviction policy applies if the volume is still over the limit. Setting it to `0` disables automatic culling. `Cache.cull()` can then be called manually.\n- **`eviction_policy`:** a key into the `EVICTION_POLICY` dict in the same file. The other options are `'least-recently-used'`, `'least-frequently-used'` and `'none'`. The default orders by `store_time`, so reads don't need to write to the database.\n\n`Cache.__init__` merges `DEFAULT_SETTINGS` with any settings already persisted in the cache's `Settings` table, then with keyword arguments, which take precedence. `FanoutCache` divides `size_limit` across its shards (default 8).\n\nI'm answering from memory and can't verify line numbers at commit ebfa37cd, so I've left them out. `DEFAULT_SETTINGS` is near the top of `core.py`.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

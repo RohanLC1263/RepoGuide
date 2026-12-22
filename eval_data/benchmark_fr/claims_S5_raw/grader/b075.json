@@ -1,0 +1,24 @@
+{
+ "i": 75,
+ "repo": "ws",
+ "ids": [
+  "S5-0588",
+  "S5-0544",
+  "S5-1031",
+  "S5-0562",
+  "S5-1116",
+  "S5-0538",
+  "S5-1040",
+  "S5-0516",
+  "S5-1064",
+  "S5-1088",
+  "S5-1017",
+  "S5-1084"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 4,
+ "cost": 0.1518626,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1379 websocket.emitClose() inside socketOnClose\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket-server.js:431 ws.setSocket(socket, head, {...}) in completeUpgrade\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:415 this.dispatch(data, this._compress, opts, cb) in send\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/event-target.js:3 const { kForOnEventAttribute, kListener } = require('./constants')\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:279 emitClose() method in class WebSocket\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:569 this._socket.write(list[0]) in sendFrame, also 570 and 573\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket-server.js:27 class WebSocketServer extends EventEmitter\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:488 compress: true in opts of send (set to false later if no permessage-deflate)\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/event-target.js:3 require('./constants') with both names\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:334 this._sender.close(code, data, ...) in close\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:187-232 close body has no toBuffer call; calls only at 253, 305, 369, 464\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/constants.js:10 CLOSE_TIMEOUT: 30000\"}"
+}

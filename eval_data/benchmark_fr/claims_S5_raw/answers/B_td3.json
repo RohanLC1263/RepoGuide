@@ -1,0 +1,19 @@
+{
+ "key": "B_td3",
+ "id": "td3",
+ "repo": "tinydb",
+ "condition": "B",
+ "question": "What is the default storage class of `TinyDB`, and what is the default table name?",
+ "prompt": "You are helping a developer understand the TinyDB (Python document database, msiemens/tinydb) project (the source repository at commit edff96ae). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What is the default storage class of `TinyDB`, and what is the default table name?",
+ "exit": 0,
+ "ms": 16766,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "- **Default storage class:** `JSONStorage`, defined in `tinydb/storages.py`. It is set as the class attribute `TinyDB.default_storage_class` in `tinydb/database.py`.\n- **Default table name:** `\"_default\"`, set as the class attribute `TinyDB.default_table_name` in the same file.\n\n**How they're used**\n\n- `TinyDB.__init__` takes the storage class from the `storage` keyword argument, falling back to `default_storage_class`. It passes the remaining `*args` and `**kwargs` to that class. So `TinyDB('db.json')` effectively builds `JSONStorage('db.json')`.\n- `TinyDB.table(name)` creates a `Table` (from `table_class`, in `tinydb/table.py`) and caches it in `self._tables`.\n- Table methods called directly on the database, such as `db.insert(...)` or `db.search(...)`, are forwarded by `TinyDB.__getattr__` to `self.table(self.default_table_name)`. `__len__` and `__iter__` also operate on the default table.\n\n**Overriding the defaults**\n\n```python\nfrom tinydb import TinyDB\nfrom tinydb.storages import MemoryStorage\n\ndb = TinyDB(storage=MemoryStorage)    # one instance\n\nTinyDB.default_table_name = 'items'   # all instances using the class default\nTinyDB.default_storage_class = MemoryStorage\n```\n\nI can't open the files at commit `edff96ae`, so I've left out line numbers rather than guess them.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

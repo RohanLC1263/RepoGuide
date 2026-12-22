@@ -1,0 +1,24 @@
+{
+ "i": 39,
+ "repo": "tinydb",
+ "ids": [
+  "S5-0430",
+  "S5-0376",
+  "S5-0478",
+  "S5-0922",
+  "S5-0450",
+  "S5-0485",
+  "S5-0347",
+  "S5-0366",
+  "S5-0346",
+  "S5-0930",
+  "S5-0475",
+  "S5-0987"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 9,
+ "cost": 0.1956638,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:134 return QueryInstance(lambda ...) in the only __or__ (line 126)\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tinydb/table.py:166 raise ValueError(...) in updater (line 164), also 193 and 198; but the file has 8 nested updater definitions, so the name is ambiguous\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:383 def test(self, func, *args) in class Query\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:249 def search(self, cond: QueryLike) in class Table\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/middlewares.py:98 diff adds 'if self._closed: raise ValueError' to read\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_tinydb.py:313 function added in HEAD~12..HEAD; test file, not product code\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/utils.py:102 return cast(V, value) in LRUCache.get\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/database.py:85 default_storage_class = JSONStorage\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/utils.py:100 self.cache.move_to_end(key, last=True) in LRUCache.get\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:704 self._update_table(lambda table: table.clear()) in truncate\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/operations.py:26 diff changes the signature to Union[int, float, str] and adds a docstring line\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tinydb/queries.py:193, tinydb/database.py:251, tinydb/middlewares.py:67 none calls _generate_test; three definitions and no file given, so the name is ambiguous\"}"
+}

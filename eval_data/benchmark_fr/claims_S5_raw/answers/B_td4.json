@@ -1,0 +1,19 @@
+{
+ "key": "B_td4",
+ "id": "td4",
+ "repo": "tinydb",
+ "condition": "B",
+ "question": "Does `Table.insert_multiple` call `_get_next_id`? What else does it call?",
+ "prompt": "You are helping a developer understand the TinyDB (Python document database, msiemens/tinydb) project (the source repository at commit edff96ae). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Does `Table.insert_multiple` call `_get_next_id`? What else does it call?",
+ "exit": 0,
+ "ms": 16285,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**Yes.** `Table.insert_multiple` (in `tinydb/table.py`) calls `self._get_next_id()` from inside its nested `updater(table)` function, once for each document that needs a new ID. This is from memory of the source; I haven't checked it against commit `edff96ae`, and I'm not certain enough of line numbers to cite them.\n\n**What else it calls:**\n\n- **`isinstance(document, Mapping)`**: raises `ValueError` for non-mappings.\n- **`isinstance(document, self.document_class)`**: a `Document` keeps its own `doc_id` and skips `_get_next_id()`. An ID already in the table raises `ValueError`.\n- **`dict(document)`**: stores a plain-dict copy under the ID.\n- **`doc_ids.append(...)`**: collects the IDs to return.\n- **`self._update_table(updater)`**: runs the closure.\n\n**Indirectly, through `_update_table`:**\n\n1. `self._storage.read()`\n2. Converts stored string keys with `self.document_id_class`\n3. Runs `updater`\n4. Converts keys back to `str`\n5. `self._storage.write(tables)`\n6. `self.clear_cache()`\n\n**`_get_next_id`** returns and advances the cached `self._next_id` when it is set. Otherwise it calls `self._read_table()` and uses the highest existing ID plus one, or 1 for an empty table.\n\nBecause there is a single `_update_table` call, a batch causes one storage write. An exception partway through the loop prevents that write, although `_next_id` may already have advanced.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

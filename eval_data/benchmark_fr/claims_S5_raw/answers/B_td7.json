@@ -1,0 +1,19 @@
+{
+ "key": "B_td7",
+ "id": "td7",
+ "repo": "tinydb",
+ "condition": "B",
+ "question": "What does `Table.search` call, and where is `Table` defined?",
+ "prompt": "You are helping a developer understand the TinyDB (Python document database, msiemens/tinydb) project (the source repository at commit edff96ae). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What does `Table.search` call, and where is `Table` defined?",
+ "exit": 0,
+ "ms": 12176,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Table` is the class defined in **`tinydb/table.py`**. `TinyDB` in `tinydb/database.py` uses it through the class attribute `table_class = Table` and creates instances in `TinyDB.table()`.\n\n`Table.search(cond)`, also in `tinydb/table.py`, does the following:\n\n1. **`self._query_cache.get(cond)`**: looks for a cached result. The cache is an `LRUCache` from `tinydb/utils.py`. On a hit, it returns a copy of the list (`cached_results[:]`).\n2. **`self._read_table()`**: on a miss, loads the raw table. That method calls `self._storage.read()` and returns this table's dict, or an empty dict if there is none.\n3. **`cond(doc)`**: evaluates the query against each document, usually a `QueryInstance` from `tinydb/queries.py`.\n4. **`self.document_class(doc, self.document_id_class(doc_id))`**: wraps each match, by default as a `Document` with an `int` ID.\n5. **`getattr(cond, 'is_cacheable', lambda: True)`**: if this returns true, a copy of the results is stored in `self._query_cache[cond]`. Plain callables without `is_cacheable` are treated as cacheable.\n\nThis is from memory, so I haven't checked it against commit `edff96ae`. I'm not sure enough of the line numbers to quote them; searching for `def search` and `class Table` in `tinydb/table.py` will find both.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

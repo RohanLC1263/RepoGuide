@@ -1,0 +1,24 @@
+{
+ "i": 37,
+ "repo": "tinydb",
+ "ids": [
+  "S5-0993",
+  "S5-0377",
+  "S5-0440",
+  "S5-0350",
+  "S5-0419",
+  "S5-0945",
+  "S5-0362",
+  "S5-0361",
+  "S5-0466",
+  "S5-1001",
+  "S5-0372",
+  "S5-0488"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 6,
+ "cost": 0.2134018,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:249 def search in class Table\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tinydb/table.py:166 and :199 str(...) in the updaters of insert and insert_multiple; the other updaters (468, 489, 517, 559, 651, 672) have no str call, so the bare name is ambiguous\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tinydb/table.py:275 'if cond(doc)'; cond is a parameter, so the callee is only known at run time\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:265 self._query_cache.get(cond); _query_cache annotated LRUCache at tinydb/table.py:107\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:497 return self._generate_test(...) in fragment\"}\n{\"n\": 6, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"tinydb/database.py:130 calls self.table_class(...), not Table(...); table_class = Table at tinydb/database.py:75 is an overridable default\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:615 self.update(document, cond, doc_ids)\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:583 def upsert\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:209-225 next_id allocation lines added in insert_multiple in HEAD~12..HEAD diff\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:273 self.document_id_class(doc_id) in search\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:226 self._get_next_id() in nested updater of insert_multiple\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_queries.py:330 test_all gained lines in the diff; tests/test_tinydb.py:21 also defines test_all (unchanged); test code and ambiguous name\"}"
+}

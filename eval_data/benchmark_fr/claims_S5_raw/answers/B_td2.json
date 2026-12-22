@@ -1,0 +1,19 @@
+{
+ "key": "B_td2",
+ "id": "td2",
+ "repo": "tinydb",
+ "condition": "B",
+ "question": "What calls `Table._update_table`?",
+ "prompt": "You are helping a developer understand the TinyDB (Python document database, msiemens/tinydb) project (the source repository at commit edff96ae). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What calls `Table._update_table`?",
+ "exit": 0,
+ "ms": 17277,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Table._update_table` (in `tinydb/table.py`) is the shared read-modify-write helper for mutations. From memory, its direct callers are all `Table` methods:\n\n| Method | What its `updater` does |\n|---|---|\n| `insert` | Adds one document under its ID, rejecting an ID that already exists |\n| `insert_multiple` | Adds each document from the iterable in a single write |\n| `update` | Applies `fields` (a mapping or callable) to matching documents. It has separate call sites for `doc_ids`, `cond`, and update-all |\n| `update_multiple` | Applies several `(fields, cond)` pairs in one pass |\n| `remove` | Pops matching documents, with separate call sites for `doc_ids` and `cond` |\n| `truncate` | Calls `table.clear()` |\n\n**Indirect callers**\n- `Table.upsert` doesn't call it directly. It goes through `update`, and falls back to `insert` if nothing matched.\n- `TinyDB` forwards unknown attributes to the default table via `__getattr__`, so `db.insert(...)` and similar calls end up here too.\n\n**What the helper does**\n1. Reads the whole database with `self._storage.read()`, using an empty dict if that returns `None`.\n2. Extracts this table's raw data and converts the keys with `document_id_class`.\n3. Runs `updater(table)`, which mutates the dict in place.\n4. Converts the keys back to strings and calls `self._storage.write(tables)`.\n5. Calls `self.clear_cache()` to invalidate the query cache.\n\nI couldn't open the files to check commit `edff96ae`, so I've left out line numbers. Searching for `_update_table(` will confirm the call sites.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

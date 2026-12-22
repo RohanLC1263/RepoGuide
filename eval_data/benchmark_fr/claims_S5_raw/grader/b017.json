@@ -1,0 +1,24 @@
+{
+ "i": 17,
+ "repo": "requests",
+ "ids": [
+  "S5-0214",
+  "S5-0308",
+  "S5-0299",
+  "S5-0316",
+  "S5-0848",
+  "S5-0827",
+  "S5-0896",
+  "S5-0320",
+  "S5-0273",
+  "S5-0263",
+  "S5-0813",
+  "S5-0315"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 6,
+ "cost": 0.149699,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_requests.py:1942,1948,1952,1971,1986 every test_should_strip_auth_* test calls s.should_strip_auth; test file and wildcard name\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/cookies.py:66 host = to_native_string(...) inside MockRequest.get_full_url\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:324 self.should_strip_auth(original_url, url) in rebuild_auth\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/utils.py:43 to_native_string imported from ._internal_utils for backwards compatibility\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:221 self.init_poolmanager(...) in HTTPAdapter.__init__\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:791 r = dispatch_hook(\\\"response\\\", hooks, r, **kwargs) in Session.send\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:804 and 821 self.resolve_redirects(...) in Session.send\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/models.py:151 def _encode_params( implementation after the overloads\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:395 class Session(SessionRedirectMixin):\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:186 def resolve_redirects(\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:540-541 p = PreparedRequest(); p.prepare(...) in Session.prepare_request\"}\n{\"n\": 12, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"7 callers, not 8: src/requests/auth.py:71 _basic_auth_str; cookies.py:66 get_full_url; models.py:471 prepare_method, 549 prepare_url, 574 prepare_headers; sessions.py:151 get_redirect_target, 227 and 245 resolve_redirects\"}"
+}

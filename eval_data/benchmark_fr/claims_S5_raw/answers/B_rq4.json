@@ -1,0 +1,19 @@
+{
+ "key": "B_rq4",
+ "id": "rq4",
+ "repo": "requests",
+ "condition": "B",
+ "question": "Which functions call `get_netrc_auth`? Is it only called from one place?",
+ "prompt": "You are helping a developer understand the requests (Python HTTP library, psf/requests) project (the source repository at commit 69f84847). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Which functions call `get_netrc_auth`? Is it only called from one place?",
+ "exit": 0,
+ "ms": 12975,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "No, it's called from **two places** in library code, both in `src/requests/sessions.py`:\n\n1. **`Session.prepare_request`** covers the initial request:\n   ```python\n   auth = request.auth\n   if self.trust_env and not auth and not self.auth:\n       auth = get_netrc_auth(request.url)\n   ```\n   netrc is used only if `trust_env` is true and neither the request nor the session supplies auth. It's reached through `Session.request`, and so through `requests.get`, `post`, etc.\n\n2. **`SessionRedirectMixin.rebuild_auth`** covers redirects:\n   ```python\n   new_auth = get_netrc_auth(url) if self.trust_env else None\n   if new_auth is not None:\n       prepared_request.prepare_auth(new_auth)\n   ```\n   It's called from `resolve_redirects`. It first deletes the `Authorization` header if `should_strip_auth(old_url, new_url)` is true, then looks up netrc for the new URL.\n\nThe difference matters: the redirect path **doesn't check `request.auth` or `self.auth`**. A matching netrc entry for the redirect target can therefore replace an existing `Authorization` header, even on a same-host redirect.\n\nThe function itself is defined in `src/requests/utils.py` and imported into `sessions.py`. It honours the `NETRC` environment variable, otherwise trying `~/.netrc` and `~/_netrc`. Tests may also call it directly, which I haven't counted.\n\nThis is from memory, as I can't open the files, so I've left out line numbers. To confirm the call sites, run:\n\n```\ngit grep -n get_netrc_auth 69f84847\n```",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

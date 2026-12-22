@@ -1,0 +1,19 @@
+{
+ "key": "B_dc3",
+ "id": "dc3",
+ "repo": "diskcache",
+ "condition": "B",
+ "question": "What does `FanoutCache.set` call?",
+ "prompt": "You are helping a developer understand the python-diskcache (grantjenks/python-diskcache) project (the source repository at commit ebfa37cd). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What does `FanoutCache.set` call?",
+ "exit": 0,
+ "ms": 13783,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`FanoutCache.set(key, value, expire=None, read=False, tag=None, retry=False)` in `diskcache/fanout.py` picks one shard and delegates to it. I'm working from memory of the project, not reading commit ebfa37cd, so I've left out line numbers rather than guess them.\n\n**Direct calls**\n\n1. `self._hash(key)`: bound in `FanoutCache.__init__` to the first shard's `Disk.hash` (`diskcache/core.py`). The result modulo `self._count` indexes `self._shards`.\n2. `shard.set(key, value, expire, read, tag, retry)`: this is `Cache.set` in `core.py`.\n\nIt catches `Timeout` and returns `False`; otherwise it returns the shard's result.\n\n**One level down**\n\n`Disk.hash` calls `self.put(key)` to serialize the key, then uses `zlib.adler32` for bytes, strings and floats (floats are packed with `struct.pack` first). Integers use modulo `0xFFFFFFFF`.\n\n`Cache.set` calls:\n\n- `self._disk.put(key)`, so the key is serialized a second time\n- `self._disk.store(value, read, key=key)`, which may write a value file\n- `self._transact(retry, filename)`, the SQLite transaction\n- a `SELECT` for an existing row, then `self._row_update(...)` or `self._row_insert(...)`\n- `self._cull(now, sql, cleanup)`, which removes expired entries and evicts if over the size limit\n\n**Related**\n\n`FanoutCache.__setitem__` doesn't go through `FanoutCache.set`. It selects the shard the same way and does `shard[key] = value`, which calls `Cache.__setitem__`. That calls `Cache.set` with `retry=True`.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

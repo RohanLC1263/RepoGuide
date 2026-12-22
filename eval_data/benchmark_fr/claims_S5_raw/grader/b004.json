@@ -1,0 +1,24 @@
+{
+ "i": 4,
+ "repo": "requests",
+ "ids": [
+  "S5-0317",
+  "S5-1287",
+  "S5-0872",
+  "S5-0225",
+  "S5-0801",
+  "S5-0318",
+  "S5-0245",
+  "S5-0313",
+  "S5-0234",
+  "S5-0227",
+  "S5-1275",
+  "S5-0908"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 2,
+ "cost": 0.084787,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/utils.py:43 only imports to_native_string (comment at :38 says unused); no call in file\"}\n{\"n\": 2, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"8 call sites: auth.py:71, cookies.py:66, models.py:471, 549, 574, sessions.py:151, 227, 245\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:309 def rebuild_auth in class SessionRedirectMixin (:127)\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:540-541 p = PreparedRequest(); p.prepare(...)\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:804 and :821 self.resolve_redirects(...) in Session.send\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/_types.py:32 def has_read\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:81 DEFAULT_RETRIES = 0\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:227 and :245 to_native_string(...) in resolve_redirects\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:682 return self.request(\\\"OPTIONS\\\", url, **kwargs)\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:752 def send in class Session (:395)\"}\n{\"n\": 11, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"2 call sites: src/requests/sessions.py:330 and :538\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/models.py:565 def prepare_headers; only models.py in the repo\"}"
+}

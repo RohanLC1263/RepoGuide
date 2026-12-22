@@ -1,0 +1,19 @@
+{
+ "key": "A_rq1",
+ "id": "rq1",
+ "repo": "requests",
+ "condition": "A",
+ "question": "Where is `should_strip_auth` defined, and what calls it?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Where is `should_strip_auth` defined, and what calls it?",
+ "exit": 0,
+ "ms": 19180,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`should_strip_auth(self, old_url, new_url) -> bool` is a method of `SessionRedirectMixin`, defined at `src/requests/sessions.py:154`.\n\n**Callers**\n\nThe only production call in `src/` is in `SessionRedirectMixin.rebuild_auth` (`sessions.py:324`):\n\n```python\nif \"Authorization\" in headers and self.should_strip_auth(original_url, url):\n    del headers[\"Authorization\"]\n```\n\nHere `original_url` is `response.request.url` and `url` is the redirect target, `prepared_request.url`.\n\n**Call chain**\n\n- `Session.send` (`sessions.py:752`) calls `resolve_redirects`:\n  - at line 804 when `allow_redirects` is true\n  - at line 821 when it's false, with `yield_requests=True`, to populate `r._next`\n- `resolve_redirects` (line 186) calls `self.rebuild_auth(prepared_request, resp)` at line 273.\n- `rebuild_auth` (line 309) calls `should_strip_auth`.\n\n`Session` inherits the mixin (line 395), so a subclass can override the method.\n\n**What it returns**\n\n- `True` if the hostname changes.\n- `False` for `http` to `https` on default or omitted ports.\n- `False` if the scheme is unchanged and both ports are the scheme's default or omitted.\n- Otherwise, `True` if the port or scheme changed.\n\nAfter stripping, `rebuild_auth` may still apply `.netrc` credentials for the new URL if `trust_env` is set (lines 330–332).\n\n**Tests**\n\n`tests/test_requests.py` calls it directly in the `test_should_strip_auth_*` tests, at lines 1940–1986.",
+ "is_error": false,
+ "num_turns": 5,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

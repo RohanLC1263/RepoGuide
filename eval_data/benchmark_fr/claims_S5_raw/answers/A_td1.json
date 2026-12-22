@@ -1,0 +1,19 @@
+{
+ "key": "A_td1",
+ "id": "td1",
+ "repo": "tinydb",
+ "condition": "A",
+ "question": "Where is the `LRUCache` class defined, and what does its `get` method call?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Where is the `LRUCache` class defined, and what does its `get` method call?",
+ "exit": 0,
+ "ms": 16976,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`LRUCache` is defined at `tinydb/utils.py:43` as `class LRUCache(abc.MutableMapping, Generic[K, V])`.\n\n**What `get(key, default=None)` calls** (`tinydb/utils.py:96-104`):\n\n1. `self.cache.get(key, _missing)` (line 97). `self.cache` is an `OrderedDict` created in `__init__` (line 59). `_missing = object()` (line 18) is a sentinel that distinguishes a missing key from a stored `None`.\n2. If the key exists:\n   - `self.cache.move_to_end(key, last=True)` (line 100) marks it as most recently used.\n   - `cast(V, value)` (line 102) is only a type hint and does nothing at runtime.\n3. Otherwise it returns `default` without calling anything else.\n\nIt does **not** call `self.__getitem__` or `self.set`. It overrides the `get` inherited from the mapping base class, and repeats the logic of `__getitem__` (lines 84-91) without raising `KeyError`.\n\n**Caller:** `Table.search` calls `self._query_cache.get(cond)` (`tinydb/table.py:265`) and returns a copy of the cached list if the result isn't `None`.\n\nThat cache is built in `Table.__init__` (`tinydb/table.py:107-108`) from `query_cache_class`, which is `LRUCache` by default (line 87). Its default capacity is 10 (line 92). A subclass that changes `query_cache_class` would use a different `get`.",
+ "is_error": false,
+ "num_turns": 4,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

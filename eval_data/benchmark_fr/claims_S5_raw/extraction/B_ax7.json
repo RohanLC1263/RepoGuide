@@ -1,0 +1,7 @@
+{
+ "key": "B_ax7",
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "text": "[\n  {\"type\":\"exists\",\"subject\":\"retryRequest\",\"kind\":\"function\",\"negated\":true,\"source_text\":\"**No, as far as I know axios has no `retryRequest` function and no built-in retry mechanism.**\"},\n  {\"type\":\"defined_in\",\"subject\":\"Axios.prototype.request\",\"file\":\"lib/core/Axios.js\",\"source_text\":\"- `Axios.prototype.request` / `_request` (`lib/core/Axios.js`) merges config and chains interceptors.\"},\n  {\"type\":\"defined_in\",\"subject\":\"Axios.prototype._request\",\"file\":\"lib/core/Axios.js\",\"source_text\":\"- `Axios.prototype.request` / `_request` (`lib/core/Axios.js`) merges config and chains interceptors.\"},\n  {\"type\":\"defined_in\",\"subject\":\"dispatchRequest\",\"file\":\"lib/core/dispatchRequest.js\",\"source_text\":\"- `dispatchRequest` (`lib/core/dispatchRequest.js`) transforms the data and calls the adapter (`xhr`, `http` or `fetch`, in `lib/adapters/`).\"},\n  {\"type\":\"calls\",\"subject\":\"dispatchRequest\",\"object\":\"adapter\",\"file\":\"lib/core/dispatchRequest.js\",\"source_text\":\"- `dispatchRequest` (`lib/core/dispatchRequest.js`) transforms the data and calls the adapter (`xhr`, `http` or `fetch`, in `lib/adapters/`).\"},\n  {\"type\":\"defined_in\",\"subject\":\"settle\",\"file\":\"lib/core/settle.js\",\"source_text\":\"- `settle` (`lib/core/settle.js`) rejects with an `AxiosError` when `validateStatus` fails.\"}\n]"
+}

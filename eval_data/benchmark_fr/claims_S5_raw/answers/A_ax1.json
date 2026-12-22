@@ -1,0 +1,19 @@
+{
+ "key": "A_ax1",
+ "id": "ax1",
+ "repo": "axios",
+ "condition": "A",
+ "question": "Where is `combineURLs` defined, and what calls it?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Where is `combineURLs` defined, and what calls it?",
+ "exit": 0,
+ "ms": 25829,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`combineURLs(baseURL, relativeURL)` is defined at `lib/helpers/combineURLs.js:11`. It returns `baseURL` unchanged if `relativeURL` is empty. Otherwise it strips trailing slashes from the base and leading slashes from the relative part, then joins them with one `/`.\n\n**Only direct library caller:** `buildFullPath()` at `lib/core/buildFullPath.js:85`. It calls `combineURLs` only when `baseURL` is truthy and either:\n- the requested URL isn't absolute, or\n- `allowAbsoluteUrls === false`.\n\nOtherwise it returns the requested URL as is. It first runs `assertValidHttpProtocolURL` on the requested URL, and on `baseURL` before combining.\n\n**Indirect callers, through `buildFullPath`:**\n- `Axios.prototype.getUri()`: `lib/core/Axios.js:255`\n- The Node HTTP adapter, inside `dispatchHttpRequest`: `lib/adapters/http.js:651`\n- `resolveConfig()`: `lib/helpers/resolveConfig.js:45`, which is used by:\n  - the XHR adapter, `lib/adapters/xhr.js:18`\n  - the fetch adapter, `lib/adapters/fetch.js:211`\n\n**Other references:**\n- `tests/unit/helpers/combineURLs.test.js` calls it directly.\n- `package.json:42` exports it as `./unsafe/helpers/combineURLs.js`, so external code can import and call it too.\n\nI searched the source, excluding `dist/` and `node_modules/`.",
+ "is_error": false,
+ "num_turns": 6,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

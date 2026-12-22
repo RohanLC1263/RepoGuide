@@ -1,0 +1,24 @@
+{
+ "i": 9,
+ "repo": "requests",
+ "ids": [
+  "S5-0907",
+  "S5-0292",
+  "S5-0840",
+  "S5-0875",
+  "S5-0889",
+  "S5-0901",
+  "S5-0257",
+  "S5-0843",
+  "S5-0815",
+  "S5-0209",
+  "S5-0231",
+  "S5-0799"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.1290408,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/models.py:574 self.headers[to_native_string(name)] = value inside prepare_headers (def at 565)\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:205 prepared_request = req.copy()\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:82 DEFAULT_POOL_TIMEOUT = None\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/__init__.py:185 from .sessions import Session, session\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:268 merge_cookies(cookie_jar, self.cookies)\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/_internal_utils.py:26 def to_native_string(\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:53 get_netrc_auth in from .utils import (...)\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:204 pool_maxsize: int = DEFAULT_POOLSIZE, parameter default in __init__\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/models.py:441 self.prepare_url(url, params) inside prepare (def at 424)\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:186 def resolve_redirects(\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:797 and 799 extract_cookies_to_jar(self.cookies, ...) inside Session.send\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:330 new_auth = get_netrc_auth(url) if self.trust_env else None\"}"
+}

@@ -1,0 +1,24 @@
+{
+ "i": 29,
+ "repo": "tinydb",
+ "ids": [
+  "S5-0994",
+  "S5-0375",
+  "S5-0369",
+  "S5-0415",
+  "S5-0425",
+  "S5-0992",
+  "S5-0452",
+  "S5-0438",
+  "S5-0460",
+  "S5-0918",
+  "S5-0391",
+  "S5-0363"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 4,
+ "cost": 0.249789,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:265 cached_results = self._query_cache.get(cond)\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tinydb/table.py:192,195 updater in insert_multiple calls isinstance; name is ambiguous, 8 nested updater definitions (164,188,468,489,517,559,651,672)\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/database.py:92 storage = kwargs.pop('storage', self.default_storage_class)\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:403 Query.test returns self._generate_test(...)\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:126-134 only __or__ definition; calls is_cacheable, frozenset and QueryInstance, not _generate_test\"}\n{\"n\": 6, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"tinydb/database.py:130 calls self.table_class(...), not Table(...); table_class = Table at line 75 is an overridable class attribute resolved at run time\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/middlewares.py:108 git diff HEAD~12..HEAD adds the self._closed check in CachingMiddleware.write\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:779 def _read_table(self) -> dict[str, Mapping]:\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:358-360 git diff HEAD~12..HEAD adds flags to the hash in Query.matches\"}\n{\"n\": 10, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"tinydb/utils.py:85 calls self.cache.get (OrderedDict.get), not LRUCache.get\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/database.py:7 from . import JSONStorage\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:623 return [self.insert(document)]\"}"
+}

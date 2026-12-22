@@ -1,0 +1,24 @@
+{
+ "i": 38,
+ "repo": "tinydb",
+ "ids": [
+  "S5-0357",
+  "S5-0341",
+  "S5-0428",
+  "S5-0990",
+  "S5-1003",
+  "S5-0407",
+  "S5-0343",
+  "S5-0432",
+  "S5-0487",
+  "S5-0422",
+  "S5-0925",
+  "S5-0957"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.1391204,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:479, 508, 527 self._update_table(updater) in Table.update\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/utils.py:43 class LRUCache(abc.MutableMapping, Generic[K, V])\"}\n{\"n\": 3, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"tinydb/queries.py:520 map writes type(self)(), not Query(); the class is chosen at run time\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/database.py:17 class TinyDB(TableBase)\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:82 document_id_class = int\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:275 return self._generate_test( in Query.__ne__\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/utils.py:18 _missing = object()\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:35 class Table:\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_queries.py:300 test_any gained string-field assertions in HEAD~12..HEAD; subject is in a test file\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:503 noop body has no _generate_test call\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:231 self._update_table(updater) in Table.insert_multiple\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tinydb/table.py:851 self._storage.write(tables); which write method runs depends on the run-time storage object\"}"
+}

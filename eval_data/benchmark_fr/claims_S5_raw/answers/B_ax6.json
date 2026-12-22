@@ -1,0 +1,19 @@
+{
+ "key": "B_ax6",
+ "id": "ax6",
+ "repo": "axios",
+ "condition": "B",
+ "question": "How many places call `mergeConfig`, and from which functions?",
+ "prompt": "You are helping a developer understand the axios (JavaScript HTTP client, axios/axios) project (the source repository at commit cb4fd743). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: How many places call `mergeConfig`, and from which functions?",
+ "exit": 0,
+ "ms": 11709,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**Six call sites in `lib/`**, as I recall the source. I can't open the files, so I haven't verified this against `cb4fd743`, and I'm leaving out line numbers rather than guessing them.\n\n| # | File | Calling function | Call |\n|---|---|---|---|\n| 1 | `lib/core/Axios.js` | `Axios.prototype._request` | `mergeConfig(this.defaults, config)` |\n| 2 | `lib/core/Axios.js` | `Axios.prototype.getUri` | `mergeConfig(this.defaults, config)` |\n| 3 | `lib/core/Axios.js` | no-body aliases (`delete`, `get`, `head`, `options`) | `mergeConfig(config \\|\\| {}, {method, url, data})` |\n| 4 | `lib/core/Axios.js` | `generateHTTPMethod`'s inner `httpMethod` (`post`, `put`, `patch` and their `*Form` variants) | `mergeConfig(config \\|\\| {}, {method, headers, url, data})` |\n| 5 | `lib/axios.js` | `instance.create`, defined inside `createInstance` | `mergeConfig(defaultConfig, instanceConfig)` |\n| 6 | `lib/helpers/resolveConfig.js` | `resolveConfig` | `mergeConfig({}, config)` |\n\nNotes:\n- These are textual call sites. The two alias sites run for several HTTP methods each, and newer versions may also include `query`.\n- `resolveConfig` is used by the XHR and fetch adapters, so they reach `mergeConfig` indirectly.\n- `lib/axios.js` also exposes it publicly as `axios.mergeConfig`. That is a reference, not a call, and user code can call it.\n\nTo confirm against your checkout:\n\n```\ngit grep -n \"mergeConfig(\" cb4fd743 -- lib\n```\n\nThe results will include the function's own definition in `lib/core/mergeConfig.js`, so exclude that from the count.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

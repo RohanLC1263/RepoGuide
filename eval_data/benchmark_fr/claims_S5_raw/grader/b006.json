@@ -1,0 +1,24 @@
+{
+ "i": 6,
+ "repo": "requests",
+ "ids": [
+  "S5-0895",
+  "S5-0858",
+  "S5-1271",
+  "S5-0233",
+  "S5-1280",
+  "S5-0838",
+  "S5-0878",
+  "S5-0279",
+  "S5-1289",
+  "S5-0887",
+  "S5-0897",
+  "S5-0240"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 4,
+ "cost": 0.11058440000000001,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:273 only call of rebuild_auth, inside resolve_redirects\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:53 get_netrc_auth in from .utils import (...)\"}\n{\"n\": 3, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:82 DEFAULT_POOL_TIMEOUT = None\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:671 return self.request(\\\"GET\\\", url, ...)\"}\n{\"n\": 5, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"src/requests/api.py:11-21 imports only __future__, typing, sessions, .models, typing_extensions, _types\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:80 DEFAULT_POOLSIZE = 10\"}\n{\"n\": 7, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:186 def resolve_redirects, not line 160\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:247 self.rebuild_method(prepared_request, resp)\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/utils.py:62 from .cookies import cookiejar_from_dict\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:247 self.rebuild_method(prepared_request, resp)\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:324 self.should_strip_auth(original_url, url) in rebuild_auth\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:79 DEFAULT_POOLBLOCK = False\"}"
+}

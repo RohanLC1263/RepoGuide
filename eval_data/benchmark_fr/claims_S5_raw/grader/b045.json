@@ -1,0 +1,24 @@
+{
+ "i": 45,
+ "repo": "diskcache",
+ "ids": [
+  "S5-1230",
+  "S5-0759",
+  "S5-1249",
+  "S5-0169",
+  "S5-1102",
+  "S5-0165",
+  "S5-1219",
+  "S5-0711",
+  "S5-0788",
+  "S5-1221",
+  "S5-0128",
+  "S5-0108"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 8,
+ "cost": 0.1386888,
+ "text": "{\"n\": 1, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:749-812 body never calls Cache(); 'Cache' appears only in SQL text and comments\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/__init__.py:22-30 from .recipes import (all seven names)\"}\n{\"n\": 3, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:366,772,992,1058,1072,1449 five callers: JSONDisk.store (super), Cache.set, add, incr, push\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:2099 return self._select_delete(...) in Cache.expire\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1123 def get( in class Cache\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:366,772,992,1058,1072,1449 six call sites\"}\n{\"n\": 7, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/persistent.py:88 and 722 eviction_policy='none', not 'nonx'\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:51 'eviction_policy': 'least-recently-stored' in DEFAULT_SETTINGS\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/djangocache.py:300 return self._cache.expire(); _cache = FanoutCache(...) at line 31\"}\n{\"n\": 10, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:102 def set is at line 102, not 109 (docstring)\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:796 with self._transact(retry, filename) in Cache.set\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1483 self._cull(now, sql, cleanup) in Cache.push (def at 1387)\"}"
+}

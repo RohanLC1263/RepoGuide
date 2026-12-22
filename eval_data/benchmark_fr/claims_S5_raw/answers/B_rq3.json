@@ -1,0 +1,19 @@
+{
+ "key": "B_rq3",
+ "id": "rq3",
+ "repo": "requests",
+ "condition": "B",
+ "question": "What are the default values of `DEFAULT_POOLSIZE`, `DEFAULT_RETRIES` and `DEFAULT_POOLBLOCK`, and where are they defined?",
+ "prompt": "You are helping a developer understand the requests (Python HTTP library, psf/requests) project (the source repository at commit 69f84847). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What are the default values of `DEFAULT_POOLSIZE`, `DEFAULT_RETRIES` and `DEFAULT_POOLBLOCK`, and where are they defined?",
+ "exit": 0,
+ "ms": 16254,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "All three are module-level constants in `src/requests/adapters.py` (`requests/adapters.py` in older layouts), just after the imports and the SOCKS fallback:\n\n| Constant | Value |\n|---|---|\n| `DEFAULT_POOLBLOCK` | `False` |\n| `DEFAULT_POOLSIZE` | `10` |\n| `DEFAULT_RETRIES` | `0` |\n\n`DEFAULT_POOL_TIMEOUT = None` sits alongside them. I can't open the files, so I'm not certain of the exact line numbers at commit 69f84847. I recall them being roughly in the 60–80 range.\n\n**How they're used**\n\n`HTTPAdapter.__init__` takes them as defaults:\n\n- `pool_connections=DEFAULT_POOLSIZE`: the number of per-host connection pools to cache.\n- `pool_maxsize=DEFAULT_POOLSIZE`: the maximum connections kept in each pool.\n- `max_retries=DEFAULT_RETRIES`\n- `pool_block=DEFAULT_POOLBLOCK`\n\n**Behavior notes**\n\n- When `max_retries == DEFAULT_RETRIES`, `__init__` builds `Retry(0, read=False)`. Otherwise it calls `Retry.from_int(max_retries)`.\n- The pool settings are passed to `init_poolmanager()`, which creates urllib3's `PoolManager`.\n- `Session.__init__` in `sessions.py` mounts a default `HTTPAdapter()` for both `https://` and `http://`, so sessions get these values unless you mount your own adapter:\n\n```python\ns.mount(\"https://\", HTTPAdapter(pool_maxsize=50, max_retries=3))\n```\n\nWith `pool_block=False`, exceeding `pool_maxsize` still opens extra connections, but they are discarded rather than returned to the pool.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

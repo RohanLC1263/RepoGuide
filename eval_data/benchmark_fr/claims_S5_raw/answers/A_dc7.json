@@ -1,0 +1,19 @@
+{
+ "key": "A_dc7",
+ "id": "dc7",
+ "repo": "diskcache",
+ "condition": "A",
+ "question": "Is there a function or method named `expire_all` or `clear_expired` in diskcache? What removes expired items?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Is there a function or method named `expire_all` or `clear_expired` in diskcache? What removes expired items?",
+ "exit": 0,
+ "ms": 23187,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**No, there is no `expire_all` or `clear_expired`** in the Python files. The method you want is **`expire`**.\n\n**Explicit removal**\n- `Cache.expire(now=None, retry=False)` (`diskcache/core.py:2074`) removes all expired rows in batches of 100 through `_select_delete` (`core.py:2182`), and returns the count.\n- `FanoutCache.expire(retry=False)` (`fanout.py:411`) runs it on every shard via `_remove` (`fanout.py:480`). It takes no `now` argument.\n- `DjangoCache.expire()` (`djangocache.py:294`) delegates to the underlying `FanoutCache`.\n- `Cache.cull()` (`core.py:2101`) calls `self.expire(now)` first (line 2123), then evicts by policy until under `size_limit`. With eviction policy `'none'`, it returns `0` even if `expire` removed items (lines 2129–2130).\n\n**Automatic removal**\n- `Cache._cull` (`core.py:877`) deletes up to `cull_limit` expired rows (default **10**, line 53), oldest expiry first. Any remaining allowance goes to policy eviction if the volume is at or over `size_limit`.\n- Its callers are `set` (810), `add` (1014), `incr` (1062, 1076) and `push` (1483).\n- `cull_limit=0` disables this.\n\n**Removal on access**\n`pull` (1582), `peek` (1695) and `peekitem` (1771) delete expired entries they encounter. `get` only filters them out, so reading an expired key with `get` doesn't free its space.\n\n`clear()` is different: it removes **everything**, expired or not.",
+ "is_error": false,
+ "num_turns": 7,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

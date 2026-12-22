@@ -1,0 +1,19 @@
+{
+ "key": "B_rq6",
+ "id": "rq6",
+ "repo": "requests",
+ "condition": "B",
+ "question": "What does `Session.resolve_redirects` call, and what calls `rebuild_auth`?",
+ "prompt": "You are helping a developer understand the requests (Python HTTP library, psf/requests) project (the source repository at commit 69f84847). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What does `Session.resolve_redirects` call, and what calls `rebuild_auth`?",
+ "exit": 0,
+ "ms": 14151,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`resolve_redirects` is defined on `SessionRedirectMixin` in `src/requests/sessions.py`, which `Session` inherits. Line numbers are from memory, so treat them as approximate; it starts around line 160.\n\n**What it calls, roughly in order** (all but the first two repeat per hop):\n- `self.get_redirect_target(resp)`\n- `req.copy()` (on the `PreparedRequest`)\n- `resp.content`, falling back to `resp.raw.read(decode_content=False)`, to drain the body\n- `resp.close()`, after raising `TooManyRedirects` if `len(resp.history) >= self.max_redirects` (default 30)\n- `urlparse`, `requote_uri`, `urljoin` to normalize `Location`\n- `self.rebuild_method(prepared_request, resp)`\n- For non-307/308 responses, it drops `Content-Length`, `Content-Type`, `Transfer-Encoding` and the body\n- `extract_cookies_to_jar`, `merge_cookies`, `prepared_request.prepare_cookies`\n- `self.rebuild_proxies(prepared_request, proxies)`\n- `self.rebuild_auth(prepared_request, resp)`\n- `rewind_body`, if the body is rewindable\n- `self.send(..., allow_redirects=False)`, then `extract_cookies_to_jar` again\n\nWith `yield_requests=True`, it yields the prepared request instead of sending it.\n\n**What calls `rebuild_auth`:** within the library, only `resolve_redirects`. It's reached indirectly through `Session.send`, which uses the generator to build `history`, or to set `r._next` when `allow_redirects=False`.\n\n`rebuild_auth` itself calls `self.should_strip_auth(old_url, new_url)` to decide whether to delete `Authorization`. If `trust_env` is set, it then calls `get_netrc_auth` and `prepared_request.prepare_auth`.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

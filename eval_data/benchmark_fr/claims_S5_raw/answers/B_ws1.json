@@ -1,0 +1,19 @@
+{
+ "key": "B_ws1",
+ "id": "ws1",
+ "repo": "ws",
+ "condition": "B",
+ "question": "Where is `toBuffer` defined, and what calls it?",
+ "prompt": "You are helping a developer understand the ws (Node.js WebSocket library, websockets/ws) project (the source repository at commit b54ca101). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Where is `toBuffer` defined, and what calls it?",
+ "exit": 0,
+ "ms": 12966,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**Definition:** `toBuffer(data)` is in `lib/buffer-util.js` and exported alongside `concat`, `mask`, `toArrayBuffer` and `unmask`. It normalizes input to a `Buffer`:\n\n| Input | Result | `toBuffer.readOnly` |\n|---|---|---|\n| `Buffer` | returned as is | `true` |\n| `ArrayBuffer` | wrapped in a `FastBuffer`, no copy | `true` |\n| Other `ArrayBuffer` view | `FastBuffer` over the same memory, offset and length | `true` |\n| Anything else | copied via `Buffer.from(data)` | `false` |\n\nThe `readOnly` flag tells the sender whether the bytes may be the caller's own memory. If so, masking must not modify them in place.\n\n**Callers:**\n\n- **`lib/sender.js`**, in the `Sender` class:\n  - `ping()` and `pong()`, for data that is neither a string nor a `Blob`. They then read `toBuffer.readOnly`.\n  - `send()`, the same pattern for data frames.\n  - `getBlobData()`, to wrap the `ArrayBuffer` resolved by `blob.arrayBuffer()`.\n- **`lib/websocket.js`**:\n  - `sendAfterClose()` uses `toBuffer(data).length` for non-`Blob` data to increase `_bufferedAmount`. It is reached from `WebSocket#ping`, `#pong` and `#send` when the socket is closing or closed.\n\n`Sender#close()` builds its payload itself and, as far as I recall, doesn't use `toBuffer`.\n\nThis is from memory, since I can't open the files at b54ca101. I've left out line numbers because I don't know them reliably. `rg -n \"toBuffer\" lib test` will give them and confirm the caller list.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

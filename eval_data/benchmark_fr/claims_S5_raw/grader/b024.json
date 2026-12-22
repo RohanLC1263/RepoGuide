@@ -1,0 +1,24 @@
+{
+ "i": 24,
+ "repo": "tinydb",
+ "ids": [
+  "S5-0424",
+  "S5-0472",
+  "S5-0969",
+  "S5-0355",
+  "S5-0401",
+  "S5-0474",
+  "S5-0435",
+  "S5-0980",
+  "S5-0483",
+  "S5-0996",
+  "S5-0961",
+  "S5-0406"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.12115619999999999,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:116 only __and__ definition (QueryInstance); no _generate_test call in its body, all calls are at lines 262-497\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/utils.py:96 def get inside class LRUCache (line 43)\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:262-497 14 call sites in 14 methods: __eq__, __ne__, __lt__, __le__, __gt__, __ge__, exists, matches, search, test, any, all, one_of, fragment\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:175 self._update_table(updater) in Table.insert\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/middlewares.py:5-7 imports only typing and 'from tinydb import Storage' (the package, not storages.py)\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:443 def all in class Query\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:249 def search in class Table\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:438 return self._generate_test( in Query.any\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_tables.py:182 added by 717616b within HEAD~12..HEAD; subject is a test function\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:274 self._read_table().items() in Table.search\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/database.py:85 default_storage_class = JSONStorage\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:262 return self._generate_test( in Query.__eq__\"}"
+}

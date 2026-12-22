@@ -1,0 +1,3839 @@
+[
+ {
+  "id": "S5-0013",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/core/dispatchRequest.js:19 config.cancelToken.throwIfRequested()"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/core/dispatchRequest.js:17 throwIfCancellationRequested: config.cancelToken.throwIfRequested@19 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0017",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/core/dispatchRequest.js:43 `config.headers.setContentType('application/x-www-form-urlencoded', false)`"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/core/dispatchRequest.js:34 dispatchRequest: config.headers.setContentType@43 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0021",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/core/dispatchRequest.js:48 return adapter(config).then(...), adapter is a local const set at line 46"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/core/dispatchRequest.js:34 dispatchRequest: adapter@48 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0023",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/core/dispatchRequest.js:86 return Promise.reject(reason) in nested onAdapterRejection"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/core/dispatchRequest.js:34 dispatchRequest: Promise.reject@86 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0024",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "lib/core/Axios.js:224,237 dispatchRequest.call(...) are the only product calls; also passed as a value via dispatchRequest.bind(this) at line 190"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: Axios._request (lib/core/Axios.js) is the only product function with a direct call; dispatchRequest also passed as value (bind at :190), rule 6"
+ },
+ {
+  "id": "S5-0060",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/core/Axios.js:264 return this.request(...) in the function nested in forEachMethodNoData (:261)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/core/Axios.js:261 forEachMethodNoData: this.request@264 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0061",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/core/Axios.js:277 return this.request( inside httpMethod (line 276)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/core/Axios.js:276 httpMethod: this.request@277 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0076",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "sandbox/server.js:79 const pathname changed to let pathname in HEAD~12..HEAD"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: sandbox/server.js requestHandler: pathname const -> let; a local variable"
+ },
+ {
+  "id": "S5-0081",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "index.d.ts:244 git diff HEAD~12 HEAD touches the file (e.g. WebServerReturnsAnUnknownError added)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: index.d.ts is shipped TypeScript (rule 3); the labelling aid had excluded .d.ts files"
+ },
+ {
+  "id": "S5-0086",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "index.d.ts:699 and index.d.cts:247 query signature in class Axios changed in HEAD~12..HEAD (generics, config and return type); the runtime definition at lib/core/Axios.js:274 is unchanged"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: index.d.ts method signatures changed (params generic P); runtime methods are made in a forEach loop / untouched"
+ },
+ {
+  "id": "S5-0088",
+  "type": "changed",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "index.d.cts:134 class AxiosError signature gained type parameter P in the range, but lib/core/AxiosError.js:98 is unchanged; several definitions and no file given"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: source (A_ax8) means the type declarations in index.d.ts/index.d.cts, which changed; several definitions, no file"
+ },
+ {
+  "id": "S5-0089",
+  "type": "changed",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "index.d.ts:538 and index.d.cts:152 static from<...> gained type parameter P; lib/core/AxiosError.js:99 is unchanged (several definitions, no file given)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "as S5-0088"
+ },
+ {
+  "id": "S5-0091",
+  "type": "changed",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "index.d.ts:745 and index.d.cts:744 isAxiosError signature gained type parameter P; lib/helpers/isAxiosError.js:12 is unchanged; several definitions, no file given"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "as S5-0088"
+ },
+ {
+  "id": "S5-0092",
+  "type": "changed",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "index.d.ts:751 `export function isCancel<T, D, P>` signature changed in HEAD~12..HEAD (also index.d.cts:741), but the implementation at lib/cancel/isCancel.js:3 is unchanged; bare name with several definitions and no file"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "as S5-0088"
+ },
+ {
+  "id": "S5-0097",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:2123 count = self.expire(now)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:2101 Cache.cull: self.expire@2123 [callee has 3 product defs]"
+ },
+ {
+  "id": "S5-0101",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "no",
+   "evidence": "diskcache/fanout.py:483-486 method = getattr(shard, name), then method(...); no direct cull call, dynamic dispatch by name"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: _remove dispatches through getattr(shard, name)(...): run-time target, rule 1"
+ },
+ {
+  "id": "S5-0105",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:810 self._cull(now, sql, cleanup) in Cache.set"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Cache.set/add/incr/push call self._cull; bare caller name has several definitions (rule 2)"
+ },
+ {
+  "id": "S5-0106",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1014 self._cull(now, sql, cleanup) in Cache.add"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Cache.set/add/incr/push call self._cull; bare caller name has several definitions (rule 2)"
+ },
+ {
+  "id": "S5-0107",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1062 and 1076 self._cull(now, sql, cleanup) in Cache.incr"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Cache.set/add/incr/push call self._cull; bare caller name has several definitions (rule 2)"
+ },
+ {
+  "id": "S5-0108",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1483 self._cull(now, sql, cleanup) in Cache.push (def at 1387)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Cache.set/add/incr/push call self._cull; bare caller name has several definitions (rule 2)"
+ },
+ {
+  "id": "S5-0113",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/persistent.py:88 and 722 Cache(directory, eviction_policy='none')"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: passed as keyword argument eviction_policy='none' to Cache(...) (persistent.py:88,722; fanout.py:644,680); not a definition site, file only"
+ },
+ {
+  "id": "S5-0114",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/fanout.py:644 and 680 eviction_policy='none'"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: passed as keyword argument eviction_policy='none' to Cache(...) (persistent.py:88,722; fanout.py:644,680); not a definition site, file only"
+ },
+ {
+  "id": "S5-0117",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/fanout.py:121: index = self._hash(key) % self._count in FanoutCache.set"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/fanout.py:102 FanoutCache.set: self._hash@121 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0119",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:126 disk_key, _ = self.put(key) in Disk.hash"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:118 Disk.hash: self.put@126 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0120",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:130, 132, 137 zlib.adler32(...) in Disk.hash"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:118 Disk.hash: zlib.adler32@130,zlib.adler32@132,zlib.adler32@137 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0121",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:137 zlib.adler32(struct.pack('!d', disk_key)) in Disk.hash"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:118 Disk.hash: struct.pack@137 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0125",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:769 now = time.time() in Cache.set"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:749 Cache.set: time.time@769 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0126",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:770 db_key, raw = self._disk.put(key)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver is self._disk = disk(...) (configurable class) or Deque/Index self._cache (set from a parameter in fromcache): dynamic dispatch, rule 1"
+ },
+ {
+  "id": "S5-0127",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:772 self._disk.store(value, read, key=key) in Cache.set"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver is self._disk = disk(...) (configurable class) or Deque/Index self._cache (set from a parameter in fromcache): dynamic dispatch, rule 1"
+ },
+ {
+  "id": "S5-0138",
+  "type": "exists",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "no",
+   "evidence": "diskcache/core.py:1795 def memoize exists (also djangocache.py:370, persistent.py:1154); absence claim"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: no definition"
+ },
+ {
+  "id": "S5-0142",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/persistent.py:1209 return self._cache.memoize(name, typed, ignore=ignore)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver is self._disk = disk(...) (configurable class) or Deque/Index self._cache (set from a parameter in fromcache): dynamic dispatch, rule 1"
+ },
+ {
+  "id": "S5-0153",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:772 self._disk.store(value, read, key=key) in Cache.set"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver is self._disk = disk(...) (configurable class) or Deque/Index self._cache (set from a parameter in fromcache): dynamic dispatch, rule 1"
+ },
+ {
+  "id": "S5-0155",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:992 Cache.add calls self._disk.store(value, read, key=key)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver is self._disk = disk(...) (configurable class) or Deque/Index self._cache (set from a parameter in fromcache): dynamic dispatch, rule 1"
+ },
+ {
+  "id": "S5-0157",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1058 and 1072 self._disk.store(...) in Cache.incr"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver is self._disk = disk(...) (configurable class) or Deque/Index self._cache (set from a parameter in fromcache): dynamic dispatch, rule 1"
+ },
+ {
+  "id": "S5-0164",
+  "type": "count",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:366 JSONDisk.store (super), 772 Cache.set, 992 Cache.add, 1058 and 1072 Cache.incr, 1449 Cache.push = 5 callers"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: 5 callers / 6 sites, but 5 of 6 go through self._disk (configurable class): rule 1"
+ },
+ {
+  "id": "S5-0165",
+  "type": "count",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:366,772,992,1058,1072,1449 six call sites"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: 5 callers / 6 sites, but 5 of 6 go through self._disk (configurable class): rule 1"
+ },
+ {
+  "id": "S5-0179",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:53 'cull_limit': 10 in DEFAULT_SETTINGS"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: bare cull_limit: several sites (DEFAULT_SETTINGS 10, _cull local); source means the setting default"
+ },
+ {
+  "id": "S5-0180",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:810 self._cull(now, sql, cleanup) in Cache.set"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Cache.set/add/incr/push call self._cull; bare caller name has several definitions (rule 2)"
+ },
+ {
+  "id": "S5-0181",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1014: self._cull(now, sql, cleanup) in Cache.add (line 964)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Cache.set/add/incr/push call self._cull; bare caller name has several definitions (rule 2)"
+ },
+ {
+  "id": "S5-0182",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1062 and 1076 self._cull(now, sql, cleanup) in Cache.incr"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Cache.set/add/incr/push call self._cull; bare caller name has several definitions (rule 2)"
+ },
+ {
+  "id": "S5-0183",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1483 self._cull(now, sql, cleanup) inside Cache.push (def at 1387)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Cache.set/add/incr/push call self._cull; bare caller name has several definitions (rule 2)"
+ },
+ {
+  "id": "S5-0192",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/persistent.py:452 self._cache.peek(...) in Deque.peek"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver is self._disk = disk(...) (configurable class) or Deque/Index self._cache (set from a parameter in fromcache): dynamic dispatch, rule 1"
+ },
+ {
+  "id": "S5-0193",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/persistent.py:478 self._cache.peek(...) in Deque.peekleft"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver is self._disk = disk(...) (configurable class) or Deque/Index self._cache (set from a parameter in fromcache): dynamic dispatch, rule 1"
+ },
+ {
+  "id": "S5-0229",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:784 r = adapter.send(request, **kwargs)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:752 Session.send: adapter.send@784 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0232",
+  "type": "calls",
+  "primary": {
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:804 and :821 self.resolve_redirects(...), inherited from SessionRedirectMixin (:186)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "primary override lacked truth (labelling bug); Session.send calls self.resolve_redirects (804, 821), inherited from SessionRedirectMixin"
+ },
+ {
+  "id": "S5-0253",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/adapters.py:209 self.max_retries = Retry(0, read=False); Retry imported from urllib3 at line 34"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/adapters.py:201 HTTPAdapter.__init__: Retry@209 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0267",
+  "type": "imports",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:11 from __future__ import annotations"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/api.py imports: __future__{annotations}@11 typing{TYPE_CHECKING}@13 .{sessions}@15 .models{Response}@16 typing_extensions{Unpack}@19 .{_types}@21"
+ },
+ {
+  "id": "S5-0268",
+  "type": "imports",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:13 from typing import TYPE_CHECKING"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/api.py imports: __future__{annotations}@11 typing{TYPE_CHECKING}@13 .{sessions}@15 .models{Response}@16 typing_extensions{Unpack}@19 .{_types}@21"
+ },
+ {
+  "id": "S5-0271",
+  "type": "imports",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:19 from typing_extensions import Unpack (under TYPE_CHECKING)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/api.py imports: __future__{annotations}@11 typing{TYPE_CHECKING}@13 .{sessions}@15 .models{Response}@16 typing_extensions{Unpack}@19 .{_types}@21"
+ },
+ {
+  "id": "S5-0274",
+  "type": "imports",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:15 `from . import sessions`"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/api.py imports: __future__{annotations}@11 typing{TYPE_CHECKING}@13 .{sessions}@15 .models{Response}@16 typing_extensions{Unpack}@19 .{_types}@21"
+ },
+ {
+  "id": "S5-0283",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:203 urlparse(req.url).fragment, also lines 226 and 230"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: urlparse@203,urlparse@226,urlparse@230 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0285",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:241 url = urljoin(resp.url, requote_uri(url))"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: urljoin@241 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0291",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:269 prepared_request.prepare_cookies(cookie_jar)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: prepared_request.prepare_cookies@269 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0292",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:205 prepared_request = req.copy()"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: req.copy@205 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0293",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:212 resp.content is a bare attribute access (property), not a call"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: name in body, not called [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0294",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:214 resp.raw.read(decode_content=False)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: resp.raw.read@214 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0295",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:222 resp.close()"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: resp.close@222 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0296",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:261 headers.pop(\"Cookie\", None)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: prepared_request.headers.pop@257,headers.pop@261 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0321",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/models.py:163 isinstance(data, _SupportsRead) changed to _t.has_read(data) in the _encode_params body"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: @overload stubs and the implementation are one function (as S5-0322)"
+ },
+ {
+  "id": "S5-0340",
+  "type": "imports",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/models.py:38 from . import _types as _t"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: models.py:38 from . import _types as _t (labelling aid missed `from . import name`; fixed)"
+ },
+ {
+  "id": "S5-0342",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/utils.py:97 value = self.cache.get(key, _missing)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/utils.py:96 LRUCache.get: self.cache.get@97 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0345",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "tinydb/utils.py:59 self.cache: OrderedDict[K, V] = OrderedDict(), an instance, not the class OrderedDict"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: utils.py:59 writes OrderedDict() (an instance); value_of compares what is written"
+ },
+ {
+  "id": "S5-0346",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/utils.py:100 self.cache.move_to_end(key, last=True) in LRUCache.get"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/utils.py:96 LRUCache.get: self.cache.move_to_end@100 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0347",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/utils.py:102 return cast(V, value) in LRUCache.get"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/utils.py:96 LRUCache.get: cast@102 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0348",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/utils.py LRUCache.get body uses self.cache.get and self.cache.move_to_end; no self.__getitem__"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/utils.py:96 LRUCache.get: no call [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0349",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/utils.py LRUCache.get body calls only self.cache.get, self.cache.move_to_end and cast; no self.set"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/utils.py:96 LRUCache.get: no call [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0350",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:265 self._query_cache.get(cond); _query_cache annotated LRUCache at tinydb/table.py:107"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: _query_cache is an instance of query_cache_class (default LRUCache, overridable): run-time configuration"
+ },
+ {
+  "id": "S5-0369",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/database.py:92 storage = kwargs.pop('storage', self.default_storage_class)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/database.py:87 TinyDB.__init__: kwargs.pop@92 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0385",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:818 tables = self._storage.read() in _update_table (def at line 804)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:804 Table._update_table: self._storage.read@818 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0386",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:835 `self.document_id_class(doc_id): doc` inside _update_table"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:804 Table._update_table: self.document_id_class@835 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0388",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:851 `self._storage.write(tables)` in _update_table"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:804 Table._update_table: self._storage.write@851 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0402",
+  "type": "imports",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/middlewares.py:5-7 imports only Optional and Storage"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: JSONStorage identifies one class (tinydb/storages.py); middlewares.py imports only Optional and Storage"
+ },
+ {
+  "id": "S5-0428",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "no",
+   "evidence": "tinydb/queries.py:520 map writes type(self)(), not Query(); the class is chosen at run time"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: map writes type(self)(): class chosen at run time"
+ },
+ {
+  "id": "S5-0436",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:265 cached_results = self._query_cache.get(cond) in search"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:249 Table.search: self._query_cache.get@265 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0439",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:789 tables = self._storage.read() in _read_table"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:779 Table._read_table: self._storage.read@789 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0441",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:273 self.document_class(doc, ...) in search"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:249 Table.search: self.document_class@273 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0442",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:273 `self.document_id_class(doc_id)` in Table.search"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:249 Table.search: self.document_id_class@273 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0443",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:291 getattr(cond, 'is_cacheable', lambda: True) in search"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:249 Table.search: getattr@291 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0444",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "tinydb/table.py:293 if is_cacheable(): calls a local variable bound by getattr at line 291, so the target is decided at run time"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: is_cacheable is a local bound by getattr at table.py:291"
+ },
+ {
+  "id": "S5-0479",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:343-358 docstring of Table.get rewritten in git diff HEAD~12..HEAD"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "as S5-0321"
+ },
+ {
+  "id": "S5-0481",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "tests/test_middlewares.py:110 added in HEAD~12..HEAD; test file, not product code"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: subject is a test function (rule 3); the aid applied rule 3 only to file subjects"
+ },
+ {
+  "id": "S5-0482",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "tests/test_queries.py:188 function added between HEAD~12 and HEAD (diff shows + line); subject is a test function"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "as S5-0481"
+ },
+ {
+  "id": "S5-0483",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "tests/test_tables.py:182 added by 717616b within HEAD~12..HEAD; subject is a test function"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "as S5-0481"
+ },
+ {
+  "id": "S5-0484",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "tests/test_tinydb.py:125 test added in HEAD~12..HEAD diff; subject is a test function"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "as S5-0481"
+ },
+ {
+  "id": "S5-0485",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "tests/test_tinydb.py:313 function added in HEAD~12..HEAD; test file, not product code"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "as S5-0481"
+ },
+ {
+  "id": "S5-0486",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "tests/test_utils.py:51 added in HEAD~12..HEAD; test file, not product code"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "as S5-0481"
+ },
+ {
+  "id": "S5-0487",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "tests/test_queries.py:300 test_any gained string-field assertions in HEAD~12..HEAD; subject is in a test file"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "as S5-0481"
+ },
+ {
+  "id": "S5-0490",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/buffer-util.js:99 buf = Buffer.from(data) in toBuffer"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/buffer-util.js:87 toBuffer: Buffer.from@99 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0512",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket.js:1176 process.nextTick(cb, err) in sendAfterClose"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/websocket.js:1157 sendAfterClose: process.nextTick@1176 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0519",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/sender.js:354 send() body has byteLength = Buffer.byteLength(data) for string data"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/sender.js:354 Sender.send: Buffer.byteLength@363 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0533",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/sender.js:516 perMessageDeflate.compress(data, options.fin, ...) inside dispatch()"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/sender.js:506 Sender.dispatch: perMessageDeflate.compress@516 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0538",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/sender.js:569 this._socket.write(list[0]) in sendFrame, also 570 and 573"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/sender.js:566 Sender.sendFrame: this._socket.write@569,this._socket.write@570,this._socket.write@573 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0544",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket-server.js:431 ws.setSocket(socket, head, {...}) in completeUpgrade"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/websocket-server.js:372 WebSocketServer.completeUpgrade: ws.setSocket@431 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0548",
+  "type": "value_of",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "lib/websocket.js:234 maxPayload: options.maxPayload; 0 appears only in the JSDoc at line 221"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: one site (websocket.js:234 maxPayload: options.maxPayload) decides it from code"
+ },
+ {
+  "id": "S5-0583",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "lib/websocket-server.js:483 server._state = CLOSED; emitClose also defined at lib/stream.js:13 and lib/websocket.js:279, no file given"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: bare scope emitClose has 3 definitions (rule 2)"
+ },
+ {
+  "id": "S5-0597",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket.js:334 this._sender.close(code, data, ...) in close"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/websocket.js:315 WebSocket.close: this._sender.close@334 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0602",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket.js:1373 clearTimeout(websocket._closeTimer) in socketOnClose"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/websocket.js:1340 socketOnClose: clearTimeout@1373 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0612",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket.js:334 this._sender.close(code, data, ...) in close()"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/websocket.js:315 WebSocket.close: this._sender.close@334 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0635",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/core/dispatchRequest.js:19 config.cancelToken.throwIfRequested() in the body of throwIfCancellationRequested"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/core/dispatchRequest.js:17 throwIfCancellationRequested: config.cancelToken.throwIfRequested@19 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0639",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/core/dispatchRequest.js:43 config.headers.setContentType('application/x-www-form-urlencoded', false)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/core/dispatchRequest.js:34 dispatchRequest: config.headers.setContentType@43 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0645",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/core/dispatchRequest.js:86 return Promise.reject(reason) in nested onAdapterRejection"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/core/dispatchRequest.js:34 dispatchRequest: Promise.reject@86 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0677",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "lib/core/Axios.js:261-265 Axios.prototype[method] for 'delete' calls mergeConfig, but the name is computed at run time and bare `delete` is ambiguous (AxiosHeaders also has a delete method)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: source means generated Axios.prototype[method] (Axios.js:261-265), which calls mergeConfig; bare name ambiguous"
+ },
+ {
+  "id": "S5-0678",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "lib/core/Axios.js:263-265 generated Axios.prototype[method] (includes 'get') calls mergeConfig; bare name get is ambiguous, AxiosHeaders.get at lib/core/AxiosHeaders.js:259 does not call it"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "as S5-0677"
+ },
+ {
+  "id": "S5-0694",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:2123 count = self.expire(now) in Cache.cull"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:2101 Cache.cull: self.expire@2123 [callee has 3 product defs]"
+ },
+ {
+  "id": "S5-0707",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:53 'cull_limit': 10 in the default settings"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: bare cull_limit: several sites (DEFAULT_SETTINGS 10, _cull local); source means the setting default"
+ },
+ {
+  "id": "S5-0719",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/fanout.py:121 index = self._hash(key) % self._count"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/fanout.py:102 FanoutCache.set: self._hash@121 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0724",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:126 disk_key, _ = self.put(key) in Disk.hash"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:118 Disk.hash: self.put@126 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0725",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:130 return zlib.adler32(disk_key) & mask (also 132, 137)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:118 Disk.hash: zlib.adler32@130,zlib.adler32@132,zlib.adler32@137 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0726",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:137: zlib.adler32(struct.pack('!d', disk_key)) in Disk.hash"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:118 Disk.hash: struct.pack@137 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0727",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:770 db_key, raw = self._disk.put(key)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver is self._disk = disk(...) (configurable class) or Deque/Index self._cache (set from a parameter in fromcache): dynamic dispatch, rule 1"
+ },
+ {
+  "id": "S5-0734",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "no",
+   "evidence": "diskcache/fanout.py:128-139 body does `shard[key] = value`; no written __setitem__ call, reaches Cache only via run-time operator dispatch"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: shard[key] = value dispatches __setitem__ at run time"
+ },
+ {
+  "id": "S5-0743",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1872 self.get(key, default=ENOVAL, retry=True) in nested wrapper of memoize"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:1795 Cache.memoize: self.get@1872 [callee has 6 product defs]"
+ },
+ {
+  "id": "S5-0744",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1877 self.set(key, result, expire, ...) in nested wrapper of memoize"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:1795 Cache.memoize: self.set@1877 [callee has 3 product defs]"
+ },
+ {
+  "id": "S5-0763",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/__init__.py:64 __version__ = '5.6.3'"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: value 5.6.3 unquoted is not code (rule 5); __init__.py:64 writes '5.6.3'"
+ },
+ {
+  "id": "S5-0769",
+  "type": "count",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:366,772,992,1058/1072,1449 five callers: JSONDisk.store (super), Cache.set, add, push and the function at 1058/1072"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Disk.store has 5 callers / 6 sites; most via self._disk (configurable): rule 1"
+ },
+ {
+  "id": "S5-0771",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:992 Cache.add calls self._disk.store(value, read, key=key)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver is self._disk = disk(...) (configurable class) or Deque/Index self._cache (set from a parameter in fromcache): dynamic dispatch, rule 1"
+ },
+ {
+  "id": "S5-0772",
+  "type": "called_by",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1449 self._disk.store(value, read) in Cache.push"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver is self._disk = disk(...) (configurable class) or Deque/Index self._cache (set from a parameter in fromcache): dynamic dispatch, rule 1"
+ },
+ {
+  "id": "S5-0794",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:53 'cull_limit': 10 in DEFAULT_SETTINGS"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: bare cull_limit: several sites (DEFAULT_SETTINGS 10, _cull local); source means the setting default"
+ },
+ {
+  "id": "S5-0807",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:528 cookies = cookiejar_from_dict(cookies)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:511 Session.prepare_request: cookiejar_from_dict@528 [callee has 3 product defs]"
+ },
+ {
+  "id": "S5-0824",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "src/requests/sessions.py:784 adapter.send(request, **kwargs); adapter comes from get_adapter (typed BaseAdapter), so the target is run-time dispatch"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: adapter comes from get_adapter (any BaseAdapter): rule 1"
+ },
+ {
+  "id": "S5-0846",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/adapters.py:209 self.max_retries = Retry(0, read=False)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/adapters.py:201 HTTPAdapter.__init__: Retry@209 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0847",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/adapters.py:211 self.max_retries = Retry.from_int(max_retries)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/adapters.py:201 HTTPAdapter.__init__: Retry.from_int@211 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0849",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/adapters.py:262 self.poolmanager = PoolManager(...)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/adapters.py:239 HTTPAdapter.init_poolmanager: PoolManager@262 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0862",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:87 return request(\"get\", url, ...)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/api.py:74 get: request@87 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0863",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:99 return request(\"options\", url, **kwargs)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/api.py:90 options: request@99 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0864",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:114 return request(\"head\", url, **kwargs)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/api.py:102 head: request@114 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0865",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:134 return request(\"post\", ...)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/api.py:117 post: request@134 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0866",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:151 return request(\"put\", url, data=data, **kwargs)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/api.py:137 put: request@151 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0867",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:168 return request(\"patch\", url, data=data, **kwargs)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/api.py:154 patch: request@168 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0868",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:180 return request(\"delete\", url, **kwargs)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/api.py:171 delete: request@180 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-0880",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:205 prepared_request = req.copy()"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: req.copy@205 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0881",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:214 resp.raw.read(decode_content=False)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: resp.raw.read@214 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0882",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:222 resp.close() in resolve_redirects"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: resp.close@222 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0884",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:203 `urlparse(req.url).fragment` in resolve_redirects, also lines 226 and 230"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: urlparse@203,urlparse@226,urlparse@230 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0886",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:241 url = urljoin(resp.url, requote_uri(url))"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: urljoin@241 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0890",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:269 prepared_request.prepare_cookies(cookie_jar)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: prepared_request.prepare_cookies@269 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0894",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:292 resp = self.send( in resolve_redirects"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:186 SessionRedirectMixin.resolve_redirects: self.send@292 [callee has 4 product defs]"
+ },
+ {
+  "id": "S5-0899",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/sessions.py:332 prepared_request.prepare_auth(new_auth)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: src/requests/sessions.py:309 SessionRedirectMixin.rebuild_auth: prepared_request.prepare_auth@332 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0916",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/utils.py:97 `value = self.cache.get(key, _missing)` in LRUCache.get (96)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/utils.py:96 LRUCache.get: self.cache.get@97 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0930",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:704 self._update_table(lambda table: table.clear()) in truncate"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:698 Table.truncate: table.clear@704 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0935",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:818 tables = self._storage.read()"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:804 Table._update_table: self._storage.read@818 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0936",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:835 self.document_id_class(doc_id) in _update_table"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:804 Table._update_table: self.document_id_class@835 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0938",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:851 self._storage.write(tables)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:804 Table._update_table: self._storage.write@851 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0950",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:192 and 195 isinstance(...) in updater nested in insert_multiple"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:179 Table.insert_multiple: isinstance@192,isinstance@195 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0952",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:207 and 227 doc_ids.append(doc_id) in nested updater of insert_multiple"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:179 Table.insert_multiple: doc_ids.append@207,doc_ids.append@227 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0954",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:818 tables = self._storage.read()"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:804 Table._update_table: self._storage.read@818 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0955",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:835 self.document_id_class(doc_id) in _update_table body (def at line 804)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:804 Table._update_table: self.document_id_class@835 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0994",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:265 cached_results = self._query_cache.get(cond)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:249 Table.search: self._query_cache.get@265 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0997",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:789 tables = self._storage.read()"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:779 Table._read_table: self._storage.read@789 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-0998",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:275 `if cond(doc)` in the body of Table.search"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:249 Table.search: cond@275 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-1000",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:273 self.document_class(doc, self.document_id_class(doc_id))"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:249 Table.search: self.document_class@273 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-1001",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:273 self.document_id_class(doc_id) in search"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:249 Table.search: self.document_id_class@273 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-1004",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "tinydb/table.py:291 getattr(cond, 'is_cacheable', lambda: True)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: tinydb/table.py:249 Table.search: getattr@291 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-1006",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/buffer-util.js:88 toBuffer.readOnly = true (later set to false at line 100 in one branch)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: both writes are in toBuffer's code; decidable from code"
+ },
+ {
+  "id": "S5-1007",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/buffer-util.js:100 toBuffer.readOnly = false (line 88 first sets it to true)"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "as S5-1006"
+ },
+ {
+  "id": "S5-1008",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/buffer-util.js:99 buf = Buffer.from(data) in toBuffer"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/buffer-util.js:87 toBuffer: Buffer.from@99 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-1017",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/sender.js:187-232 close body has no toBuffer call; calls only at 253, 305, 369, 464"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: rule 6 concerns the subject (Sender.close), which is not passed as a value; body has no toBuffer call"
+ },
+ {
+  "id": "S5-1021",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket.js:1176 process.nextTick(cb, err) in sendAfterClose"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/websocket.js:1157 sendAfterClose: process.nextTick@1176 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-1026",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket.js:497 this._sender.send(data || EMPTY_BUFFER, opts, cb) inside send()"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/websocket.js:468 WebSocket.send: this._sender.send@497 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-1028",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/sender.js:363 byteLength = Buffer.byteLength(data) in send"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/sender.js:354 Sender.send: Buffer.byteLength@363 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-1041",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket-server.js:431 ws.setSocket(socket, head, {...}) in completeUpgrade"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/websocket-server.js:372 WebSocketServer.completeUpgrade: ws.setSocket@431 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-1050",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/receiver.js:63 `this._maxPayload = options.maxPayload | 0`"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: receiver.js:63 this._maxPayload = options.maxPayload | 0; subject spelled maxPayload, field is _maxPayload"
+ },
+ {
+  "id": "S5-1080",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket.js:281,291 this._readyState = WebSocket.CLOSED in emitClose(), exposed by readyState getter at 196"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: writes this._readyState (readyState is a getter)"
+ },
+ {
+  "id": "S5-1088",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket.js:334 this._sender.close(code, data, ...) in close"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/websocket.js:315 WebSocket.close: this._sender.close@334 [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-1094",
+  "type": "calls",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket.js:1373 clearTimeout(websocket._closeTimer) in socketOnClose"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/websocket.js:1340 socketOnClose: clearTimeout@1373 [callee has 0 product defs]"
+ },
+ {
+  "id": "S5-1110",
+  "type": "count",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/sender.js:187, lib/websocket-server.js:169, lib/websocket.js:315 close methods; lib/stream.js:85,105 are only named callback expressions"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: 3 methods (Sender/WebSocket/WebSocketServer.close); stream.js also has 2 named listener function expressions `function close()` (85,105) passed to ws.once: ambi"
+ },
+ {
+  "id": "S5-1115",
+  "type": "exists",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "lib/websocket-server.js:482 function emitClose; also lib/stream.js:13 and lib/websocket.js:279, bare name with several definitions"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: rule 2 read literally (bare name, 3 definitions)"
+ },
+ {
+  "id": "S5-1119",
+  "type": "value_of",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:52 'size_limit': 2**30 in DEFAULT_SETTINGS"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: subject in words"
+ },
+ {
+  "id": "S5-1126",
+  "type": "count",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/websocket.js:319,509,909,931,949,971,980,998,1011,1021,1032,1040 = 12 call sites"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: websocket.js has 12 abortHandshake( call sites (319..1040); also passed as value to Error.captureStackTrace at 1125: rule 6"
+ },
+ {
+  "id": "S5-1129",
+  "type": "count",
+  "primary": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "lib/sender.js:253,305,369,464 (ping, pong, send, getBlobData) and lib/websocket.js:1159 (sendAfterClose) = 5"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: computed 5: Sender.ping@lib/sender.js:253, Sender.pong@lib/sender.js:305, Sender.send@lib/sender.js:369, Sender.getBlobData@lib/sender.js:464, sendAfterClose@li"
+ },
+ {
+  "id": "S5-1138",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "lib/core/dispatchRequest.js:17-25 body calls only config.cancelToken.throwIfRequested() and new CanceledError()"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: lib/core/dispatchRequest.js:17 throwIfCancellationRequested: no call [callee has 4 product defs]"
+ },
+ {
+  "id": "S5-1151",
+  "type": "value_of",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "lib/adapters/http.js:1040 sets maxBodyLength and :1042 sets Infinity; Infinitx appears nowhere"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: original S5-0031 was relabelled checkable after the synthetic labels were drawn"
+ },
+ {
+  "id": "S5-1183",
+  "type": "defined_in",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "sandbox/server.js:75 is the only definition of requestHandler; lib/helpers/buildURL.js defines only encode and buildURL"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: requestHandler has one definition (sandbox/server.js:75); claim is about lib/helpers/buildURL.js"
+ },
+ {
+  "id": "S5-1184",
+  "type": "changed",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "sandbox/server.js:79 changed from `const pathname` to `let pathname` in HEAD~12..HEAD"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: negation of a true changed claim"
+ },
+ {
+  "id": "S5-1187",
+  "type": "changed",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "index.d.ts:244 adds WebServerReturnsAnUnknownError = 520; git diff HEAD~12..HEAD shows 159 changed lines"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "as S5-0081"
+ },
+ {
+  "id": "S5-1194",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "lib/core/AxiosError.js:98 has no diff in HEAD~12..HEAD; but the bare name is also declared at index.d.ts:520 and index.d.cts:134, which did change"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: AxiosError also declared in index.d.ts/index.d.cts"
+ },
+ {
+  "id": "S5-1198",
+  "type": "changed",
+  "primary": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "no",
+   "evidence": "lib/cancel/isCancel.js:3 has no diff in HEAD~12..HEAD; but the bare name is also declared at index.d.ts:751, which did change"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "as S5-1194"
+ },
+ {
+  "id": "S5-1201",
+  "type": "value_of",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "no",
+   "evidence": "lib/helpers/HttpStatusCode.js:65 value is 520, not 1040; also 520 in index.d.ts:244 and index.d.cts:318 (several definitions, no file given)"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "changed",
+  "why": "grader right: HttpStatusCode also declared as an enum in index.d.ts/index.d.cts"
+ },
+ {
+  "id": "S5-1203",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:2101-2154 Cache.cull calls expire, volume, _transact; no __getitem__ call"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:2101 Cache.cull: no call [callee has 4 product defs]"
+ },
+ {
+  "id": "S5-1207",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/fanout.py:480-492 _remove calls getattr(shard, name) then method(...); no direct evict call, evict calls _remove at 454"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/fanout.py:480 FanoutCache._remove: no call [callee has 3 product defs]"
+ },
+ {
+  "id": "S5-1211",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1881-1883 __cache_key__ only calls args_to_key; _cull is called at 810, 1014, 1062, 1076, 1483"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:1881 Cache.memoize.decorator.__cache_key__: no call | diskcache/djangocache.py:449 DjangoCache.memoize.decorator.__cache_key__: no call | disk"
+ },
+ {
+  "id": "S5-1212",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1224 Cache.__getitem__ has no _cull call; _cull is called at 810 (set), 1014 (add), 1062/1076 (incr), 1483 (push)"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:1224 Cache.__getitem__: no call | diskcache/fanout.py:289 FanoutCache.__getitem__: no call | diskcache/persistent.py:184 Deque.__getitem__: no"
+ },
+ {
+  "id": "S5-1213",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:34 only __repr__ in file is Constant.__repr__, returns '%s' % self[0], no _cull call"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:34 Constant.__repr__: no call | diskcache/persistent.py:249 Deque.__repr__: no call | diskcache/persistent.py:1238 Index.__repr__: no call [ca"
+ },
+ {
+  "id": "S5-1214",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:34 only __repr__ in core.py is Constant's; _cull is called only at lines 810, 1014, 1062, 1076, 1483 (set, add, incr, push)"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:34 Constant.__repr__: no call | diskcache/persistent.py:249 Deque.__repr__: no call | diskcache/persistent.py:1238 Index.__repr__: no call [ca"
+ },
+ {
+  "id": "S5-1224",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/fanout.py:121-126 body calls _hash and shard.set, no check call"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/fanout.py:102 FanoutCache.set: no call [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-1226",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:749-812 Cache.set has no memoize call"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:749 Cache.set: no call [callee has 3 product defs]"
+ },
+ {
+  "id": "S5-1228",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:749-812 expire is only a parameter used in arithmetic (line ~771), no expire() call"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:749 Cache.set: name in body, not called [callee has 3 product defs]"
+ },
+ {
+  "id": "S5-1229",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:749 Cache.set body calls put, store, _transact, _row_update, _row_insert, _cull; no reset call"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:749 Cache.set: no call [callee has 2 product defs]"
+ },
+ {
+  "id": "S5-1232",
+  "type": "calls",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/fanout.py:137-139 body calls self._hash and does shard[key] = value, no incr"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/fanout.py:128 FanoutCache.__setitem__: no call [callee has 3 product defs]"
+ },
+ {
+  "id": "S5-1243",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1795-1888 memoize body calls self.get, self.set, full_name, args_to_key; no store call"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:1795 Cache.memoize: name in body, not called | diskcache/djangocache.py:370 DjangoCache.memoize: no call | diskcache/persistent.py:1154 Index."
+ },
+ {
+  "id": "S5-1246",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1864 decorator has no .store() call; store calls are only at 366, 772, 992, 1058, 1072, 1449"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:1864 Cache.memoize.decorator: no call | diskcache/djangocache.py:420 DjangoCache.memoize.decorator: no call | diskcache/recipes.py:284 throttl"
+ },
+ {
+  "id": "S5-1248",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:2311 stats has no store call; callers of store are at core.py:366, 772, 992, 1058, 1072, 1449"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:2311 Cache.stats: no call | diskcache/djangocache.py:302 DjangoCache.stats: no call | diskcache/fanout.py:494 FanoutCache.stats: no call [call"
+ },
+ {
+  "id": "S5-1249",
+  "type": "count",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:366,772,992,1058,1072,1449 five callers: JSONDisk.store (super), Cache.set, add, incr, push"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Disk.store has 5 callers / 6 sites; most via self._disk (configurable): rule 1"
+ },
+ {
+  "id": "S5-1250",
+  "type": "count",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:366, 772, 992, 1058, 1072, 1449: 6 call sites, not 7"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Disk.store has 5 callers / 6 sites; most via self._disk (configurable): rule 1"
+ },
+ {
+  "id": "S5-1253",
+  "type": "value_of",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:53 'cull_limit': 10 in DEFAULT_SETTINGS, not 20"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: synthetic perturbation; original not checkable"
+ },
+ {
+  "id": "S5-1254",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:1255 __contains__ has no _cull call; _cull calls only at 810, 1014, 1062, 1076, 1483"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:1255 Cache.__contains__: no call | diskcache/fanout.py:316 FanoutCache.__contains__: no call [caller has 2 defs]"
+ },
+ {
+  "id": "S5-1255",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:2371 __setstate__ only calls self.__init__(*state)"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:2370 Cache.__setstate__: no call | diskcache/fanout.py:532 FanoutCache.__setstate__: no call | diskcache/persistent.py:324 Deque.__setstate__:"
+ },
+ {
+  "id": "S5-1257",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:2022 create_tag_index has no _cull call; _cull calls only at 810, 1014, 1062, 1076, 1483"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:2022 Cache.create_tag_index: no call | diskcache/djangocache.py:312 DjangoCache.create_tag_index: no call | diskcache/fanout.py:423 FanoutCach"
+ },
+ {
+  "id": "S5-1263",
+  "type": "called_by",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "diskcache/core.py:2180 Cache.clear calls self._select_delete, not peek; no clear definition calls peek"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: diskcache/core.py:2156 Cache.clear: no call | diskcache/djangocache.py:347 DjangoCache.clear: no call | diskcache/fanout.py:468 FanoutCache.clear: no call | dis"
+ },
+ {
+  "id": "S5-1278",
+  "type": "imports",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:21 from . import _types as _t resolves to src/requests/_types.py"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: api.py:21 from . import _types as _t"
+ },
+ {
+  "id": "S5-1282",
+  "type": "imports",
+  "primary": {
+   "truth": false,
+   "checkable": "yes"
+  },
+  "grader": {
+   "truth": true,
+   "checkable": "yes",
+   "evidence": "src/requests/api.py:15 from . import sessions"
+  },
+  "final": {
+   "truth": true,
+   "checkable": "yes"
+  },
+  "decision": "changed",
+  "why": "grader right: api.py:15 from . import sessions"
+ },
+ {
+  "id": "S5-1306",
+  "type": "count",
+  "primary": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "grader": {
+   "truth": false,
+   "checkable": "yes",
+   "evidence": "5 distinct callers in diskcache/core.py: JSONDisk.store:366, Cache.set:772, add:992, incr:1058 and 1072, push:1449 (6 call sites)"
+  },
+  "final": {
+   "truth": false,
+   "checkable": "no"
+  },
+  "decision": "kept primary",
+  "why": "primary kept: Disk.store has 5 callers / 6 sites; most via self._disk (configurable): rule 1"
+ }
+]

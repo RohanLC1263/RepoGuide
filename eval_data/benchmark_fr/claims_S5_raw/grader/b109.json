@@ -1,0 +1,24 @@
+{
+ "i": 109,
+ "repo": "axios",
+ "ids": [
+  "S5-0081",
+  "S5-0670",
+  "S5-0630",
+  "S5-0626",
+  "S5-0675",
+  "S5-0011",
+  "S5-0007",
+  "S5-0009",
+  "S5-1195",
+  "S5-0049",
+  "S5-0652",
+  "S5-0054"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 4,
+ "cost": 0.186554,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"index.d.ts:244 git diff HEAD~12 HEAD touches the file (e.g. WebServerReturnsAnUnknownError added)\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/helpers/resolveConfig.js:45 buildFullPath(baseURL, url, ...) inside resolveConfig\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/adapters/xhr.js:18 const _config = resolveConfig(config)\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:253 getUri(config) { in class Axios\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:92 config = mergeConfig(this.defaults, config) inside _request\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:35 throwIfCancellationRequested(config); also lines 50 and 68\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/adapters/xhr.js:18 const _config = resolveConfig(config)\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/unit/helpers/combineURLs.test.js:6 combineURLs(...) called directly, but the claim is about a test file\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/AxiosError.js:99 static from; file has no diff HEAD~12..HEAD (only the type declarations in index.d.ts:538 and index.d.cts:152 changed)\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:255 const fullPath = buildFullPath(...) in getUri\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/adapters/http.js:507 function httpAdapter(config) {\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/axios.js:40 createInstance(mergeConfig(defaultConfig, instanceConfig)) inside instance.create\"}"
+}

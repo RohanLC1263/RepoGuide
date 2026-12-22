@@ -1,0 +1,19 @@
+{
+ "key": "A_td4",
+ "id": "td4",
+ "repo": "tinydb",
+ "condition": "A",
+ "question": "Does `Table.insert_multiple` call `_get_next_id`? What else does it call?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Does `Table.insert_multiple` call `_get_next_id`? What else does it call?",
+ "exit": 0,
+ "ms": 16297,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**Yes.** `Table.insert_multiple` (`tinydb/table.py:179`) calls `self._get_next_id()` at line 226, inside its nested `updater` function. It does so only for documents that aren't instances of `self.document_class`.\n\nJust before that call (lines 217–225), it makes sure `self._next_id` is set. If it's `None`, it uses `max(id) + 1` over the in-progress `table`, or `1` if the table is empty. So `_get_next_id` (line 744) always takes its early branch here: it returns the value and increments the counter, without calling `_read_table()`. This lets it see `Document`s inserted earlier in the same batch but not yet written.\n\n**What else it calls**\n\nDirectly, it calls `self._update_table(updater)` (line 231).\n\nInside `updater`, it calls:\n- `isinstance` (lines 192, 195)\n- `ValueError`, for a non-`Mapping` (line 193) or a duplicate `Document` ID (line 198, with `str`)\n- `self.document_id_class` with `max` and `table.keys` (lines 220–222)\n- `dict(document)` (lines 208, 228)\n- `doc_ids.append` (lines 207, 227)\n\nA `Document` keeps its own `doc_id`, resets `self._next_id = None` (line 211) and skips `_get_next_id`.\n\n**Indirectly, through `_update_table` (line 804)**\n1. `self._storage.read()`\n2. `self.document_id_class` on each existing key\n3. `updater(table)`\n4. `self._storage.write(tables)`\n5. `self.clear_cache()`\n\nIf `updater` raises, the write and cache clear are skipped. `self._next_id` may still have advanced, because nothing rolls it back.",
+ "is_error": false,
+ "num_turns": 4,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

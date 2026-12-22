@@ -1,0 +1,19 @@
+{
+ "key": "B_ws6",
+ "id": "ws6",
+ "repo": "ws",
+ "condition": "B",
+ "question": "How many functions call `emitClose`, and which ones?",
+ "prompt": "You are helping a developer understand the ws (Node.js WebSocket library, websockets/ws) project (the source repository at commit b54ca101). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: How many functions call `emitClose`, and which ones?",
+ "exit": 0,
+ "ms": 15771,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "There are two different `emitClose`s in ws, so they need separate counts. This is from memory, so verify it at b54ca101. I'm leaving out line numbers because I don't reliably know them.\n\n**`WebSocket.prototype.emitClose()` (`lib/websocket.js`): 3 functions call it directly**\n\n1. `emitErrorAndClose()`: handshake failure path; emits `'error'`, then calls `websocket.emitClose()`.\n2. `socketOnClose()`: calls it immediately if the receiver has already finished or emitted an error.\n3. `receiverOnFinish()`: otherwise `socketOnClose` attaches this to the receiver's `'finish'` and `'error'` events, and it calls `this[kWebSocket].emitClose()`.\n\nThere is also an indirect use: `abortHandshake()` passes `websocket.emitClose.bind(websocket)` as a `'close'` listener on the stream, in the branch where the stream isn't an HTTP request. Counting that, **4 functions** use it.\n\nThe method sets `readyState` to `CLOSED` and emits `'close'`. When a socket exists, it also cleans up extensions (permessage-deflate) and removes the receiver's listeners first.\n\n**`emitClose(server)` (`lib/websocket-server.js`): a separate module-level function**\n\nIt's used from two places:\n\n- `WebSocketServer.close()`, mostly via `process.nextTick(emitClose, this)`, and directly inside the `server.close()` callback for an internally created HTTP server.\n- The client `'close'` listener registered in `completeUpgrade()`, which schedules it once `_shouldEmitClose` is set and `clients` is empty.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

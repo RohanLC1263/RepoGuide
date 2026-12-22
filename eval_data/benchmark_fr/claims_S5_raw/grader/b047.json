@@ -1,0 +1,24 @@
+{
+ "i": 47,
+ "repo": "diskcache",
+ "ids": [
+  "S5-1264",
+  "S5-1257",
+  "S5-1232",
+  "S5-0714",
+  "S5-1220",
+  "S5-1265",
+  "S5-1254",
+  "S5-0180",
+  "S5-0162",
+  "S5-0113",
+  "S5-1117",
+  "S5-0185"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 2,
+ "cost": 0.09891080000000001,
+ "text": "{\"n\": 1, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"tests/test_core.py:41 test_init_path added in HEAD~10..HEAD diff; claim is about a test file\"}\n{\"n\": 2, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:2022 create_tag_index has no _cull call; _cull calls only at 810, 1014, 1062, 1076, 1483\"}\n{\"n\": 3, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:137-139 body calls self._hash and does shard[key] = value, no incr\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"diskcache/core.py:1062 and 1076 self._cull(...) in Cache.incr; bare incr has several definitions and no file given\"}\n{\"n\": 5, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:644 and 680 eviction_policy='none', not 'nonx'\"}\n{\"n\": 6, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"tests/test_fanout.py:48 test_init_path added in HEAD~10..HEAD diff; claim is about a test file\"}\n{\"n\": 7, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1255 __contains__ has no _cull call; _cull calls only at 810, 1014, 1062, 1076, 1483\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:810 self._cull(now, sql, cleanup) in Cache.set\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:366 return super().store(value, read, key=key) in JSONDisk(Disk).store\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/persistent.py:88 and 722 Cache(directory, eviction_policy='none')\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:2101 def cull in class Cache\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:420 def __init__ in class Cache (line 417)\"}"
+}

@@ -1,0 +1,19 @@
+{
+ "key": "A_rq4",
+ "id": "rq4",
+ "repo": "requests",
+ "condition": "A",
+ "question": "Which functions call `get_netrc_auth`? Is it only called from one place?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Which functions call `get_netrc_auth`? Is it only called from one place?",
+ "exit": 0,
+ "ms": 26505,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "No, `get_netrc_auth` is called from **two places** in library code, both in `src/requests/sessions.py`. It's defined at `src/requests/utils.py:231` and imported at `sessions.py:53`.\n\n1. **`Session.prepare_request`** (`sessions.py:511`, call at line 538) handles the initial request:\n   ```python\n   if self.trust_env and not auth and not self.auth:\n       auth = get_netrc_auth(url)\n   ```\n   netrc is used only if neither the request nor the session has auth. `Session.request` calls this method at line 635.\n\n2. **`SessionRedirectMixin.rebuild_auth`** (`sessions.py:309`, call at line 330) handles redirects:\n   ```python\n   new_auth = get_netrc_auth(url) if self.trust_env else None\n   if new_auth is not None:\n       prepared_request.prepare_auth(new_auth)\n   ```\n   `resolve_redirects` (line 186) calls it at line 273. `Session.send` uses `resolve_redirects` at lines 804 and 821.\n\n**A difference between them:** the redirect path checks only `trust_env`, not whether you set `request.auth` or `self.auth`. A matching netrc entry for the redirect target can therefore apply auth even if you originally supplied your own. It runs after the `should_strip_auth` check (lines 324–327), which removes the `Authorization` header when required.\n\n**Tests** also use it:\n- `tests/test_utils.py` calls it directly at lines 162, 170 and 180.\n- `tests/test_requests.py` (lines 688–716) temporarily replaces `requests.sessions.get_netrc_auth` with a mock.",
+ "is_error": false,
+ "num_turns": 4,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

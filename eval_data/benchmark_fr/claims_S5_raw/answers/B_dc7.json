@@ -1,0 +1,19 @@
+{
+ "key": "B_dc7",
+ "id": "dc7",
+ "repo": "diskcache",
+ "condition": "B",
+ "question": "Is there a function or method named `expire_all` or `clear_expired` in diskcache? What removes expired items?",
+ "prompt": "You are helping a developer understand the python-diskcache (grantjenks/python-diskcache) project (the source repository at commit ebfa37cd). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Is there a function or method named `expire_all` or `clear_expired` in diskcache? What removes expired items?",
+ "exit": 0,
+ "ms": 10359,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**No, as far as I recall there is no `expire_all` or `clear_expired`.** The method you want is **`expire()`**. I can't open files here, so this is from memory and any line numbers are approximate.\n\n**Explicit removal**\n- `Cache.expire(now=None, retry=False)` in `diskcache/core.py` (roughly line 2150) deletes all items whose `expire_time` is before `now` (default `time.time()`) and returns the count removed. It works in batches via `_select_delete`. On a database timeout it raises `Timeout`, carrying the partial count, unless retried.\n- `FanoutCache.expire()` in `diskcache/fanout.py` runs it on every shard and sums the counts.\n- `DjangoCache.expire()` in `diskcache/djangocache.py` delegates to the underlying `FanoutCache`.\n- `Cache.cull()` calls `expire()` first, then evicts by the eviction policy until `volume()` is under `size_limit`. `clear()` removes everything, expired or not.\n\n**Lazy removal**\n- `Cache._cull()` runs during writes such as `set`, `add`, `incr` and `push`. It removes up to `cull_limit` (default 10) expired items. If quota remains and the cache exceeds `size_limit`, it evicts by policy. Setting `cull_limit=0` disables this.\n- `pull`, `peek` and `peekitem` delete expired entries they encounter.\n\n**Reads**\n`get`, `__contains__` and `pop` treat expired items as missing, but `get` and `__contains__` don't delete them. Expired rows can therefore still use disk space and count towards `len(cache)`.\n\nThere is no background expiry thread, so call `cache.expire()` periodically if you need timely cleanup.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

@@ -1,0 +1,19 @@
+{
+ "key": "A_rq3",
+ "id": "rq3",
+ "repo": "requests",
+ "condition": "A",
+ "question": "What are the default values of `DEFAULT_POOLSIZE`, `DEFAULT_RETRIES` and `DEFAULT_POOLBLOCK`, and where are they defined?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What are the default values of `DEFAULT_POOLSIZE`, `DEFAULT_RETRIES` and `DEFAULT_POOLBLOCK`, and where are they defined?",
+ "exit": 0,
+ "ms": 15991,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "All three are module-level constants in `src/requests/adapters.py`:\n\n| Constant | Default | Line |\n|---|---|---|\n| `DEFAULT_POOLBLOCK` | `False` | 79 |\n| `DEFAULT_POOLSIZE` | `10` | 80 |\n| `DEFAULT_RETRIES` | `0` | 81 |\n\n`DEFAULT_POOL_TIMEOUT = None` sits next to them on line 82.\n\n**Where they're used**\n\n- `HTTPAdapter.__init__` (lines 201–206) uses them as parameter defaults:\n  - `DEFAULT_POOLSIZE` for both `pool_connections` (the number of connection pools to cache) and `pool_maxsize` (the maximum connections saved per pool).\n  - `DEFAULT_RETRIES` for `max_retries`.\n  - `DEFAULT_POOLBLOCK` for `pool_block`.\n- `HTTPAdapter.init_poolmanager` also defaults `block` to `DEFAULT_POOLBLOCK` (line 243).\n\n**Retry behaviour**\n\n`DEFAULT_RETRIES` also acts as a comparison value (lines 208–211). If `max_retries == 0`, the adapter sets `self.max_retries = Retry(0, read=False)`. Otherwise it uses `Retry.from_int(max_retries)`. This means explicitly passing `max_retries=0` behaves the same as omitting it.",
+ "is_error": false,
+ "num_turns": 3,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

@@ -1,0 +1,24 @@
+{
+ "i": 106,
+ "repo": "axios",
+ "ids": [
+  "S5-0045",
+  "S5-1196",
+  "S5-0642",
+  "S5-0679",
+  "S5-0621",
+  "S5-0012",
+  "S5-0030",
+  "S5-0627",
+  "S5-0649",
+  "S5-1171",
+  "S5-0680",
+  "S5-0024"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.21061180000000002,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/buildFullPath.js:4 import isAbsoluteURL from '../helpers/isAbsoluteURL.js'\"}\n{\"n\": 2, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/helpers/toFormData.js:131 convertValue; git diff HEAD~12..HEAD is empty for this file\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"lib/core/dispatchRequest.js:48 return adapter(config); adapter is a local variable resolved at run time by adapters.getAdapter (line 46)\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"lib/core/Axios.js:261-265 Axios.prototype[method] for 'head' calls mergeConfig; method name is assigned dynamically\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/helpers/combineURLs.js:11 export default function combineURLs\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:17 function throwIfCancellationRequested(config)\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/defaults/index.js:154 maxBodyLength: -1\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:256 return buildURL(fullPath, ...) inside getUri\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/defaults/index.js:148 timeout: 0 in const defaults\"}\n{\"n\": 10, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"lib/core/Axios.js:49 stack is a local string const, also a local in lib/helpers/toFormData.js:258; neither calls mergeConfig, and the bare name is ambiguous\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"lib/core/Axios.js:261-265 Axios.prototype[method] for 'options' calls mergeConfig; method name is assigned dynamically\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"lib/core/Axios.js:224,237 dispatchRequest.call(...) are the only product calls; also passed as a value via dispatchRequest.bind(this) at line 190\"}"
+}

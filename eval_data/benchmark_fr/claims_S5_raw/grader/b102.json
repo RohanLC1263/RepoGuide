@@ -1,0 +1,24 @@
+{
+ "i": 102,
+ "repo": "axios",
+ "ids": [
+  "S5-0640",
+  "S5-1158",
+  "S5-0094",
+  "S5-0633",
+  "S5-1191",
+  "S5-1138",
+  "S5-1152",
+  "S5-0644",
+  "S5-0085",
+  "S5-0068",
+  "S5-1141",
+  "S5-0089"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 5,
+ "cost": 0.22375920000000002,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:46 const adapter = adapters.getAdapter(...)\"}\n{\"n\": 2, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:3-11 imports utils, buildURL, InterceptorManager, dispatchRequest, mergeConfig, buildFullPath, validator, AxiosHeaders, transitional; no platform import\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"lib/helpers/HttpStatusCode.js:65 added WebServerReturnsAnUnknownError: 520; also added to the enums in index.d.ts:180 and index.d.cts:254 (several definitions, no file given)\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:35 throwIfCancellationRequested(config); also lines 50 and 68\"}\n{\"n\": 5, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"index.d.ts:669 and index.d.cts:217 post<...> signature changed in the diff; the runtime method generated in lib/core/Axios.js is unchanged (several definitions, no file given)\"}\n{\"n\": 6, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:17-25 body calls only config.cancelToken.throwIfRequested() and new CanceledError()\"}\n{\"n\": 7, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/adapters/fetch.js:213 const hasMaxContentLength; name absent from lib/core/setFormDataHeaders.js\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/cancel/isCancel.js:3 export default function isCancel(value)\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"index.d.ts:669 and index.d.cts:217 post<...> signature changed in the diff; the runtime method generated in lib/core/Axios.js is unchanged (several definitions, no file given)\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"git grep retryRequest finds no match in the repository; absence claim\"}\n{\"n\": 11, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:34-89 has no call to all; all is defined at lib/axios.js:66\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"index.d.ts:538 and index.d.cts:152 static from<...> gained type parameter P; lib/core/AxiosError.js:99 is unchanged (several definitions, no file given)\"}"
+}

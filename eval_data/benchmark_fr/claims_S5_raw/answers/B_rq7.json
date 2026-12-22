@@ -1,0 +1,19 @@
+{
+ "key": "B_rq7",
+ "id": "rq7",
+ "repo": "requests",
+ "condition": "B",
+ "question": "How many functions call `to_native_string`, and which ones?",
+ "prompt": "You are helping a developer understand the requests (Python HTTP library, psf/requests) project (the source repository at commit 69f84847). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: How many functions call `to_native_string`, and which ones?",
+ "exit": 0,
+ "ms": 13810,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**Four functions call `to_native_string`**, as far as I recall. I couldn't open the files, so I haven't verified this against commit 69f84847 with a search.\n\nThe helper is `to_native_string(string, encoding=\"ascii\")` in `src/requests/_internal_utils.py`. It returns a `str` unchanged and otherwise decodes it with `encoding`.\n\n| Caller | File | What gets converted |\n|---|---|---|\n| `_basic_auth_str()` | `auth.py` | The stripped base64 `username:password` bytes, before being appended to `\"Basic \"` |\n| `PreparedRequest.prepare_method()` | `models.py` | The upper-cased HTTP method |\n| `PreparedRequest.prepare_headers()` | `models.py` | Each header **name** (not the value), after `check_header_validity()` |\n| `SessionRedirectMixin.get_redirect_target()` | `sessions.py` | The `Location` header, using `\"utf8\"` |\n\nFor the redirect case, `get_redirect_target()` first re-encodes the header as `latin1`, then decodes it as UTF-8. This recovers UTF-8 URLs that `http.client` decoded as Latin-1.\n\nIndirectly, `_basic_auth_str()` is used by `HTTPBasicAuth.__call__` and `HTTPProxyAuth.__call__`, and also for proxy authorization headers. `get_redirect_target()` is called from `resolve_redirects()`.\n\nI'm not confident of exact line numbers, so I've left them out. To confirm the list, run:\n\n```\ngit grep -n \"to_native_string\" -- src/\n```\n\nIgnore the definition and `import` lines in the results.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

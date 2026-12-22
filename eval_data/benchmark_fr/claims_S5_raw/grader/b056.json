@@ -1,0 +1,24 @@
+{
+ "i": 56,
+ "repo": "diskcache",
+ "ids": [
+  "S5-1256",
+  "S5-0709",
+  "S5-0756",
+  "S5-1260",
+  "S5-0731",
+  "S5-1259",
+  "S5-0146",
+  "S5-0105",
+  "S5-1207",
+  "S5-0131",
+  "S5-1118",
+  "S5-0705"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 8,
+ "cost": 0.1609064,
+ "text": "{\"n\": 1, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:709 _transact body has no _cull call; the calls are at 810, 1014, 1062, 1076, 1483, in set/add/incr/push\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:52 'size_limit': 2**30\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/__init__.py:8-19 from .core import (...) lists all 10 names\"}\n{\"n\": 4, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:2022 create_tag_index body changed in HEAD~10..HEAD: 'WHERE tag IS NOT NULL' added to CREATE INDEX\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:808 self._row_insert(db_key, raw, now, columns) in Cache.set\"}\n{\"n\": 6, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/recipes.py:190 BoundedSemaphore; recipes.py has no diff in HEAD~10..HEAD\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/__init__.py:8-19 from .core import (...) lists all 10 names\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:810 self._cull(now, sql, cleanup) in Cache.set\"}\n{\"n\": 9, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:480-492 _remove calls getattr(shard, name) then method(...); no direct evict call, evict calls _remove at 454\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:808 self._row_insert(db_key, raw, now, columns) in Cache.set\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"6 definitions: diskcache/core.py:165, 358, 1123; djangocache.py:98; fanout.py:257; recipes.py:57\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"diskcache/core.py:1014 self._cull(...) in Cache.add; bare 'add' is also defined at djangocache.py:66, fanout.py:161, recipes.py:44\"}"
+}

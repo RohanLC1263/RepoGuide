@@ -1,0 +1,19 @@
+{
+ "key": "A_ws6",
+ "id": "ws6",
+ "repo": "ws",
+ "condition": "A",
+ "question": "How many functions call `emitClose`, and which ones?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: How many functions call `emitClose`, and which ones?",
+ "exit": 0,
+ "ms": 18140,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "There are three separate things named `emitClose`. Counting named enclosing functions, **6 call one directly**, plus 1 (`abortHandshake`) that only registers it as a listener.\n\n**`emitClose(stream)`, `lib/stream.js:13`: 1 caller**\n- `duplex._destroy`, set up inside `createWebSocketStream`. It schedules it with `process.nextTick` at line 94 (socket already `CLOSED`) and line 107 (inside its `ws.once('close')` listener).\n\n**`emitClose(server)`, `lib/websocket-server.js:482`: 2 callers**\n- `WebSocketServer#close()`: lines 177, 194 and 199 via `nextTick`, and line 212 directly, in the `server.close()` callback.\n- `WebSocketServer#completeUpgrade()`: line 445, in the client's `'close'` listener, when `_shouldEmitClose` is set and no clients remain.\n\nIt sets `server._state = CLOSED` before emitting `'close'`.\n\n**`WebSocket#emitClose()`, `lib/websocket.js:279`: 3 direct callers**\n- `emitErrorAndClose` (line 1080)\n- `receiverOnFinish` (line 1247), the receiver's `'finish'` and `'error'` listener\n- `socketOnClose` (line 1379), when the receiver has already finished or errored\n\n**Indirect:** `abortHandshake` (line 1144) binds it as a one-time `'close'` listener on the stream, in the branch where `stream.setHeader` is absent. Its other branch reaches it through `process.nextTick(emitErrorAndClose, ...)`.",
+ "is_error": false,
+ "num_turns": 3,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

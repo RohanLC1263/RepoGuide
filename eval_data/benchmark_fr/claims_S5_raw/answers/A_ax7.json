@@ -1,0 +1,19 @@
+{
+ "key": "A_ax7",
+ "id": "ax7",
+ "repo": "axios",
+ "condition": "A",
+ "question": "Is there a function called `retryRequest` in axios? How are failed requests retried?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Is there a function called `retryRequest` in axios? How are failed requests retried?",
+ "exit": 0,
+ "ms": 17553,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**No, axios has no `retryRequest` function, and it doesn't retry failed requests automatically.** I searched the repository case-insensitively for \"retry\". In `lib/`, the only match is `'retry-after'` in `lib/helpers/parseHeaders.js:23`, a header-name list entry rather than retry logic.\n\n**You add retries yourself** with a response error interceptor that calls the instance again with `error.config`, as shown in `docs/pages/advanced/retry.md:16-38`:\n\n```js\napi.interceptors.response.use(r => r, async (error) => {\n  const config = error.config;\n  const shouldRetry = !error.response || error.response.status >= 500;\n  if (!config || !shouldRetry) return Promise.reject(error);\n  config._retryCount = config._retryCount ?? 0;\n  if (config._retryCount >= 3) return Promise.reject(error);\n  config._retryCount += 1;\n  return api(config);\n});\n```\n\n**Why this works:**\n- `Axios.request` (`lib/core/Axios.js:39`) merges the config again (line 92) and builds a new interceptor chain ending in `dispatchRequest` (`lib/core/dispatchRequest.js:34`). Each retry therefore runs your interceptors again.\n- `mergeConfig` (`lib/core/mergeConfig.js:28`) keeps custom keys such as `_retryCount` through its default `mergeDeepProperties` strategy, so the counter persists.\n\n**Cautions:**\n- `!error.response` covers more than network failures, including timeouts and cancellations. Exclude cancellations with `axios.isCancel(error)`.\n- The example also retries `POST` and other non-idempotent requests, which can duplicate side effects.\n\nThe same docs page covers exponential backoff (lines 41-70), and `Retry-After` handling and per-request opt-out further down.",
+ "is_error": false,
+ "num_turns": 4,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

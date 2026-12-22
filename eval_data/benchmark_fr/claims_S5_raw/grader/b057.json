@@ -1,0 +1,24 @@
+{
+ "i": 57,
+ "repo": "diskcache",
+ "ids": [
+  "S5-0767",
+  "S5-0111",
+  "S5-0140",
+  "S5-1305",
+  "S5-0184",
+  "S5-1251",
+  "S5-0738",
+  "S5-0203",
+  "S5-0107",
+  "S5-0193",
+  "S5-0747",
+  "S5-0099"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.1241396,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/__init__.py:68 module-level assignment of __copyright__\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:52 'size_limit': 2**30 in DEFAULT_SETTINGS\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/djangocache.py:370 def memoize( in DjangoCache\"}\n{\"n\": 4, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1795, djangocache.py:370, persistent.py:1154 are defs, plus alias assignment at fanout.py:687; 3 or 4 definitions, not 5\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:436 added directory = str(directory), and core.py:534 partial index change, both in Cache.__init__\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"git grep expire_all_v2 finds no matches; absence claim\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1796 parameter default name=None in Cache.memoize\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"docs/tutorial.rst:821 JSONDisk example changed in HEAD~10..HEAD; documentation file, not Python/JS/TS product code\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1062 and 1076 self._cull(now, sql, cleanup) in Cache.incr\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/persistent.py:478 self._cache.peek(...) in Deque.peekleft\"}\n{\"n\": 11, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"diskcache/djangocache.py:370 is the definition; diskcache/djangoapi.py does not exist in the repository\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:466 return self._remove('cull', retry=retry)\"}"
+}

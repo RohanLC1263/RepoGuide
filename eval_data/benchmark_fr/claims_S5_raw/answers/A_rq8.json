@@ -1,0 +1,19 @@
+{
+ "key": "A_rq8",
+ "id": "rq8",
+ "repo": "requests",
+ "condition": "A",
+ "question": "Which functions or methods changed in the last 12 commits (`HEAD~12..HEAD`)?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Which functions or methods changed in the last 12 commits (`HEAD~12..HEAD`)?",
+ "exit": 0,
+ "ms": 17344,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "Only two of the 12 commits touch Python: `6f205ff4` (#7502) and `6f66281a` (#7505). The other 10 change no functions.\n\n**New**\n- `has_read(obj)` in `src/requests/_types.py:32` (#7505). It returns `isinstance(obj, SupportsRead) or hasattr(obj, \"read\")`, so `__getattr__`-based proxies count as readable.\n\n**Modified, in `src/requests/models.py`**\n- `RequestEncodingMixin._encode_params` (line 151, #7505): uses `has_read(data)` instead of an `isinstance` check, so read-only proxies are returned as is. It is called at line 552 for query params and line 640 for bodies.\n- `RequestEncodingMixin._encode_files` (line 183): #7502 added a `hasattr(fp, \"read\")` fallback, and #7505 replaced the combined check with `has_read(fp)`. It is called from `prepare_body` at line 637.\n- `PreparedRequest.prepare_body` (line 576, #7505): uses `has_read(data)` when deciding `content_type`, so a proxy with `read` no longer gets `application/x-www-form-urlencoded`.\n\n**New tests, in `tests/test_requests.py` (`TestRequests`)**\n- `test_post_named_tempfile`\n- `test_post_getattr_proxy_read_only`, including its local `ReadProxy` class (`__init__`, `__getattr__`)\n\n#7505 also moves the `_types as _t` import in `models.py` out of the `TYPE_CHECKING` block, because `has_read` is now needed at runtime.",
+ "is_error": false,
+ "num_turns": 4,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

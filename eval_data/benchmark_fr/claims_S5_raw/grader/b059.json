@@ -1,0 +1,24 @@
+{
+ "i": 59,
+ "repo": "diskcache",
+ "ids": [
+  "S5-0121",
+  "S5-0106",
+  "S5-0197",
+  "S5-1095",
+  "S5-1255",
+  "S5-0720",
+  "S5-0774",
+  "S5-0746",
+  "S5-0189",
+  "S5-0713",
+  "S5-1213",
+  "S5-1101"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.10789860000000001,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:137 zlib.adler32(struct.pack('!d', disk_key)) in Disk.hash\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1014 self._cull(now, sql, cleanup) in Cache.add\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_core.py:41 def test_init_path(cache); claim about a test file\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/djangocache.py:251 self._cache.incr(key, delta, default, retry); self._cache is a FanoutCache\"}\n{\"n\": 5, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:2371 __setstate__ only calls self.__init__(*state)\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"diskcache/fanout.py:53 self._hash = self._shards[0].disk.hash; value given in words\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:823 self.set(key, value, retry=True)\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1883 return args_to_key(...) in nested __cache_key__ inside memoize\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:2022 def create_tag_index(self) in class Cache\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"diskcache/core.py:1014 self._cull(...) in Cache.add; bare name add has several definitions and no file given\"}\n{\"n\": 11, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:34 only __repr__ in file is Constant.__repr__, returns '%s' % self[0], no _cull call\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:358 def get(self, key, raw) in class JSONDisk\"}"
+}

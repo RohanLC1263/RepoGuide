@@ -1,0 +1,19 @@
+{
+ "key": "B_td1",
+ "id": "td1",
+ "repo": "tinydb",
+ "condition": "B",
+ "question": "Where is the `LRUCache` class defined, and what does its `get` method call?",
+ "prompt": "You are helping a developer understand the TinyDB (Python document database, msiemens/tinydb) project (the source repository at commit edff96ae). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Where is the `LRUCache` class defined, and what does its `get` method call?",
+ "exit": 0,
+ "ms": 17305,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`LRUCache` is defined in **`tinydb/utils.py`**. It subclasses `abc.MutableMapping` (generic over key and value types) and stores entries in an `OrderedDict` at `self.cache`, bounded by `self.capacity`.\n\nIts `get(key, default=None)` method calls:\n\n1. **`self.cache.get(key)`** to look up the value in the `OrderedDict`.\n2. **`self.cache.move_to_end(key, last=True)`** on a hit, marking the key as most recently used, before returning the value.\n\nOn a miss it returns `default`. The hit test is `value is not None`, so a stored `None` is treated as a miss and its recency isn't updated.\n\nRelated pieces:\n\n- `LRUCache.__getitem__` goes through `self.get`, raising `KeyError` if the result is `None`.\n- `LRUCache.set` handles insertion and evicts the oldest entry when capacity is exceeded.\n- `Table` in `tinydb/table.py` uses it as `query_cache_class`, and `Table.search` consults that query cache.\n\nThis comes from my knowledge of TinyDB, not from reading commit `edff96ae`. I'm not certain of the exact line numbers, so I've left them out. To confirm the details, run `grep -n -A15 \"class LRUCache\\|def get\" tinydb/utils.py`.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

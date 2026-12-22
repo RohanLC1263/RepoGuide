@@ -1,0 +1,7 @@
+{
+ "key": "R_t21_e12",
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "text": "[{\"type\":\"calls\",\"subject\":\"DjangoCache.incr\",\"object\":\"FanoutCache.incr\",\"file\":\"diskcache/djangocache.py\",\"source_text\":\"Lines such as `E12 CALLS caller DjangoCache.incr (diskcache/djangocache.py:251) -> callee FanoutCache.incr (diskcache/fanout.py:192)` cite two files.\"},{\"type\":\"defined_in\",\"subject\":\"DjangoCache.incr\",\"file\":\"diskcache/djangocache.py\",\"line\":251,\"source_text\":\"Lines such as `E12 CALLS caller DjangoCache.incr (diskcache/djangocache.py:251) -> callee FanoutCache.incr (diskcache/fanout.py:192)` cite two files.\"},{\"type\":\"defined_in\",\"subject\":\"FanoutCache.incr\",\"file\":\"diskcache/fanout.py\",\"line\":192,\"source_text\":\"Lines such as `E12 CALLS caller DjangoCache.incr (diskcache/djangocache.py:251) -> callee FanoutCache.incr (diskcache/fanout.py:192)` cite two files.\"}]"
+}

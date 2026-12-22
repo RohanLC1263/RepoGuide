@@ -1,0 +1,19 @@
+{
+ "key": "A_ax6",
+ "id": "ax6",
+ "repo": "axios",
+ "condition": "A",
+ "question": "How many places call `mergeConfig`, and from which functions?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: How many places call `mergeConfig`, and from which functions?",
+ "exit": 0,
+ "ms": 19392,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "There are **6 call sites** to `mergeConfig` in the library code under `lib/`:\n\n| # | Location | Enclosing function | Arguments |\n|---|---|---|---|\n| 1 | `lib/axios.js:40` | `instance.create` (`function create`), defined inside `createInstance` | `(defaultConfig, instanceConfig)` |\n| 2 | `lib/core/Axios.js:92` | `Axios.prototype._request` | `(this.defaults, config)` |\n| 3 | `lib/core/Axios.js:254` | `Axios.prototype.getUri` | `(this.defaults, config)` |\n| 4 | `lib/core/Axios.js:265` | the anonymous alias method assigned in `forEachMethodNoData` (`delete`, `get`, `head`, `options`) | `(config \\|\\| {}, {method, url, data})` |\n| 5 | `lib/core/Axios.js:278` | `httpMethod`, returned by `generateHTTPMethod` (`post`, `put`, `patch`, `query` and their form variants) | `(config \\|\\| {}, {method, headers, url, data})` |\n| 6 | `lib/helpers/resolveConfig.js:26` | `resolveConfig` | `({}, config)` |\n\n- **Repeated merging:** calls 4 and 5 pass their result to `this.request`, so it is merged again with the instance defaults at call 2.\n- **Indirect callers:** `resolveConfig` is called by the XHR adapter (`lib/adapters/xhr.js:18`) and the fetch adapter (`lib/adapters/fetch.js:211`). My search showed no call to it in the HTTP adapter.\n\nThe count is of source call sites, not runtime invocations. It excludes the definition (`lib/core/mergeConfig.js:28`), imports, and the public re-export `axios.mergeConfig` (`lib/axios.js:76`), which lets users call it directly. It also excludes the many calls in `tests/unit/core/mergeConfig.test.js` and `tests/unit/prototypePollution.test.js`. I didn't search `dist/`.",
+ "is_error": false,
+ "num_turns": 4,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

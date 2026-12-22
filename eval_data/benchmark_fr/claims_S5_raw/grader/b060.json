@@ -1,0 +1,24 @@
+{
+ "i": 60,
+ "repo": "diskcache",
+ "ids": [
+  "S5-1212",
+  "S5-1225",
+  "S5-0771",
+  "S5-0109",
+  "S5-0718",
+  "S5-0748",
+  "S5-0710",
+  "S5-1203",
+  "S5-0155",
+  "S5-0697",
+  "S5-0191",
+  "S5-0102"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.13254500000000002,
+ "text": "{\"n\": 1, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1224 Cache.__getitem__ has no _cull call; _cull is called at 810 (set), 1014 (add), 1062/1076 (incr), 1483 (push)\"}\n{\"n\": 2, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:749-812 Cache.set body has no Constant() call; Constant is only called at module level, lines 39-40\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:992 Cache.add calls self._disk.store(value, read, key=key)\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:48 DEFAULT_SETTINGS = {\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:102 def set in class FanoutCache\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/djangocache.py:373 timeout=DEFAULT_TIMEOUT parameter default in memoize\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:53 'cull_limit': 10 in DEFAULT_SETTINGS\"}\n{\"n\": 8, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:2101-2154 Cache.cull calls expire, volume, _transact; no __getitem__ call\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:992 Cache.add calls self._disk.store(value, read, key=key)\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:466 return self._remove('cull', retry=retry)\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:19 def __init__( in class FanoutCache\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/djangocache.py:339 def cull(self) in class DjangoCache\"}"
+}

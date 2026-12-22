@@ -1,0 +1,24 @@
+{
+ "i": 82,
+ "repo": "ws",
+ "ids": [
+  "S5-0539",
+  "S5-1055",
+  "S5-0609",
+  "S5-1299",
+  "S5-1297",
+  "S5-0606",
+  "S5-0586",
+  "S5-1086",
+  "S5-0604",
+  "S5-1068",
+  "S5-1009",
+  "S5-1046"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.1642188,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/stream.js:153 ws.send(chunk, callback) in duplex._write\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:319 abortHandshake(this, this._req, msg) in close()\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:351 _readyState = CLOSING moved after _sender.close() in HEAD~10..HEAD diff\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"lib/stream.js:94 and :107 only passed as a value to process.nextTick, no direct call\"}\n{\"n\": 5, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"3 definitions: lib/stream.js:13, lib/websocket-server.js:482, lib/websocket.js:279\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:680 function initAsClient(...)\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1080 websocket.emitClose() in emitErrorAndClose\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1328 function setCloseTimer(websocket)\"}\n{\"n\": 9, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:46 class WebSocket extends EventEmitter, not line 54\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/validation.js:5 const { hasBlob } = require('./constants')\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:253 data = toBuffer(data) in ping()\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:784 new PerMessageDeflate({...}) in initAsClient\"}"
+}

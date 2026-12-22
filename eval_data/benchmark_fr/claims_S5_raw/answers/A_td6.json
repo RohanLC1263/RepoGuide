@@ -1,0 +1,19 @@
+{
+ "key": "A_td6",
+ "id": "td6",
+ "repo": "tinydb",
+ "condition": "A",
+ "question": "What calls `Query._generate_test`, and how many callers does it have?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What calls `Query._generate_test`, and how many callers does it have?",
+ "exit": 0,
+ "ms": 15778,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Query._generate_test` (`tinydb/queries.py:218`) has **14 callers in the library**, all methods of `Query`. There is also **1 in the tests**, for 15 call sites in total.\n\n| Caller | Call line in `queries.py` | Hash tag |\n|---|---|---|\n| `__eq__` | 262 | `'=='` |\n| `__ne__` | 275 | `'!='` |\n| `__lt__` | 288 | `'<'` |\n| `__le__` | 301 | `'<='` |\n| `__gt__` | 314 | `'>'` |\n| `__ge__` | 327 | `'>='` |\n| `exists` | 338 | `'exists'` |\n| `matches` | 360 | `'matches'` |\n| `search` | 381 | `'search'` |\n| `test` | 403 | `'test'` |\n| `any` | 438 | `'any'` |\n| `all` | 471 | `'all'` |\n| `one_of` | 484 | `'one_of'` |\n| `fragment` | 497 | `'fragment'` |\n\nThe test caller is `MyQueryClass.equal_double` (`tests/test_queries.py:475`), defined inside `test_subclass`. It checks that custom `Query` subclasses can build their own tests with this method.\n\n- **Empty path:** only `fragment` passes `allow_empty_path=True` (line 500). The other callers raise `ValueError('Query has no path')` if no field path was set.\n- **Non-callers:** `noop` builds a `QueryInstance` directly (line 510), and `map` returns a new `Query` with an extended path. `__and__`, `__or__` and `__invert__` also construct `QueryInstance` directly.\n- **Indirect use:** user code reaches `_generate_test` through these methods. For example, `where('f') == 5` goes through `where` (line 531) and then `__eq__`.",
+ "is_error": false,
+ "num_turns": 4,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

@@ -1,0 +1,24 @@
+{
+ "i": 31,
+ "repo": "tinydb",
+ "ids": [
+  "S5-0454",
+  "S5-0410",
+  "S5-0383",
+  "S5-0985",
+  "S5-1291",
+  "S5-0389",
+  "S5-0421",
+  "S5-0968",
+  "S5-0373",
+  "S5-0476",
+  "S5-0352",
+  "S5-0386"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.102942,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/middlewares.py:124 diff HEAD~12..HEAD adds `if self._closed: raise ValueError` in the flush body\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:314 `return self._generate_test(` inside `__gt__` (def at 306)\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tinydb/table.py:211 `self._next_id = None` in the updater nested in insert_multiple (def at 188); `updater` has 8 definitions and no file or parent is given\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:510 `return QueryInstance(` inside noop (def at 503)\"}\n{\"n\": 5, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"tinydb/__init__.py:28-31 imports only .queries, .storages, .database, .version\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:854 `self.clear_cache()` inside _update_table (def at 804)\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_queries.py:474 `def equal_double` in class MyQueryClass; claim is about a test file\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:218 `def _generate_test(` in class Query\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:744 `def _get_next_id(self):`\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/operations.py:26 `def add(field: str, ...)`\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:87 `query_cache_class = LRUCache`\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:835 `self.document_id_class(doc_id): doc` inside _update_table\"}"
+}

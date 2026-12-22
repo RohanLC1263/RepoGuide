@@ -1,0 +1,24 @@
+{
+ "i": 16,
+ "repo": "requests",
+ "ids": [
+  "S5-0837",
+  "S5-0824",
+  "S5-0860",
+  "S5-0903",
+  "S5-1285",
+  "S5-0303",
+  "S5-0228",
+  "S5-0818",
+  "S5-0260",
+  "S5-0804",
+  "S5-0265",
+  "S5-0821"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.09874459999999999,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:79 DEFAULT_POOLBLOCK = False\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"src/requests/sessions.py:784 adapter.send(request, **kwargs); adapter comes from get_adapter (typed BaseAdapter), so the target is run-time dispatch\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/api.py:70 with sessions.Session() as session\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/auth.py:71 authstr = \\\"Basic \\\" + to_native_string(\"}\n{\"n\": 5, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"src/requests/__init__.py:158-186 imports packages, utils, api, exceptions, models, sessions, status_codes; no structures import\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"7 callers: src/requests/auth.py:71, cookies.py:66, models.py:471, models.py:549, models.py:574, sessions.py:151, sessions.py:227 and 245 (same function)\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:778 adapter = self.get_adapter(url=request.url)\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/models.py:444 self.prepare_body(data, files, json)\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:635 prep = self.prepare_request(req)\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:623 req = Request(\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:804 gen = self.resolve_redirects(r, request, **kwargs)\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:641 settings = self.merge_environment_settings(\"}"
+}

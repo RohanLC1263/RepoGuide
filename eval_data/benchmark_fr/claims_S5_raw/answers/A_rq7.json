@@ -1,0 +1,27 @@
+{
+ "key": "A_rq7",
+ "id": "rq7",
+ "repo": "requests",
+ "condition": "A",
+ "question": "How many functions call `to_native_string`, and which ones?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: How many functions call `to_native_string`, and which ones?",
+ "exit": 0,
+ "ms": 20739,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**Seven functions in the library call `to_native_string`, at eight call sites.** It is defined in `src/requests/_internal_utils.py:26`, with `encoding=\"ascii\"` as the default.\n\n| Function | File and line | What is converted |\n|---|---|---|\n| `_basic_auth_str` | `auth.py:71` | part of the `\"Basic ...\"` auth string |\n| `MockRequest.get_full_url` | `cookies.py:66` | the `Host` header, as `utf-8` |\n| `PreparedRequest.prepare_method` | `models.py:471` | `self.method.upper()` |\n| `PreparedRequest.prepare_url` | `models.py:549` | `params` |\n| `PreparedRequest.prepare_headers` | `models.py:574` | each header name |\n| `SessionRedirectMixin.get_redirect_target` | `sessions.py:151` | `location`, as `utf8` |\n| `SessionRedirectMixin.resolve_redirects` | `sessions.py:227` and `245` | the redirect scheme, then the final `url` |\n\nAll paths are under `src/requests/`.\n\n**Not counted above:**\n- **Test:** `test_to_native_string` (`tests/test_utils.py:725`) also calls it, so the total is eight if you include tests.\n- **Re-export:** `utils.py:43` imports it only for backwards compatibility and never calls it. Code outside this repository could still call it through `requests.utils`.\n\nThis comes from a text search for the name, so a call made under an alias or through dynamic lookup would not show up.",
+ "is_error": false,
+ "num_turns": 4,
+ "permission_denials": [
+  {
+   "tool_name": "Bash",
+   "tool_use_id": "toolu_01YXyC2T7xGqQdcg2jLUc6L9",
+   "tool_input": {
+    "command": "for f in auth:71 cookies:66 models:471 models:549 models:574 sessions:151 sessions:227 sessions:245; do n=${f#*:}; echo \"== $f\"; awk -v n=$n 'NR<=n && /^class /{c=$0} NR<=n && /^[ ]*def /{d=NR\": \"$0} NR==n{print c; print d}' src/requests/${f%:*}.py; done"
+   }
+  }
+ ],
+ "stderr": "",
+ "raw": null
+}

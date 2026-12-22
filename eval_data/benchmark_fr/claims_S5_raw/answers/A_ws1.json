@@ -1,0 +1,19 @@
+{
+ "key": "A_ws1",
+ "id": "ws1",
+ "repo": "ws",
+ "condition": "A",
+ "question": "Where is `toBuffer` defined, and what calls it?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Where is `toBuffer` defined, and what calls it?",
+ "exit": 0,
+ "ms": 19460,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`toBuffer(data)` is defined at `lib/buffer-util.js:87-104` and exported at line 110.\n\n**What it does**\n- A `Buffer` is returned as is.\n- An `ArrayBuffer` or typed array/`DataView` is wrapped in a `FastBuffer` without copying.\n- Anything else is copied with `Buffer.from(data)`.\n\nIt also sets a side-channel flag, `toBuffer.readOnly`. The flag is `true` when the result is or shares the caller's memory, and `false` only after the `Buffer.from` copy.\n\n**Callers**\n\nIn `lib/sender.js` (imported at line 14):\n\n| Line | Method | When | Reads `readOnly`? |\n|---|---|---|---|\n| 253 | `Sender.ping()` | data is not a string or Blob | yes, line 255 |\n| 305 | `Sender.pong()` | same | yes, line 307 |\n| 369 | `Sender.send()` | same | yes, line 371 |\n| 464 | `Sender.getBlobData()` | converts the Blob's `ArrayBuffer` | no, it keeps `options.readOnly`, which is `false` for Blobs |\n\nIn `lib/websocket.js` (imported at line 34):\n- Line 1159, `sendAfterClose()`, uses it only to get `.length` for buffered-byte accounting, when `data` is truthy and not a Blob.\n\n**How those are reached**\n- `WebSocket.ping()`, `pong()` and `send()` call the matching `Sender` method (`websocket.js:401, 433, 497`).\n- The same three call `sendAfterClose()` when the socket is closing or closed (`websocket.js:396, 428, 481`).\n- Automatic pong replies go through `websocket.pong()` at `websocket.js:1270`, if `_autoPong` is set.\n- `getBlobData()` is called from `ping`, `pong` and `send` (`sender.js:277, 329, 410`), or queued with `enqueue` while the sender is busy (lines 275, 327, 408).",
+ "is_error": false,
+ "num_turns": 6,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

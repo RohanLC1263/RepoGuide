@@ -1,0 +1,24 @@
+{
+ "i": 69,
+ "repo": "diskcache",
+ "ids": [
+  "S5-1228",
+  "S5-0734",
+  "S5-1098",
+  "S5-0696",
+  "S5-0754",
+  "S5-0171",
+  "S5-0122",
+  "S5-0132",
+  "S5-0163",
+  "S5-1122",
+  "S5-1263",
+  "S5-0740"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 4,
+ "cost": 0.2311822,
+ "text": "{\"n\": 1, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:749-812 expire is only a parameter used in arithmetic (line ~771), no expire() call\"}\n{\"n\": 2, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"diskcache/fanout.py:128-139 body does `shard[key] = value`; no written __setitem__ call, reaches Cache only via run-time operator dispatch\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/djangocache.py:13 from .core import ENOVAL, args_to_key, full_name\"}\n{\"n\": 4, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:466 only calls self._remove('cull', retry=retry); _remove uses getattr(shard, name)\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:687 FanoutCache.memoize = Cache.memoize\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:411 def expire(self, retry=False) in class FanoutCache\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:353 def put(self, key) in class JSONDisk\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:810 self._cull(now, sql, cleanup) inside Cache.set\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:362 def store(self, value, read, key=UNKNOWN) in class JSONDisk\"}\n{\"n\": 10, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/djangocache.py:11 DEFAULT_TIMEOUT = 300 is the only definition; line 8 is an import\"}\n{\"n\": 11, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:2180 Cache.clear calls self._select_delete, not peek; no clear definition calls peek\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1796 memoize signature has expire=None\"}"
+}

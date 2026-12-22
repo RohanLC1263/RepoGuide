@@ -1,0 +1,19 @@
+{
+ "key": "B_ax5",
+ "id": "ax5",
+ "repo": "axios",
+ "condition": "B",
+ "question": "Is `isAbsoluteURL` only called from `buildFullPath`?",
+ "prompt": "You are helping a developer understand the axios (JavaScript HTTP client, axios/axios) project (the source repository at commit cb4fd743). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Is `isAbsoluteURL` only called from `buildFullPath`?",
+ "exit": 0,
+ "ms": 14744,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**As far as I recall, yes: within the library's `lib/` code, `buildFullPath` (`lib/core/buildFullPath.js`) is its only caller.** I can't open the files here, so I haven't verified this at `cb4fd743`. Tests for the helper also call it directly.\n\n- **Definition:** `lib/helpers/isAbsoluteURL.js` tests roughly `/^([a-z][a-z\\d+\\-.]*:)?\\/\\//i`, so both `https://x` and protocol-relative `//x` count as absolute.\n- **Use:** `buildFullPath(baseURL, requestedURL, allowAbsoluteUrls)` joins the two with `combineURLs` when `baseURL` is set and either the URL is relative or `allowAbsoluteUrls === false`. Otherwise it returns `requestedURL` unchanged.\n\nIt still affects several paths indirectly, through these callers of `buildFullPath`:\n\n- `Axios.prototype.getUri` in `lib/core/Axios.js`\n- `resolveConfig` in `lib/helpers/resolveConfig.js`, used by the XHR and fetch adapters\n- `httpAdapter` in `lib/adapters/http.js`\n\nSo changing its regex would affect URL resolution in Node and browsers, including what `baseURL` gets applied to. That matters for SSRF and credential-leak behavior.\n\nTo confirm against your checkout:\n\n```sh\ngit grep -n \"isAbsoluteURL\" cb4fd743 -- . ':!dist'\n```\n\nI don't know the exact line numbers at this commit; that command will show them.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

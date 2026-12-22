@@ -1,0 +1,27 @@
+{
+ "key": "A_td8",
+ "id": "td8",
+ "repo": "tinydb",
+ "condition": "A",
+ "question": "Which functions or methods changed in the last 12 commits (`HEAD~12..HEAD`)?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Which functions or methods changed in the last 12 commits (`HEAD~12..HEAD`)?",
+ "exit": 0,
+ "ms": 31596,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**Behavior changes**\n\n| Function (current line) | Change |\n|---|---|\n| `CachingMiddleware.__init__` (`tinydb/middlewares.py:88`) | Adds a `_closed = False` flag. |\n| `CachingMiddleware.read`, `write`, `flush` (`:97`, `:108`, `:120`) | Raise `ValueError` after close. |\n| `CachingMiddleware.close` (`:132`) | Repeat calls do nothing; the first sets `_closed` and drops the cache. |\n| `is_sequence` (`tinydb/queries.py:28`) | Requires a `Sequence` other than `str`, `bytes` or `bytearray`. |\n| `Query.matches`, `Query.search` (`:343`, `:362`) | `flags` is now part of the query hash, so cached results no longer collide. |\n| `Table.__init__` (`tinydb/table.py:94`) | `persist_empty=True` no longer wipes existing documents. |\n| `Table.insert_multiple` (`:179`) | Its nested `updater` no longer reuses IDs in mixed `Document`/dict batches. |\n| `LRUCache.__getitem__`, `get` (`tinydb/utils.py:84`, `:96`) | A stored `None` is no longer treated as missing. |\n\n`Query.any` (`queries.py:408`) and `Query.all` (`:443`) behave differently through `is_sequence`. String fields no longer match as character lists. Sets, dicts and generators are now rejected too, since they aren't `Sequence`s.\n\n**Signature or docstring only**\n- `add` (`operations.py:26`): the type hint now allows `str`.\n- `Query.test` (`queries.py:383`): type hint and docstring.\n- `Table.get` (`table.py`): docstring.\n\n**Tests added**\n- `test_caching_rejects_use_after_close`\n- `test_regex_flags_affect_hash_and_query_cache`\n- `test_persist_empty_does_not_wipe_existing_data`\n- `test_insert_multiple_mixed_document_and_dict`\n- `test_move_document_between_tables`\n- `test_lru_cache_none_value`\n\n`test_any` and `test_all` gained string-field assertions.",
+ "is_error": false,
+ "num_turns": 7,
+ "permission_denials": [
+  {
+   "tool_name": "Bash",
+   "tool_use_id": "toolu_01RAUMJAJHYqXbC5KGQSnkkb",
+   "tool_input": {
+    "command": "git diff -U3 HEAD~12..HEAD -- tests/ ; for f in tinydb/{middlewares,operations,queries,table,utils}.py; do echo \"== $f\"; grep -nE '^\\s*(class|def) ' $f; done"
+   }
+  }
+ ],
+ "stderr": "",
+ "raw": null
+}

@@ -1,0 +1,7 @@
+{
+ "key": "R_t22_p06",
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "text": "[{\"type\":\"defined_in\",\"subject\":\"Cache.cull\",\"file\":\"core.py\",\"source_text\":\"The pre-registered key expected \\\"found\\\" (`Cache.cull`, `core.py`).\"}]"
+}

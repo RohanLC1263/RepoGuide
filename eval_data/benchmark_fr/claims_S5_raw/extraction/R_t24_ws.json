@@ -1,0 +1,7 @@
+{
+ "key": "R_t24_ws",
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "text": "[{\"type\":\"defined_in\",\"subject\":\"abortHandshake\",\"file\":\"websocket.js\",\"source_text\":\"| H07 abortHandshake in websocket.js | websocket.js definition only | pass (12 call sites) |\"},{\"type\":\"count\",\"subject\":\"abortHandshake\",\"relation\":\"callers\",\"count\":12,\"unit\":\"call_sites\",\"file\":\"websocket.js\",\"source_text\":\"| H07 abortHandshake in websocket.js | websocket.js definition only | pass (12 call sites) |\"},{\"type\":\"count\",\"subject\":\"setCloseTimer\",\"relation\":\"callers\",\"count\":2,\"unit\":\"call_sites\",\"source_text\":\"| H11 \\\"If I change setCloseTimer, what breaks?\\\" | Q8, callers | pass (2 call sites) |\"}]"
+}

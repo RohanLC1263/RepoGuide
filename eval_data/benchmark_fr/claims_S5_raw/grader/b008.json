@@ -1,0 +1,24 @@
+{
+ "i": 8,
+ "repo": "requests",
+ "ids": [
+  "S5-0207",
+  "S5-0325",
+  "S5-0290",
+  "S5-0272",
+  "S5-1278",
+  "S5-0289",
+  "S5-0893",
+  "S5-0309",
+  "S5-0319",
+  "S5-0271",
+  "S5-0876",
+  "S5-0822"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.0910666,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:752 def send in class Session\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/models.py:238 _t.has_read(fp)\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:268 merge_cookies(cookie_jar, self.cookies)\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/api.py:21 from . import _types as _t (under TYPE_CHECKING)\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/api.py:21 from . import _types as _t resolves to src/requests/_types.py\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:267 extract_cookies_to_jar(cookie_jar, req, resp.raw)\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:284 rewind_body(prepared_request)\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/models.py:471 self.method = to_native_string(self.method.upper())\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/_types.py:32 has_read added in git diff HEAD~12..HEAD\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/api.py:19 from typing_extensions import Unpack (under TYPE_CHECKING)\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:908 def session() -> Session\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:651 resp = self.send(prep, **send_kwargs)\"}"
+}

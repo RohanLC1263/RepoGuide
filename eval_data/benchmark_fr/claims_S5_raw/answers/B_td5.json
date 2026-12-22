@@ -1,0 +1,19 @@
+{
+ "key": "B_td5",
+ "id": "td5",
+ "repo": "tinydb",
+ "condition": "B",
+ "question": "Which files import `JSONStorage` or `storages.py`?",
+ "prompt": "You are helping a developer understand the TinyDB (Python document database, msiemens/tinydb) project (the source repository at commit edff96ae). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Which files import `JSONStorage` or `storages.py`?",
+ "exit": 0,
+ "ms": 13046,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "From memory of TinyDB (I can't open the files at `edff96ae`, so verify line numbers and exact import lists):\n\n**Library code**\n- `tinydb/database.py`: `from .storages import Storage, JSONStorage`. This is the main consumer. `TinyDB.default_storage_class = JSONStorage`, and `TinyDB.__init__` pops the `storage` kwarg, falling back to that default.\n- `tinydb/__init__.py`: imports `Storage` and `JSONStorage` from `.storages` to re-export them as public API.\n\n`tinydb/middlewares.py` wraps storage classes, but as I recall it **doesn't** import `storages.py`. `Middleware.__call__` receives the storage class and instantiates it.\n\n**Tests** (less certain about the exact names)\n- `tests/test_storages.py`: imports `JSONStorage`, `MemoryStorage`, `Storage` and `touch` from `tinydb.storages`.\n- `tests/conftest.py`: imports `MemoryStorage`, used by the database fixtures.\n- `tests/test_middlewares.py`: imports from `tinydb.storages` (at least `MemoryStorage`).\n- `tests/test_tinydb.py`: imports `MemoryStorage`, and may import `JSONStorage`.\n\nTo confirm, run this from the repo root:\n\n```bash\ngit grep -nE \"JSONStorage|(from|import) .*storages\" edff96ae -- \"*.py\"\n```\n\nThis also matches non-import uses of `JSONStorage`, such as `default_storage_class`, so you can tell importers apart from users. Docs (`*.rst`) may show example imports too, but this search leaves them out.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

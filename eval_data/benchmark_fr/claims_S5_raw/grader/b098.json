@@ -1,0 +1,24 @@
+{
+ "i": 98,
+ "repo": "axios",
+ "ids": [
+  "S5-0075",
+  "S5-1181",
+  "S5-1154",
+  "S5-0042",
+  "S5-0066",
+  "S5-1133",
+  "S5-1140",
+  "S5-0682",
+  "S5-1159",
+  "S5-0093",
+  "S5-0060",
+  "S5-0016"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 4,
+ "cost": 0.21787299999999998,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"sandbox/server.js:75 function requestHandler(req, res)\"}\n{\"n\": 2, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:82 _request(configOrUrl, config) is defined at line 82; line 89 is a config assignment in its body\"}\n{\"n\": 3, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/mergeConfig.js:126 timeout: defaultToConfig2, not defaultToConfigx\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/unit/prototypePollution.test.js:2-11 imports do not include buildFullPath.js, only a comment at :642 mentions it; claim is about a test file\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/unit/core/mergeConfig.test.js:8 mergeConfig(null, { url: '/foo' }); claim is about a test file\"}\n{\"n\": 6, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"lib/core/Axios.js:49 and lib/helpers/toFormData.js:125 both define a local stack, neither calls buildFullPath; real callers are at lib/core/Axios.js:255, lib/adapters/http.js:651, lib/helpers/resolveConfig.js:45\"}\n{\"n\": 7, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:34-89 has no AxiosError call, only a comment mention at :53\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/axios.js:40 createInstance(mergeConfig(defaultConfig, instanceConfig)) inside instance.create\"}\n{\"n\": 9, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/adapters/http.js:18 imports ../platform/index.js; common/utils.js is imported only indirectly through lib/platform/index.js\"}\n{\"n\": 10, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/mergeConfig.js:28 definition has no diff in HEAD~12..HEAD; only the type declarations at index.d.ts:755 and index.d.cts:753 changed\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:264 return this.request(...) in the function nested in forEachMethodNoData (:261)\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:40 transformData.call(config, config.transformRequest), also :57 and :74\"}"
+}

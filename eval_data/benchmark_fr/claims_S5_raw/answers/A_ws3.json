@@ -1,0 +1,27 @@
+{
+ "key": "A_ws3",
+ "id": "ws3",
+ "repo": "ws",
+ "condition": "A",
+ "question": "What is the default `maxPayload` for the server and for the client, and where is it set?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What is the default `maxPayload` for the server and for the client, and where is it set?",
+ "exit": 0,
+ "ms": 17106,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**Both default to 100 MiB (`100 * 1024 * 1024` = 104,857,600 bytes).** Each side sets it separately.\n\n**Server:** the `WebSocketServer` constructor, `lib/websocket-server.js:74`, in the defaults object that `...options` then overrides. It is stored as `this.options` and used in two places:\n- `handleUpgrade()` passes it to `PerMessageDeflate` (line 305).\n- `completeUpgrade()` passes it to `ws.setSocket()` (line 435).\n\n**Client:** `initAsClient()`, `lib/websocket.js:688`, in the `opts` defaults, also overridable through `...options`. It is used in two places:\n- the `PerMessageDeflate` constructor (line 787)\n- `websocket.setSocket()` in the `'upgrade'` handler (line 1053)\n\n**Enforcement:** `setSocket()` (`lib/websocket.js:234`) passes the value to `new Receiver()`, which stores `options.maxPayload | 0` (`lib/receiver.js:63`). The limit is checked at `receiver.js:441` and `:550`, and only when it is greater than 0, so `maxPayload: 0` disables it. `PerMessageDeflate` likewise ignores values below 1 (`lib/permessage-deflate.js:488`).\n\n**Lower-level defaults:** the JSDoc shows `0` (unlimited) for `setSocket()`, `Receiver` and `PerMessageDeflate`. These are internal fallbacks. The normal server and client paths pass 100 MiB unless you override it.\n\n**Override caveat:** because the defaults are merged by object spread, an explicit `maxPayload: undefined` replaces the 100 MiB default. `undefined | 0` is `0`, so this silently removes the limit.",
+ "is_error": false,
+ "num_turns": 6,
+ "permission_denials": [
+  {
+   "tool_name": "Bash",
+   "tool_use_id": "toolu_01PFfzvSV5gs3x2dXQfQGZHV",
+   "tool_input": {
+    "command": "cd lib; grep -nE \"^function|^class|^  [a-zA-Z]+\\(.*\\{$|new PerMessageDeflate|new Receiver|PerMessageDeflate\\(|setSocket\\(|\\.\\.\\.options\" websocket.js websocket-server.js; sed -n 682,720p websocket.js; sed -n 70,90p websocket-server.js; sed -n 90,100p ../doc/ws.md; sed -n 336,342p ../doc/ws.md"
+   }
+  }
+ ],
+ "stderr": "",
+ "raw": null
+}

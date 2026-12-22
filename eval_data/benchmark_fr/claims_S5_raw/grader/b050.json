@@ -1,0 +1,24 @@
+{
+ "i": 50,
+ "repo": "diskcache",
+ "ids": [
+  "S5-0157",
+  "S5-1252",
+  "S5-0125",
+  "S5-0187",
+  "S5-0764",
+  "S5-0722",
+  "S5-0703",
+  "S5-0168",
+  "S5-1244",
+  "S5-0708",
+  "S5-0135",
+  "S5-0127"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.12337519999999999,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1058 and 1072 self._disk.store(...) in Cache.incr\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"git grep clear_expired has no matches in the repo; absence claim\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:769 now = time.time() in Cache.set\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:1606 def peek( in class Cache\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/__init__.py:65 __build__ = 0x050603\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:124 return shard.set(key, value, ...), shard is a Cache from self._shards\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"diskcache/core.py:1018, diskcache/fanout.py:192, diskcache/djangocache.py:226 none call cull (core.py:1062 and 1076 call _cull); bare names have several definitions\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:2074 def expire(self, now=None, retry=False) in class Cache\"}\n{\"n\": 9, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:877 _cull body has no store call; store calls are only at 366, 772, 992, 1058, 1072, 1449\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:48 DEFAULT_SETTINGS = {\"}\n{\"n\": 11, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"diskcache/fanout.py:139 shard[key] = value is a subscript assignment, no written __setitem__ call\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"diskcache/core.py:772 self._disk.store(value, read, key=key) in Cache.set\"}"
+}

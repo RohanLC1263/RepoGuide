@@ -1,0 +1,19 @@
+{
+ "key": "A_ax5",
+ "id": "ax5",
+ "repo": "axios",
+ "condition": "A",
+ "question": "Is `isAbsoluteURL` only called from `buildFullPath`?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Is `isAbsoluteURL` only called from `buildFullPath`?",
+ "exit": 0,
+ "ms": 14936,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**Yes. Within the library source, `buildFullPath` is the only caller.** The one call is at `lib/core/buildFullPath.js:82`:\n\n```js\nlet isRelativeUrl = !isAbsoluteURL(requestedURL);\n```\n\nIt's imported at line 4 and defined at `lib/helpers/isAbsoluteURL.js:10`. The only other calls my search found are unit tests in `tests/unit/helpers/isAbsoluteURL.test.js`. I excluded `dist/` and `node_modules/`.\n\n**It runs from several paths**, because `buildFullPath` has three callers:\n- `lib/core/Axios.js:255`\n- `lib/adapters/http.js:651`\n- `lib/helpers/resolveConfig.js:45`\n\nSo changing `isAbsoluteURL` affects all three.\n\n**The result only matters in some cases** (line 83). `requestedURL` is combined with `baseURL` only if `baseURL` is truthy and either the URL is relative or `allowAbsoluteUrls === false`. The `isAbsoluteURL` call itself always happens, unless `assertValidHttpProtocolURL` at line 81 throws first (for example on `http:example.com`).\n\n**External code can also call it.** `package.json:40` exports it as `./unsafe/helpers/isAbsoluteURL.js`, so consumers can import it directly. A search of this repo can't show those uses, so consider that before changing its signature or behavior.",
+ "is_error": false,
+ "num_turns": 4,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

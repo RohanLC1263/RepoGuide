@@ -1,0 +1,19 @@
+{
+ "key": "B_ax2",
+ "id": "ax2",
+ "repo": "axios",
+ "condition": "B",
+ "question": "What does `dispatchRequest` call?",
+ "prompt": "You are helping a developer understand the axios (JavaScript HTTP client, axios/axios) project (the source repository at commit cb4fd743). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What does `dispatchRequest` call?",
+ "exit": 0,
+ "ms": 10552,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`dispatchRequest(config)` lives in `lib/core/dispatchRequest.js`. This is from memory, so verify details against `cb4fd743`; I've left out line numbers rather than guess them.\n\n**Before sending**\n1. `throwIfCancellationRequested(config)`, a local helper. It calls `config.cancelToken.throwIfRequested()`, and throws `CanceledError` if `config.signal.aborted`.\n2. `AxiosHeaders.from(config.headers)`.\n3. `transformData.call(config, config.transformRequest)`, from `lib/core/transformData.js`, which runs each transform function.\n4. For `post`, `put` and `patch`: `config.headers.setContentType('application/x-www-form-urlencoded', false)`. The `false` means an existing value isn't overwritten.\n5. `adapters.getAdapter(config.adapter || defaults.adapter, config)`, from `lib/adapters/adapters.js`, which picks `xhr`, `http` or `fetch`.\n6. `adapter(config)`, the actual request.\n\n**On success**\n- `throwIfCancellationRequested(config)` again\n- `transformData.call(config, config.transformResponse, response)`\n- `AxiosHeaders.from(response.headers)`\n\nRecent versions also set `config.response` temporarily around the response transform, so transforms and errors can access it.\n\n**On failure**\n- If `!isCancel(reason)` (from `lib/cancel/isCancel.js`), it checks for cancellation again.\n- If `reason.response` exists, it applies `transformResponse` and normalizes those headers too.\n- It returns `Promise.reject(reason)`.\n\n**Caller:** `Axios.prototype.request` in `lib/core/Axios.js`, through either the promise chain or the synchronous-interceptor path.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

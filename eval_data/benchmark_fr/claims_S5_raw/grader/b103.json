@@ -1,0 +1,24 @@
+{
+ "i": 103,
+ "repo": "axios",
+ "ids": [
+  "S5-1182",
+  "S5-0690",
+  "S5-0669",
+  "S5-0004",
+  "S5-1130",
+  "S5-0643",
+  "S5-1155",
+  "S5-0625",
+  "S5-0663",
+  "S5-0064",
+  "S5-0044",
+  "S5-0088"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 4,
+ "cost": 0.176313,
+ "text": "{\"n\": 1, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"sandbox/server.js:79 const pathname -> let pathname inside requestHandler in HEAD~12..HEAD (commit 878bb29d)\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:34 export default function dispatchRequest(config)\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:253 getUri(config) method in the Axios class body\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:255 getUri calls buildFullPath(config.baseURL, config.url, ...)\"}\n{\"n\": 5, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/helpers/combineURLs.js:11 holds the function definition, not line 18\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:67 if (!isCancel(reason)) in nested onAdapterRejection\"}\n{\"n\": 7, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/mergeConfig.js:137 maxContentLength: defaultToConfig2, not defaultToConfigx\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:255 getUri calls buildFullPath, imported from ./buildFullPath.js at line 8\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/buildFullPath.js:85 return combineURLs(baseURL, requestedURL)\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"lib/adapters/http.js has no resolveConfig reference; only calls are lib/adapters/fetch.js:211 and lib/adapters/xhr.js:18; 'HTTP adapter' is not a code name\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/buildFullPath.js:82 let isRelativeUrl = !isAbsoluteURL(requestedURL)\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"index.d.cts:134 class AxiosError signature gained type parameter P in the range, but lib/core/AxiosError.js:98 is unchanged; several definitions and no file given\"}"
+}

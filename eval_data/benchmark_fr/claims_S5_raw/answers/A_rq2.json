@@ -1,0 +1,19 @@
+{
+ "key": "A_rq2",
+ "id": "rq2",
+ "repo": "requests",
+ "condition": "A",
+ "question": "What does `Session.request` call to prepare and send a request?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What does `Session.request` call to prepare and send a request?",
+ "exit": 0,
+ "ms": 15714,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Session.request` (`src/requests/sessions.py:557`) builds a `Request`, then calls three session methods: **`prepare_request` → `merge_environment_settings` → `send`**.\n\n1. **`Request(...)`** (lines 623–634): the method is upper-cased, and `data` and `params` default to `{}`. A `bytes` URL is decoded as UTF-8 first.\n\n2. **`self.prepare_request(req)`** (line 635, defined at 511):\n   - Merges session and request cookies, headers, params, auth and hooks, using `merge_cookies`, `merge_setting` and `merge_hooks`.\n   - Falls back to `get_netrc_auth(url)` if `trust_env` is set and neither the request nor the session has auth.\n   - Calls `PreparedRequest.prepare(...)` (line 541).\n\n3. **`self.merge_environment_settings(prep.url, proxies, stream, verify, cert)`** (line 641, defined at 831): resolves proxies, `stream`, `verify` and `cert`. With `trust_env`, this includes environment proxies and `REQUESTS_CA_BUNDLE` / `CURL_CA_BUNDLE`.\n\n4. **`self.send(prep, **send_kwargs)`** (line 651, defined at 752): `send_kwargs` is `timeout` and `allow_redirects` plus those settings. `send` then:\n   - picks a transport with `self.get_adapter(url=request.url)` (line 778)\n   - calls `adapter.send(request, **kwargs)` (line 784)\n   - runs `dispatch_hook(\"response\", ...)`\n   - saves cookies with `extract_cookies_to_jar`\n   - follows redirects with `resolve_redirects`\n   - reads `r.content` unless `stream` is true\n\nThe verb helpers `get`, `options`, `head`, `post`, `put`, `patch` and `delete` (lines 655–750) all go through `self.request`.",
+ "is_error": false,
+ "num_turns": 3,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

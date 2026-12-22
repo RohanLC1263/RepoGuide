@@ -1,0 +1,19 @@
+{
+ "key": "B_dc6",
+ "id": "dc6",
+ "repo": "diskcache",
+ "condition": "B",
+ "question": "What calls `Disk.store`, and how many callers does it have?",
+ "prompt": "You are helping a developer understand the python-diskcache (grantjenks/python-diskcache) project (the source repository at commit ebfa37cd). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What calls `Disk.store`, and how many callers does it have?",
+ "exit": 0,
+ "ms": 12036,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Disk.store` (in `diskcache/core.py`) has **three direct call sites through `self._disk`, plus one `super()` call**, so four callers in the library. This is from memory, so line numbers are approximate.\n\n| Caller | Approx. line | Call |\n|---|---|---|\n| `Cache.set` | ~800 | `self._disk.store(value, read, key=key)` |\n| `Cache.add` | ~1000 | `self._disk.store(value, read, key=key)` |\n| `Cache.push` | ~1300 | `self._disk.store(value, read)`; the queue key isn't assigned yet |\n| `JSONDisk.store` | ~330 | `super().store(data, read, key=key)`, after JSON-encoding and zlib-compressing the value when `read` is false |\n\nEach `Cache` method unpacks the result as `size, mode, filename, db_value`, which goes into the SQLite row. Since `self._disk` may be a `JSONDisk` or a user subclass, these calls dispatch polymorphically.\n\n**Indirect paths:**\n- `Cache.__setitem__` goes through `set`.\n- `FanoutCache.set` and `FanoutCache.add` delegate to a shard's `Cache`.\n- `DjangoCache` reaches it through `FanoutCache`.\n- In `persistent.py`, `Deque` and `Index` reach it through `Cache` methods such as `push`, `set` and `add`.\n\n`Cache.incr` and `Cache.decr` don't call it, as far as I recall, because they write numeric values to the row directly.\n\nTo confirm the count and lines at commit ebfa37cd, run:\n\n```\ngit grep -nE \"\\.store\\(\" ebfa37cd -- diskcache tests\n```\n\nThis also shows any test subclasses or direct calls, which I haven't counted.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

@@ -1,0 +1,24 @@
+{
+ "i": 19,
+ "repo": "requests",
+ "ids": [
+  "S5-0854",
+  "S5-0261",
+  "S5-0877",
+  "S5-1269",
+  "S5-0890",
+  "S5-0881",
+  "S5-0333",
+  "S5-0831",
+  "S5-0304",
+  "S5-0846",
+  "S5-0337",
+  "S5-0258"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.104037,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:330 new_auth = get_netrc_auth(url) in rebuild_auth\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:330 new_auth = get_netrc_auth(url) in rebuild_auth\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:920 return Session()\"}\n{\"n\": 4, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:80 DEFAULT_POOLSIZE = 10\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:269 prepared_request.prepare_cookies(cookie_jar)\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:214 resp.raw.read(decode_content=False)\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_requests.py:1101 method added in HEAD~12..HEAD; test file\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:712 return self.request(\\\"POST\\\", ...) in post\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"8 call sites: src/requests/auth.py:71, cookies.py:66, models.py:471, 549, 574, sessions.py:151, 227, 245\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:209 self.max_retries = Retry(0, read=False)\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_requests.py:1104 ReadProxy.__init__ added in HEAD~12..HEAD; test file\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:538 auth = get_netrc_auth(url) in prepare_request\"}"
+}

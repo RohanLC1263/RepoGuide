@@ -1,0 +1,27 @@
+{
+ "key": "A_dc6",
+ "id": "dc6",
+ "repo": "diskcache",
+ "condition": "A",
+ "question": "What calls `Disk.store`, and how many callers does it have?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What calls `Disk.store`, and how many callers does it have?",
+ "exit": 0,
+ "ms": 21706,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Disk.store` (`diskcache/core.py:179`) has **5 direct call sites in 4 `Cache` methods**, all in `core.py`, plus one `super()` call from a subclass.\n\n| Caller | Line | Call | When |\n|---|---|---|---|\n| `Cache.set` (def 749) | 772 | `store(value, read, key=key)` | every set |\n| `Cache.add` (def 964) | 992 | `store(value, read, key=key)` | during `add` |\n| `Cache.incr` (def 1018) | 1058 | `store(value, False, key=key)` | key is missing |\n| `Cache.incr` | 1072 | `store(value, False, key=key)` | key has expired |\n| `Cache.push` (def 1387) | 1449 | `store(value, read)` | no `key`, so it defaults to `UNKNOWN` |\n| `JSONDisk.store` (def 362) | 366 | `super().store(value, read, key=key)` | after its own processing of the value |\n\nSo the count is **5 functions** if you include `JSONDisk.store`, making 6 call sites.\n\n**Dispatch:** the `Cache` methods call `self._disk.store`, with `_disk` built at line 493 from the `disk=` argument. With a `JSONDisk`, they reach `Disk.store` through `JSONDisk.store`. A custom subclass that overrides `store` without calling `super()` would bypass it.\n\n**Indirect callers:**\n- `incr` only stores on the two paths above. Updating a live value (from line 1080) doesn't go through those calls.\n- `decr`, `__setitem__` and the higher-level wrappers can reach `store` through these `Cache` methods, but they aren't counted here.\n\nMy search of the Python, reST and Markdown files found no test that calls `store` directly.",
+ "is_error": false,
+ "num_turns": 5,
+ "permission_denials": [
+  {
+   "tool_name": "Bash",
+   "tool_use_id": "toolu_01R6iRgcp145mGK5sRGpFRTp",
+   "tool_input": {
+    "command": "awk '/^class |^    def |^def /{d=NR\": \"$0} (NR==366||NR==772||NR==992||NR==1058||NR==1072||NR==1449){print NR\" <- \"d}' diskcache/core.py; sed -n '360,367p;1040,1080p' diskcache/core.py"
+   }
+  }
+ ],
+ "stderr": "",
+ "raw": null
+}

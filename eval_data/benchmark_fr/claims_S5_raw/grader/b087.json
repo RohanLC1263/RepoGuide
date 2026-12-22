@@ -1,0 +1,24 @@
+{
+ "i": 87,
+ "repo": "ws",
+ "ids": [
+  "S5-1025",
+  "S5-1035",
+  "S5-0491",
+  "S5-0592",
+  "S5-1029",
+  "S5-1057",
+  "S5-1053",
+  "S5-0566",
+  "S5-1020",
+  "S5-1129",
+  "S5-1050",
+  "S5-1126"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 4,
+ "cost": 0.218179,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:489 `fin: true` in opts of send\"}\n{\"n\": 2, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:354-417 send calls getBlobData/enqueue/dispatch, never sendFrame; dispatch calls it at 508\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:14 `const { mask: applyMask, toBuffer } = require('./buffer-util')`\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:684 `closeTimeout: CLOSE_TIMEOUT` in initAsClient opts\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:369 `data = toBuffer(data)` in send\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:909 abortHandshake called in nested callback of initAsClient (also 931-1040)\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1121 `function abortHandshake(websocket, stream, message)`\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/validation.js:5 `const { hasBlob } = require('./constants')`\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:481 `sendAfterClose(this, data, cb)` in send\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:253,305,369,464 (ping, pong, send, getBlobData) and lib/websocket.js:1159 (sendAfterClose) = 5\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/receiver.js:63 `this._maxPayload = options.maxPayload | 0`\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:319,509,909,931,949,971,980,998,1011,1021,1032,1040 = 12 call sites\"}"
+}

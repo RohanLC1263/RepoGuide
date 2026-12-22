@@ -1,0 +1,19 @@
+{
+ "key": "A_td2",
+ "id": "td2",
+ "repo": "tinydb",
+ "condition": "A",
+ "question": "What calls `Table._update_table`?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What calls `Table._update_table`?",
+ "exit": 0,
+ "ms": 17299,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Table._update_table` (defined at `tinydb/table.py:804`) is called only from within `Table`, in `tinydb/table.py`:\n\n| Caller | Call line(s) | What the updater does |\n|---|---|---|\n| `__init__` | 114 | `table.clear()`, only if `persist_empty` is true and `_read_table()` is empty, so a new empty table gets saved |\n| `insert` | 175 | Adds one document; raises `ValueError` on a duplicate ID |\n| `insert_multiple` | 231 | Adds a batch of documents |\n| `update` | 479, 508, 527 | Updates by `doc_ids`, by `cond`, or all documents |\n| `update_multiple` | 579 | Applies each `(fields, cond)` pair |\n| `remove` | 662, 692 | Deletes by `doc_ids` or by `cond` |\n| `truncate` | 704 | `table.clear()`, then resets `_next_id` |\n\n**Indirect caller:** `upsert` (line 583) calls `self.update(...)` at line 615. If nothing matched, it then calls `self.insert(...)` at line 623. An upsert that inserts can therefore go through `_update_table` twice, meaning two storage writes when `upsert` was given a `cond`. With a `Document` whose ID is missing, `update` also writes before `insert` does.\n\nEach call reads the whole database, converts the table's IDs using `document_id_class`, runs the updater, writes everything back and clears the query cache (lines 818–854). If the updater raises, nothing is written.",
+ "is_error": false,
+ "num_turns": 3,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

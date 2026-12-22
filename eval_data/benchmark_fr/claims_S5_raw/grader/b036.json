@@ -1,0 +1,24 @@
+{
+ "i": 36,
+ "repo": "tinydb",
+ "ids": [
+  "S5-0482",
+  "S5-0414",
+  "S5-0919",
+  "S5-0390",
+  "S5-0941",
+  "S5-0403",
+  "S5-0955",
+  "S5-0453",
+  "S5-0950",
+  "S5-1314",
+  "S5-0404",
+  "S5-0976"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.1386184,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_queries.py:188 function added between HEAD~12 and HEAD (diff shows + line); subject is a test function\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:381 Query.search returns self._generate_test(...)\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/utils.py:106 def set in class LRUCache\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/__init__.py:29 from .storages import Storage, JSONStorage\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/database.py:85 default_storage_class = JSONStorage\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:218 def _generate_test( in class Query\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:835 self.document_id_class(doc_id) in _update_table body (def at line 804)\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/middlewares.py:108 def write(self, data) in class CachingMiddleware\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:192 and 195 isinstance(...) in updater nested in insert_multiple\"}\n{\"n\": 10, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:262-497 has 14 callers, not 13: __eq__, __ne__, __lt__, __le__, __gt__, __ge__, exists, matches, search, test, any, all, one_of, fragment\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:262-497 has 14 callers: __eq__, __ne__, __lt__, __le__, __gt__, __ge__, exists, matches, search, test, any, all, one_of, fragment\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:338 Query.exists returns self._generate_test(...)\"}"
+}

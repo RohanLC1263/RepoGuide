@@ -1,0 +1,19 @@
+{
+ "key": "A_dc2",
+ "id": "dc2",
+ "repo": "diskcache",
+ "condition": "A",
+ "question": "What are the default `size_limit`, `cull_limit` and `eviction_policy` in `DEFAULT_SETTINGS`?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What are the default `size_limit`, `cull_limit` and `eviction_policy` in `DEFAULT_SETTINGS`?",
+ "exit": 0,
+ "ms": 15480,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "The defaults are defined in `DEFAULT_SETTINGS`, which starts at `diskcache/core.py:48`:\n\n| Setting | Default | Line |\n|---|---|---|\n| `eviction_policy` | `'least-recently-stored'` | `core.py:51` |\n| `size_limit` | `2**30` (1,073,741,824 bytes, 1 GiB) | `core.py:52` |\n| `cull_limit` | `10` | `core.py:53` |\n\nWhere they're used:\n\n- **Initialization:** `Cache.__init__` copies the dict (`core.py:467`) before applying settings.\n- **Culling:** `cull_limit` caps how many items one cull pass removes, with expired items counted first (`core.py:878–905`). A value of `0` skips this culling. Policy-based eviction only happens once `volume()` reaches `size_limit` (`core.py:912`).\n- **`FanoutCache`:** `size_limit` is divided by the number of shards (`fanout.py:37–38`), so each shard gets a fraction of the total.\n- **Overrides:** the persistent structures in `persistent.py` (lines 88 and 722) create their `Cache` with `eviction_policy='none'`, as do two calls in `fanout.py` (lines 644 and 680).",
+ "is_error": false,
+ "num_turns": 2,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

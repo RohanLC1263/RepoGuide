@@ -1,0 +1,19 @@
+{
+ "key": "A_dc4",
+ "id": "dc4",
+ "repo": "diskcache",
+ "condition": "A",
+ "question": "Where is `memoize` defined? Is there more than one definition?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Where is `memoize` defined? Is there more than one definition?",
+ "exit": 0,
+ "ms": 25271,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "Yes. There are **three `def memoize` methods**, plus one alias. I found no module-level `memoize` function.\n\n| Where | What it is |\n|---|---|\n| `Cache.memoize`, `diskcache/core.py:1795` | The main implementation: `(name=None, typed=False, expire=None, tag=None, ignore=())` |\n| `DjangoCache.memoize`, `diskcache/djangocache.py:370` | A separate, nearly duplicate implementation: `(name=None, timeout=DEFAULT_TIMEOUT, version=None, typed=False, tag=None, ignore=())` |\n| `Index.memoize`, `diskcache/persistent.py:1154` | A thin wrapper. Line 1209 calls `self._cache.memoize(name, typed, ignore=ignore)`, so it exposes no `expire` or `tag` |\n| `FanoutCache.memoize`, `diskcache/fanout.py:687` | An alias, `FanoutCache.memoize = Cache.memoize`. The same function runs, but `self.get` and `self.set` resolve to `FanoutCache`'s methods |\n\n**How the two real implementations differ**\n- `Cache` stores a result only if `expire is None or expire > 0`.\n- `DjangoCache` stores it if `timeout` is `None`, `DEFAULT_TIMEOUT` or greater than 0. It also passes `version` to `get` and `set`.\n\nComments at `core.py:1860` and `djangocache.py:416` warn that the code is duplicated, so a fix to one probably belongs in both.\n\n**Related but separate:** `memoize_stampede` (`diskcache/recipes.py:358`) is a different decorator that protects against cache stampedes. It is exported from `diskcache/__init__.py`, and its comment at line 417 also notes code nearly identical to `Cache.memoize`.",
+ "is_error": false,
+ "num_turns": 3,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

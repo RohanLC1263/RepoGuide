@@ -1,0 +1,19 @@
+{
+ "key": "B_ws7",
+ "id": "ws7",
+ "repo": "ws",
+ "condition": "B",
+ "question": "What is the default `closeTimeout`, and what calls `setCloseTimer`?",
+ "prompt": "You are helping a developer understand the ws (Node.js WebSocket library, websockets/ws) project (the source repository at commit b54ca101). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What is the default `closeTimeout`, and what calls `setCloseTimer`?",
+ "exit": 0,
+ "ms": 13688,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**Default `closeTimeout`:** 30000 ms (30 s), defined as `CLOSE_TIMEOUT` in `lib/constants.js`. It can be overridden with the `closeTimeout` option on the `WebSocket` client or on `WebSocketServer`, and ends up in `websocket._closeTimeout`.\n\n**`setCloseTimer`:** a module-private helper in `lib/websocket.js`. It stores a timer in `websocket._closeTimer` that destroys `websocket._socket` after `_closeTimeout`, so a peer that never completes the closing handshake can't keep the connection open.\n\nAs I recall it, its direct caller is `WebSocket.prototype.close()`. After setting `readyState` to `CLOSING`, `close()` calls `this._sender.close(...)` and then `setCloseTimer(this)`. The timer therefore starts without waiting for the close frame to be flushed.\n\nPaths that reach it indirectly through `close()` include:\n- `receiverOnConclude()`, when the peer sends a close frame\n- `receiverOnError()`, on a protocol error\n- `WebSocketServer.prototype.close()` does **not** close existing clients, so it doesn't trigger the timer by itself.\n\n`close()` returns early without arming the timer if the socket is already `CLOSED` or `CLOSING`, or is still `CONNECTING` (that case goes to `abortHandshake()`). `terminate()` destroys the socket directly and doesn't use it. `socketOnClose()` clears the timer with `clearTimeout(this[kWebSocket]._closeTimer)`.\n\nThis is from memory, not checked against commit b54ca101, so I've left out line numbers. To confirm the callers, search `lib/websocket.js` for `setCloseTimer(`.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

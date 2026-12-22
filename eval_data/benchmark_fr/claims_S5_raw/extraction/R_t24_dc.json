@@ -1,0 +1,7 @@
+{
+ "key": "R_t24_dc",
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "text": "[\n{\"type\":\"count\",\"subject\":\"get\",\"relation\":\"definitions\",\"count\":6,\"source_text\":\"| H06 `get_impact get` (diskcache) | `ambiguous_subject` | pass (6 definitions, first 4 with callers, the rest named) |\"},\n{\"type\":\"value_of\",\"subject\":\"size limit\",\"value\":\"2**30\",\"scope\":\"diskcache/core.py\",\"source_text\":\"| dc_num_1 \\\"default size limit of a diskcache Cache?\\\" | value | `partial`: `2**30` at diskcache/core.py:52 (comment \\\"1gb\\\"), plus the computed fanout default. Right. |\"},\n{\"type\":\"value_of\",\"subject\":\"timeout\",\"value\":\"0.010\",\"scope\":\"FanoutCache\",\"source_text\":\"| M02 \\\"default timeout of FanoutCache\\\" | `0.010` for the cache, `60` for `FanoutCache.cache()` | No: each value says which function it belongs to. |\"},\n{\"type\":\"value_of\",\"subject\":\"timeout\",\"value\":\"60\",\"scope\":\"FanoutCache.cache\",\"source_text\":\"| M02 \\\"default timeout of FanoutCache\\\" | `0.010` for the cache, `60` for `FanoutCache.cache()` | No: each value says which function it belongs to. |\"},\n{\"type\":\"count\",\"subject\":\"DEFAULT_TIMEOUT\",\"relation\":\"definitions\",\"count\":2,\"source_text\":\"| C06 `DEFAULT_TIMEOUT` (typed) | set twice, \\\"depends on which branch runs\\\" | No: lines 8 (import inside `try`) and 11 (`except ImportError`) are exactly that. |\"}\n]"
+}

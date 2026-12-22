@@ -1,0 +1,24 @@
+{
+ "i": 101,
+ "repo": "axios",
+ "ids": [
+  "S5-0033",
+  "S5-1173",
+  "S5-0023",
+  "S5-1177",
+  "S5-0010",
+  "S5-0659",
+  "S5-1172",
+  "S5-1163",
+  "S5-0051",
+  "S5-0645",
+  "S5-0006",
+  "S5-0646"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.17486819999999997,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/adapters/fetch.js:214 const hasMaxBodyLength = ...\"}\n{\"n\": 2, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"lib/core/Axios.js:261-272 body calls only this.request, mergeConfig, utils.hasOwnProp; `own` has several definitions (fetch.js:215, http.js:514, defaults/index.js:11, resolveConfig.js:30), none in Axios.js\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:86 return Promise.reject(reason) in nested onAdapterRejection\"}\n{\"n\": 4, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:39 async request(configOrUrl, config); line 46 is Error.captureStackTrace\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:34 export default function dispatchRequest(config)\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/helpers/resolveConfig.js:45 buildFullPath(baseURL, url, allowAbsoluteUrls, newConfig)\"}\n{\"n\": 7, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"lib/helpers/resolveConfig.js:20 and lib/adapters/fetch.js:30 both define encodeUTF8; neither calls mergeConfig\"}\n{\"n\": 8, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/buildFullPath.js:82 called from buildFullPath; redactSensitiveURLParts (line 40) does not call it\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/helpers/resolveConfig.js:45 buildFullPath(...) called inside resolveConfig in this file\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/dispatchRequest.js:86 return Promise.reject(reason) in nested onAdapterRejection\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/helpers/resolveConfig.js:45 resolveConfig body calls buildFullPath(...)\"}\n{\"n\": 12, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:39-80 request only calls this._request; dispatchRequest.call is in _request at lines 224 and 237\"}"
+}

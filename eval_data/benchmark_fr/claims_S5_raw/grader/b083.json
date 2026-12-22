@@ -1,0 +1,24 @@
+{
+ "i": 83,
+ "repo": "ws",
+ "ids": [
+  "S5-0552",
+  "S5-0524",
+  "S5-1005",
+  "S5-0545",
+  "S5-1085",
+  "S5-0511",
+  "S5-0607",
+  "S5-0589",
+  "S5-1111",
+  "S5-1051",
+  "S5-0587",
+  "S5-1073"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.11357620000000002,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1121 function abortHandshake(websocket, stream, message)\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:539 dequeue() { method in class Sender\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/buffer-util.js:87 function toBuffer(data)\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:680 function initAsClient(...)\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/constants.js:10 CLOSE_TIMEOUT: 30000 in module.exports object\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1159 toBuffer(data).length inside sendAfterClose\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:697 protocols: undefined in opts of initAsClient\"}\n{\"n\": 8, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"lib/websocket.js:684 and lib/websocket-server.js:79 both write closeTimeout: CLOSE_TIMEOUT, not the literal (constant is 30000 at lib/constants.js:10); two definitions, no file given\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:187 close(code, data, mask, cb) in class Sender\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/receiver.js:438 haveLength(cb) method\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1247 this[kWebSocket].emitClose() inside receiverOnFinish\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"test/sender.test.js:8 require('../lib/constants'); claim is about a test file\"}"
+}

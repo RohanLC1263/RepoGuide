@@ -1,0 +1,24 @@
+{
+ "i": 35,
+ "repo": "tinydb",
+ "ids": [
+  "S5-0423",
+  "S5-0477",
+  "S5-0964",
+  "S5-0471",
+  "S5-0928",
+  "S5-0446",
+  "S5-0380",
+  "S5-1312",
+  "S5-0937",
+  "S5-0371",
+  "S5-0402",
+  "S5-0965"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 6,
+ "cost": 0.231871,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:515 map has no _generate_test call; last call is at line 497\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/queries.py:383 signature changed to Callable[..., bool], docstring also changed in HEAD~12..HEAD\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/test_storages.py:9 from tinydb.storages import JSONStorage, MemoryStorage, Storage, touch; test file\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/utils.py:96-104 body changed to use _missing sentinel and cast in HEAD~12..HEAD\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:662 and 692 self._update_table(updater) in remove\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/database.py:251 def __getattr__(self, name)\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tinydb/table.py:221,497,519,565,683 table.keys() in some updaters; several updater definitions (164,188,468,...), ambiguous\"}\n{\"n\": 8, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"git grep search_v2 finds no match in the repository\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tinydb/table.py:840 updater(table); updater is a callback parameter, target decided at run time\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/table.py:179 def insert_multiple\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"tinydb/middlewares.py:5-7 imports only Optional and Storage\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"tests/conftest.py:8 from tinydb.storages import MemoryStorage; test file\"}"
+}

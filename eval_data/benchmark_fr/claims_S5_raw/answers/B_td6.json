@@ -1,0 +1,19 @@
+{
+ "key": "B_td6",
+ "id": "td6",
+ "repo": "tinydb",
+ "condition": "B",
+ "question": "What calls `Query._generate_test`, and how many callers does it have?",
+ "prompt": "You are helping a developer understand the TinyDB (Python document database, msiemens/tinydb) project (the source repository at commit edff96ae). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What calls `Query._generate_test`, and how many callers does it have?",
+ "exit": 0,
+ "ms": 15776,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Query._generate_test` (in `tinydb/queries.py`) has **14 callers**, all of them methods on `Query`:\n\n| Group | Methods |\n|---|---|\n| Comparisons (6) | `__eq__`, `__ne__`, `__lt__`, `__le__`, `__gt__`, `__ge__` |\n| Existence and regex (3) | `exists`, `matches`, `search` |\n| Custom predicate (1) | `test` |\n| Collection tests (3) | `any`, `all`, `one_of` |\n| Fragment (1) | `fragment` |\n\nEach builds a predicate and a hash tuple, such as `('==', self._path, freeze(rhs))`, and passes both to `_generate_test`. That wraps the predicate in a `runner` that walks `self._path` through the document, returning `False` if resolution raises `KeyError` or `TypeError`. It returns a `QueryInstance`.\n\n`_generate_test` also rejects an empty query path by raising `RuntimeError('Query has no path')`, unless `allow_empty_path=True`. As I recall, `fragment` is the caller that passes that flag, so it can match against the whole document.\n\nRelated methods that **don't** call it:\n- `noop` constructs a `QueryInstance` directly.\n- `map`, `__getattr__` and `__getitem__` extend the path and return a new `Query`.\n- `&`, `|` and `~` are defined on `QueryInstance` and combine existing instances.\n\nThis is from memory of the source, not a check of commit `edff96ae`, so I've left out line numbers. To verify the count, run `grep -n \"_generate_test\" tinydb/queries.py`. You should see the definition plus the call sites.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

@@ -1,0 +1,7 @@
+{
+ "key": "B_ax3",
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "text": "[{\"type\":\"defined_in\",\"subject\":\"defaults\",\"file\":\"lib/defaults/index.js\",\"source_text\":\"The defaults are set in the `defaults` object in `lib/defaults/index.js`:\"},{\"type\":\"value_of\",\"subject\":\"timeout\",\"value\":\"0\",\"scope\":\"defaults\",\"source_text\":\"| `timeout` | `0` | No timeout (value is in milliseconds) |\"},{\"type\":\"value_of\",\"subject\":\"maxContentLength\",\"value\":\"-1\",\"scope\":\"defaults\",\"source_text\":\"| `maxContentLength` | `-1` | No limit on response size |\"},{\"type\":\"value_of\",\"subject\":\"maxBodyLength\",\"value\":\"-1\",\"scope\":\"defaults\",\"source_text\":\"| `maxBodyLength` | `-1` | No limit on request body size |\"},{\"type\":\"defined_in\",\"subject\":\"httpAdapter\",\"file\":\"lib/adapters/http.js\",\"source_text\":\"- **Node (`lib/adapters/http.js`, `httpAdapter`):** `maxContentLength` and `maxBodyLength` are enforced only when greater than `-1`.\"},{\"type\":\"value_of\",\"subject\":\"options.maxBodyLength\",\"value\":\"Infinity\",\"scope\":\"httpAdapter\",\"source_text\":\"When `maxBodyLength` is `-1`, the adapter sets `options.maxBodyLength = Infinity`, so `follow-redirects` doesn't apply its own 10 MB cap.\"}]"
+}

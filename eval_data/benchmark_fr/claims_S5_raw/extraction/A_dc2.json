@@ -1,0 +1,7 @@
+{
+ "key": "A_dc2",
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "text": "[{\"type\":\"defined_in\",\"subject\":\"DEFAULT_SETTINGS\",\"file\":\"diskcache/core.py\",\"line\":48,\"source_text\":\"The defaults are defined in `DEFAULT_SETTINGS`, which starts at `diskcache/core.py:48`:\"},{\"type\":\"value_of\",\"subject\":\"eviction_policy\",\"value\":\"'least-recently-stored'\",\"scope\":\"DEFAULT_SETTINGS\",\"source_text\":\"| `eviction_policy` | `'least-recently-stored'` | `core.py:51` |\"},{\"type\":\"value_of\",\"subject\":\"size_limit\",\"value\":\"2**30\",\"scope\":\"DEFAULT_SETTINGS\",\"source_text\":\"| `size_limit` | `2**30` (1,073,741,824 bytes, 1 GiB) | `core.py:52` |\"},{\"type\":\"value_of\",\"subject\":\"cull_limit\",\"value\":\"10\",\"scope\":\"DEFAULT_SETTINGS\",\"source_text\":\"| `cull_limit` | `10` | `core.py:53` |\"},{\"type\":\"value_of\",\"subject\":\"eviction_policy\",\"value\":\"'none'\",\"scope\":\"persistent.py\",\"source_text\":\"- **Overrides:** the persistent structures in `persistent.py` (lines 88 and 722) create their `Cache` with `eviction_policy='none'`, as do two calls in `fanout.py` (lines 644 and 680).\"},{\"type\":\"value_of\",\"subject\":\"eviction_policy\",\"value\":\"'none'\",\"scope\":\"fanout.py\",\"source_text\":\"- **Overrides:** the persistent structures in `persistent.py` (lines 88 and 722) create their `Cache` with `eviction_policy='none'`, as do two calls in `fanout.py` (lines 644 and 680).\"}]"
+}

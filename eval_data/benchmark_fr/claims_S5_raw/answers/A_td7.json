@@ -1,0 +1,19 @@
+{
+ "key": "A_td7",
+ "id": "td7",
+ "repo": "tinydb",
+ "condition": "A",
+ "question": "What does `Table.search` call, and where is `Table` defined?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What does `Table.search` call, and where is `Table` defined?",
+ "exit": 0,
+ "ms": 18922,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Table` is defined at `tinydb/table.py:35`. `database.py:9` imports it, and `database.py:75` sets it as `TinyDB.table_class`, so you can swap in a subclass.\n\n`Table.search(cond)` (`table.py:249`) does this:\n\n1. **Checks the cache:** `self._query_cache.get(cond)` (line 265). On a hit it returns a shallow copy, `cached_results[:]`, and calls nothing below.\n2. **Reads the table:** `self._read_table()` (line 274, defined at line 779). This calls `self._storage.read()` and returns `tables[self.name]`, or `{}` if the database is empty or the table doesn't exist.\n3. **Filters:** it calls `cond(doc)` on each document (line 275).\n4. **Wraps matches:** `self.document_class(doc, self.document_id_class(doc_id))` (line 273).\n5. **Checks cacheability:** `getattr(cond, 'is_cacheable', lambda: True)`, then calls the result (lines 291–293).\n6. **Stores the result:** if cacheable, `self._query_cache[cond] = docs[:]` (line 295). It then returns `docs`.\n\n**Callers inside the package:** `Table.count` calls `self.search(cond)` (line 716). `TinyDB.__getattr__` (`database.py:251`) handles attributes `TinyDB` doesn't define, which is how `db.search(...)` reaches the default table.\n\nThe returned list is a copy, but the documents in it are shared with the cache. As the docstring warns, mutating one affects later identical searches.",
+ "is_error": false,
+ "num_turns": 5,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

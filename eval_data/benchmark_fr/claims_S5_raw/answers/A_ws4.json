@@ -1,0 +1,27 @@
+{
+ "key": "A_ws4",
+ "id": "ws4",
+ "repo": "ws",
+ "condition": "A",
+ "question": "What calls `abortHandshake`, and in which files?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What calls `abortHandshake`, and in which files?",
+ "exit": 0,
+ "ms": 24079,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "There are **two separate, module-private functions** named `abortHandshake`.\n\n### Client: `lib/websocket.js:1121`, `abortHandshake(websocket, stream, message)`\nIt sets `CLOSING`, then aborts the request or destroys the socket, so that an error is emitted.\n\n| Caller | Line: message or condition |\n|---|---|\n| `WebSocket#close()` | 319: closed while `CONNECTING` |\n| `WebSocket#terminate()` | 509: same message |\n| `initAsClient`, `req.on('timeout')` | 909: handshake timed out |\n| `initAsClient`, `req.on('response')` | 931: maximum redirects exceeded |\n| | 949: unexpected response, if there's no `'unexpected-response'` listener |\n| `initAsClient`, `req.on('upgrade')` | 971: invalid `Upgrade` header |\n| | 980: invalid `Sec-WebSocket-Accept` |\n| | 998: subprotocol mismatch |\n| | 1011, 1021, 1032, 1040: bad or unrequested extensions |\n\nLines 319–949 pass the `ClientRequest`; lines 971–1040 pass the socket.\n\n### Server: `lib/websocket-server.js:505`, `abortHandshake(socket, code, message, headers)`\nIt writes an HTTP error response and ends the socket.\n\n- **`handleUpgrade()`**:\n  - 278: `shouldHandle()` returned false (400)\n  - 337: async `verifyClient` rejected (`code || 401`)\n  - 353: sync `verifyClient` rejected (401)\n- **`completeUpgrade()`**: 385, server is closing or closed (503)\n- **`abortHandshakeOrEmitwsClientError()`**: 560, only if there's no `'wsClientError'` listener\n\nThat wrapper is called from `handleUpgrade()` at:\n- 253: method (405)\n- 259: `Upgrade` header (400)\n- 265: key (400)\n- 271: version (400)\n- 290: subprotocol header (400)\n- 318: extensions header (400)\n\nThe direct calls at 278, 337, 353 and 385 never emit `'wsClientError'`.",
+ "is_error": false,
+ "num_turns": 6,
+ "permission_denials": [
+  {
+   "tool_name": "Bash",
+   "tool_use_id": "toolu_017msZY8xX6tzUQ7mtcgGxzg",
+   "tool_input": {
+    "command": "awk 'FNR==1{f=\"\"} /^(async )?function |^class |^  (static )?(async )?[A-Za-z_]+\\(.*(\\{|$)|\\.on\\(|\\.once\\(|=> \\{$/{f=FNR\": \"$0} /abortHandshake(OrEmitwsClientError)?\\(|^ +abortHandshake/{print FILENAME\":\"FNR\" <- \"f}' lib/websocket.js lib/websocket-server.js; sed -n 300,345p lib/websocket-server.js; sed -n 305,322p lib/websocket.js; sed -n 500,565p lib/websocket-server.js; sed -n 1110,1145p lib/websocket.js"
+   }
+  }
+ ],
+ "stderr": "",
+ "raw": null
+}

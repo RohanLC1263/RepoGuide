@@ -1,0 +1,19 @@
+{
+ "key": "A_dc8",
+ "id": "dc8",
+ "repo": "diskcache",
+ "condition": "A",
+ "question": "Which functions or methods changed in the last 10 commits (`HEAD~10..HEAD`)?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Which functions or methods changed in the last 10 commits (`HEAD~10..HEAD`)?",
+ "exit": 0,
+ "ms": 14423,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "Four library methods changed, and three tests were added.\n\n**Library code**\n\n| Method | Change |\n|---|---|\n| `Cache.__init__` (`diskcache/core.py:420`) | Applies `str(directory)`, so `pathlib.Path` works. Also makes `Cache_expire_time` a partial index (`WHERE expire_time IS NOT NULL`). |\n| `Cache.peek` (`core.py:1606`) | Bug fix (#288): removed a `finally` block that called `self._disk.remove(name)`. Peeking a file-backed value deleted its file, even though the row stayed. |\n| `Cache.create_tag_index` (`core.py:2022`) | `Cache_tag_rowid` is now partial (`WHERE tag IS NOT NULL`). |\n| `FanoutCache.__init__` (`diskcache/fanout.py:19`) | Applies `str(directory)` for `Path` support. |\n\nThe `peek` fix reaches callers in `diskcache/persistent.py`: `Deque.peek` (calls it at line 452) and `Deque.peekleft` (line 478).\n\nBoth index statements still use `IF NOT EXISTS`, so existing databases keep their old full indexes unless those are dropped and recreated.\n\n**New tests**\n- `test_init_path` in `tests/test_core.py`\n- `test_init_path` in `tests/test_fanout.py`\n- `test_peek` in `tests/test_deque.py`, using a 100,000-byte value\n\nThe other changes in the range are version strings in `diskcache/__init__.py` (now 5.6.3), `docs/tutorial.rst` and `.github/workflows/release.yml`.",
+ "is_error": false,
+ "num_turns": 3,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

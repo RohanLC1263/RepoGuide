@@ -1,0 +1,19 @@
+{
+ "key": "A_dc1",
+ "id": "dc1",
+ "repo": "diskcache",
+ "condition": "A",
+ "question": "Where is `Cache.cull` defined, and what calls it?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Where is `Cache.cull` defined, and what calls it?",
+ "exit": 0,
+ "ms": 24967,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Cache.cull(self, retry=False)` is defined at `diskcache/core.py:2101`. It first calls `self.expire(now)`, then deletes items in batches of 10, following the eviction policy, while `volume() > size_limit`. If the policy's `'cull'` query is `None`, it returns 0 at that point, even if `expire` removed items.\n\n**Library callers**\n- **`FanoutCache.cull`** (`diskcache/fanout.py:456`) calls it indirectly. It runs `self._remove('cull', retry=retry)` (line 466), and `_remove` (line 480) uses `getattr(shard, name)` to call `cull` on each shard. A text search for `.cull(` misses this path.\n- **`DjangoCache.cull`** (`diskcache/djangocache.py:339`) calls `self._cache.cull()` (line 345). `_cache` is a `FanoutCache`, so this reaches `Cache.cull` through the path above.\n\n`_remove` retries a shard after any `Timeout` until it succeeds, even with `retry=False`. This differs from the \"fails silently\" wording in the `FanoutCache.cull` docstring.\n\n**Tests**\n- `tests/test_core.py`: lines 1094, 1109, 1124, 1139, 1151, 1301, 1309\n- `tests/test_fanout.py`: lines 405, 421 (via `FanoutCache`)\n- `tests/test_djangocache.py`: line 1019\n\n**Not the same as `Cache._cull`**\n\nOrdinary writes don't call `cull`. They call the private `_cull` (`core.py:877`), from:\n- `set` (line 810)\n- `add` (1014)\n- `incr` (1062, 1076)\n- `push` (1483)\n\nSo a full `cull` runs only when something calls it explicitly. I found no automatic caller in the library.",
+ "is_error": false,
+ "num_turns": 3,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

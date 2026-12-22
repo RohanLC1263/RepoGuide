@@ -1,0 +1,7 @@
+{
+ "key": "A_ax7",
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "text": "[\n  {\"type\":\"exists\",\"subject\":\"retryRequest\",\"kind\":\"function\",\"negated\":true,\"source_text\":\"**No, axios has no `retryRequest` function, and it doesn't retry failed requests automatically.**\"},\n  {\"type\":\"defined_in\",\"subject\":\"Axios.request\",\"file\":\"lib/core/Axios.js\",\"line\":39,\"source_text\":\"`Axios.request` (`lib/core/Axios.js:39`) merges the config again (line 92) and builds a new interceptor chain ending in `dispatchRequest` (`lib/core/dispatchRequest.js:34`).\"},\n  {\"type\":\"defined_in\",\"subject\":\"dispatchRequest\",\"file\":\"lib/core/dispatchRequest.js\",\"line\":34,\"source_text\":\"`Axios.request` (`lib/core/Axios.js:39`) merges the config again (line 92) and builds a new interceptor chain ending in `dispatchRequest` (`lib/core/dispatchRequest.js:34`).\"},\n  {\"type\":\"defined_in\",\"subject\":\"mergeConfig\",\"file\":\"lib/core/mergeConfig.js\",\"line\":28,\"source_text\":\"`mergeConfig` (`lib/core/mergeConfig.js:28`) keeps custom keys such as `_retryCount` through its default `mergeDeepProperties` strategy, so the counter persists.\"}\n]"
+}

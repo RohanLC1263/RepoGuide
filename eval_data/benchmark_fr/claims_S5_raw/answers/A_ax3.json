@@ -1,0 +1,19 @@
+{
+ "key": "A_ax3",
+ "id": "ax3",
+ "repo": "axios",
+ "condition": "A",
+ "question": "What are the default `timeout`, `maxContentLength` and `maxBodyLength` in the axios defaults?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What are the default `timeout`, `maxContentLength` and `maxBodyLength` in the axios defaults?",
+ "exit": 0,
+ "ms": 17128,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "From `lib/defaults/index.js`:\n\n| Option | Default | Line | Meaning |\n|---|---|---|---|\n| `timeout` | `0` | 148 | No timeout is created (milliseconds otherwise) |\n| `maxContentLength` | `-1` | 153 | No limit on response size |\n| `maxBodyLength` | `-1` | 154 | No limit on request body size |\n\n**How the adapters treat these values:**\n- **Size limits, HTTP adapter** (`lib/adapters/http.js`): limits apply only when the value is `> -1`, for example at lines 664, 792, 1143 and 1176. So `0` is a real zero-byte limit, not \"unlimited\". When `maxBodyLength` is `-1`, line 1042 sets the transport's `options.maxBodyLength` to `Infinity`.\n- **Size limits, fetch adapter** (`lib/adapters/fetch.js:213-214`): `hasMaxContentLength` and `hasMaxBodyLength` require a number `> -1`.\n- **Timeout:** the HTTP adapter sets one only if `own('timeout')` is truthy (`http.js:1301`). The XHR adapter assigns it straight to `request.timeout` (`xhr.js:40`), where `0` means none. In `composeSignals.js`, used for the fetch path, a `0` timeout starts no timer (line 30).\n\nIn `lib/core/mergeConfig.js` (lines 126, 137, 138), all three use `defaultToConfig2`: your request or instance value overrides the default.\n\nSince the defaults are unlimited, consider setting explicit values if you request untrusted servers or accept large user-supplied uploads.",
+ "is_error": false,
+ "num_turns": 2,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

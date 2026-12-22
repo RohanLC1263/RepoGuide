@@ -1,0 +1,19 @@
+{
+ "key": "A_td5",
+ "id": "td5",
+ "repo": "tinydb",
+ "condition": "A",
+ "question": "Which files import `JSONStorage` or `storages.py`?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Which files import `JSONStorage` or `storages.py`?",
+ "exit": 0,
+ "ms": 19028,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**Library code (`tinydb/`)**\n\n| File | Line | Import |\n|---|---|---|\n| `__init__.py` | 29 | `from .storages import Storage, JSONStorage` (both re-exported in `__all__`, line 33) |\n| `database.py` | 7 | `from . import JSONStorage` (indirect, via the package) |\n| `database.py` | 8 | `from .storages import Storage` |\n| `table.py` | 16 | `from .storages import Storage` |\n\n`database.py` uses `JSONStorage` as `TinyDB.default_storage_class` (line 85).\n\n**Tests (`tests/`)**\n\n| File | Line | Imports from `storages.py` or `JSONStorage` |\n|---|---|---|\n| `conftest.py` | 8 | `MemoryStorage` |\n| `conftest.py` | 9 | `JSONStorage` (with `TinyDB`, from `tinydb`) |\n| `test_middlewares.py` | 7 | `MemoryStorage`, `JSONStorage` |\n| `test_storages.py` | 9 | `JSONStorage`, `MemoryStorage`, `Storage`, `touch` |\n| `test_tinydb.py` | 8 | `MemoryStorage`, `JSONStorage` |\n| `test_queries.py` | 194 | `MemoryStorage` (local import) |\n\n**Documentation examples (not executed as module imports)**\n- `README.rst:119`: `JSONStorage`\n- `docs/usage.rst:665`: `JSONStorage`\n- `docs/usage.rst:628`: `MemoryStorage`\n- `tinydb/__init__.py:13`: `MemoryStorage`, in the module docstring\n\nMy search found no import of either in `tinydb/middlewares.py`.",
+ "is_error": false,
+ "num_turns": 2,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

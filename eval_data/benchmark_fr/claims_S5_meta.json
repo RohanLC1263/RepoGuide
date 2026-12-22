@@ -1,0 +1,257 @@
+{
+ "claims": 1315,
+ "true": 1110,
+ "false": 205,
+ "by_condition": {
+  "A": 620,
+  "B": 474,
+  "report": 35,
+  "synthetic": 186
+ },
+ "per_type": {
+  "defined_in": {
+   "claims": 276,
+   "true": 243,
+   "false": 33,
+   "true_checkable": 234,
+   "false_checkable": 32,
+   "real_false": 8,
+   "synthetic_false": 25
+  },
+  "called_by": {
+   "claims": 230,
+   "true": 200,
+   "false": 30,
+   "true_checkable": 159,
+   "false_checkable": 10,
+   "real_false": 6,
+   "synthetic_false": 24
+  },
+  "calls": {
+   "claims": 374,
+   "true": 337,
+   "false": 37,
+   "true_checkable": 196,
+   "false_checkable": 16,
+   "real_false": 13,
+   "synthetic_false": 24
+  },
+  "value_of": {
+   "claims": 137,
+   "true": 105,
+   "false": 32,
+   "true_checkable": 91,
+   "false_checkable": 26,
+   "real_false": 7,
+   "synthetic_false": 25
+  },
+  "imports": {
+   "claims": 105,
+   "true": 91,
+   "false": 14,
+   "true_checkable": 66,
+   "false_checkable": 13,
+   "real_false": 1,
+   "synthetic_false": 13
+  },
+  "count": {
+   "claims": 63,
+   "true": 31,
+   "false": 32,
+   "true_checkable": 20,
+   "false_checkable": 19,
+   "real_false": 9,
+   "synthetic_false": 23
+  },
+  "exists": {
+   "claims": 36,
+   "true": 32,
+   "false": 4,
+   "true_checkable": 17,
+   "false_checkable": 4,
+   "real_false": 0,
+   "synthetic_false": 4
+  },
+  "changed": {
+   "claims": 94,
+   "true": 71,
+   "false": 23,
+   "true_checkable": 36,
+   "false_checkable": 16,
+   "real_false": 2,
+   "synthetic_false": 21
+  }
+ },
+ "primary_labels_sha256_before_grader_read": "1cbc3314d0ac34ec7732843e46761a3406a75dccc49c5e10c31b62c3f6bc7400",
+ "agreement_primary_vs_grader_before_adjudication": {
+  "overall": {
+   "truth": {
+    "n": 1315,
+    "raw": 0.989,
+    "kappa": 0.961
+   },
+   "checkable": {
+    "n": 1315,
+    "raw": 0.85,
+    "kappa": 0.553
+   }
+  },
+  "defined_in": {
+   "truth": {
+    "n": 276,
+    "raw": 1,
+    "kappa": 1
+   },
+   "checkable": {
+    "n": 276,
+    "raw": 0.996,
+    "kappa": 0.951
+   }
+  },
+  "called_by": {
+   "truth": {
+    "n": 230,
+    "raw": 0.987,
+    "kappa": 0.945
+   },
+   "checkable": {
+    "n": 230,
+    "raw": 0.874,
+    "kappa": 0.616
+   }
+  },
+  "calls": {
+   "truth": {
+    "n": 374,
+    "raw": 0.997,
+    "kappa": 0.985
+   },
+   "checkable": {
+    "n": 374,
+    "raw": 0.695,
+    "kappa": 0.311
+   }
+  },
+  "value_of": {
+   "truth": {
+    "n": 137,
+    "raw": 0.993,
+    "kappa": 0.979
+   },
+   "checkable": {
+    "n": 137,
+    "raw": 0.876,
+    "kappa": 0.395
+   }
+  },
+  "imports": {
+   "truth": {
+    "n": 105,
+    "raw": 0.962,
+    "kappa": 0.853
+   },
+   "checkable": {
+    "n": 105,
+    "raw": 0.943,
+    "kappa": 0.843
+   }
+  },
+  "count": {
+   "truth": {
+    "n": 63,
+    "raw": 1,
+    "kappa": 1
+   },
+   "checkable": {
+    "n": 63,
+    "raw": 0.857,
+    "kappa": 0.674
+   }
+  },
+  "exists": {
+   "truth": {
+    "n": 36,
+    "raw": 0.972,
+    "kappa": 0.873
+   },
+   "checkable": {
+    "n": 36,
+    "raw": 0.972,
+    "kappa": 0.942
+   }
+  },
+  "changed": {
+   "truth": {
+    "n": 94,
+    "raw": 0.957,
+    "kappa": 0.891
+   },
+   "checkable": {
+    "n": 94,
+    "raw": 0.787,
+    "kappa": 0.552
+   }
+  }
+ },
+ "disagreements": 202,
+ "changed_by_adjudication": 40,
+ "owner_spot_check_seed_2026": [
+  "S5-0024",
+  "S5-0098",
+  "S5-0106",
+  "S5-0209",
+  "S5-0366",
+  "S5-0378",
+  "S5-0394",
+  "S5-0400",
+  "S5-0577",
+  "S5-0615",
+  "S5-0719",
+  "S5-0748",
+  "S5-0868",
+  "S5-0895",
+  "S5-0923",
+  "S5-0975",
+  "S5-0982",
+  "S5-1005",
+  "S5-1059",
+  "S5-1065"
+ ],
+ "outside_grader_seed_3030": [
+  "S5-0070",
+  "S5-0123",
+  "S5-0150",
+  "S5-0171",
+  "S5-0172",
+  "S5-0177",
+  "S5-0266",
+  "S5-0288",
+  "S5-0304",
+  "S5-0307",
+  "S5-0346",
+  "S5-0369",
+  "S5-0370",
+  "S5-0446",
+  "S5-0467",
+  "S5-0484",
+  "S5-0491",
+  "S5-0625",
+  "S5-0650",
+  "S5-0692",
+  "S5-0724",
+  "S5-0745",
+  "S5-0833",
+  "S5-0941",
+  "S5-1012",
+  "S5-1083",
+  "S5-1208",
+  "S5-1235",
+  "S5-1263",
+  "S5-1278"
+ ],
+ "versions": {
+  "claude_cli": "2.1.355",
+  "answer_model": "claude-sonnet-5-6 (alias sonnet)",
+  "extraction_and_grader_model": "claude-opus-5-6 (alias opus)"
+ }
+}

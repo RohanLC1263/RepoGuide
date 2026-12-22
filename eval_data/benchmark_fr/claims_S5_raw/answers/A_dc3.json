@@ -1,0 +1,19 @@
+{
+ "key": "A_dc3",
+ "id": "dc3",
+ "repo": "diskcache",
+ "condition": "A",
+ "question": "What does `FanoutCache.set` call?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What does `FanoutCache.set` call?",
+ "exit": 0,
+ "ms": 21710,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`FanoutCache.set` (`diskcache/fanout.py:102-126`) makes two calls, choosing a shard between them:\n\n1. **`self._hash(key)`** (line 121). This is shard 0's `disk.hash`, bound in `__init__` (line 53), so by default it's `Disk.hash` (`core.py:118`).\n   - `hash` calls `self.put(key)`, then applies `zlib.adler32` to bytes, str or float keys (floats are packed with `struct.pack` first), or takes `key % 0xFFFFFFFF` for ints.\n   - With `JSONDisk`, `put` is overridden (`core.py:353`), so the hash is computed on compressed JSON.\n\n   The shard is `self._shards[hash % self._count]`.\n\n2. **`shard.set(key, value, expire, read, tag, retry)`** (line 124), which is `Cache.set` (`core.py:749`). It calls:\n   - `time.time()`\n   - `self._disk.put(key)`, the key's second conversion\n   - `self._disk.store(value, read, key=key)`\n   - `self._transact(retry, filename)`, and inside that transaction:\n     - a `SELECT` for an existing row\n     - if found, `cleanup(old_filename)` and `self._row_update(...)`\n     - otherwise, `self._row_insert(...)`\n     - `self._cull(now, sql, cleanup)`\n\n**Errors:** `FanoutCache.set` catches `Timeout` and returns `False`, whereas `Cache.set` lets it raise. On success it returns `True`.\n\n**A docstring mismatch:** `FanoutCache.__setitem__` (line 128) says it calls `FanoutCache.set` with `retry=True`. It actually hashes the key itself and does `shard[key] = value` (line 139), going through `Cache.__setitem__` (`core.py:814`) instead.",
+ "is_error": false,
+ "num_turns": 5,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

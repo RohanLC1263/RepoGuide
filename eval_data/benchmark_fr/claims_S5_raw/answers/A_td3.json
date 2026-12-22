@@ -1,0 +1,19 @@
+{
+ "key": "A_td3",
+ "id": "td3",
+ "repo": "tinydb",
+ "condition": "A",
+ "question": "What is the default storage class of `TinyDB`, and what is the default table name?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What is the default storage class of `TinyDB`, and what is the default table name?",
+ "exit": 0,
+ "ms": 16835,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "- **Default storage class:** `JSONStorage` (from `tinydb/storages.py`), set as the class attribute `TinyDB.default_storage_class` at `tinydb/database.py:85`.\n- **Default table name:** `'_default'`, set as `TinyDB.default_table_name` at `tinydb/database.py:80`.\n\n**How they're used**\n\n- `TinyDB.__init__` runs `kwargs.pop('storage', self.default_storage_class)` (`database.py:92`), then calls `storage(*args, **kwargs)` (line 95). So `TinyDB('db.json')` passes the path to `JSONStorage`.\n- The default table name is used when `TinyDB` forwards operations to a table:\n  - `__getattr__` (line 255), which covers calls like `db.insert(...)`\n  - `__len__` (line 268)\n  - `__iter__` (line 274)\n\n**Overriding them**\n\n- For the storage of one instance, pass `storage=`, e.g. `TinyDB(storage=MemoryStorage)`.\n- For all instances, assign `TinyDB.default_storage_class` or `TinyDB.default_table_name`.\n- For one instance's table name, set `db.default_table_name`, since the lookups go through `self`.",
+ "is_error": false,
+ "num_turns": 2,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

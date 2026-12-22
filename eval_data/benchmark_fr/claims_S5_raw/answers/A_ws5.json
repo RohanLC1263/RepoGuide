@@ -1,0 +1,19 @@
+{
+ "key": "A_ws5",
+ "id": "ws5",
+ "repo": "ws",
+ "condition": "A",
+ "question": "Which files import `lib/constants.js`?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Which files import `lib/constants.js`?",
+ "exit": 0,
+ "ms": 12521,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**13 files** import `lib/constants.js`, all with a destructured `require`. The line number is where the module path appears; for multi-line imports, that's the closing line.\n\n**Library (8 files, `require('./constants')`)**\n\n| File | Line | Names imported |\n|---|---|---|\n| `lib/buffer-util.js` | 3 | `EMPTY_BUFFER` |\n| `lib/event-target.js` | 3 | `kForOnEventAttribute`, `kListener` |\n| `lib/permessage-deflate.js` | 7 | `kStatusCode` |\n| `lib/receiver.js` | 11 | multi-line list |\n| `lib/sender.js` | 12 | `EMPTY_BUFFER`, `kWebSocket`, `NOOP` |\n| `lib/validation.js` | 5 | `hasBlob` |\n| `lib/websocket-server.js` | 14 | `CLOSE_TIMEOUT`, `GUID`, `kWebSocket` |\n| `lib/websocket.js` | 29 | multi-line list |\n\n**Tests (5 files, `require('../lib/constants')`)**\n\n| File | Line | Names imported |\n|---|---|---|\n| `test/create-websocket-stream.test.js` | 12 | `EMPTY_BUFFER` |\n| `test/receiver.test.js` | 10 | `EMPTY_BUFFER`, `hasBlob`, `kStatusCode` |\n| `test/sender.test.js` | 8 | `EMPTY_BUFFER`, `hasBlob` |\n| `test/websocket-server.test.js` | 17 | `NOOP` |\n| `test/websocket.test.js` | 31 | multi-line list |\n\nI found these by searching for quoted module paths ending in `constants` or `constants.js`. A path built dynamically at runtime wouldn't show up.",
+ "is_error": false,
+ "num_turns": 2,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

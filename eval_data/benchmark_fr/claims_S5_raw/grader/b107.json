@@ -1,0 +1,24 @@
+{
+ "i": 107,
+ "repo": "axios",
+ "ids": [
+  "S5-0080",
+  "S5-0028",
+  "S5-0031",
+  "S5-1175",
+  "S5-1189",
+  "S5-0065",
+  "S5-0623",
+  "S5-0650",
+  "S5-0657",
+  "S5-1303",
+  "S5-1153",
+  "S5-1170"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.1671434,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/helpers/resolveConfig.js:74 setFormDataHeaders(headers, data.getHeaders(), ...)\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/defaults/index.js:153 maxContentLength: -1,\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/adapters/http.js:1042 options.maxBodyLength = Infinity (else branch; line 1040 assigns maxBodyLength when > -1)\"}\n{\"n\": 4, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/mergeConfig.js:28 holds the function definition, not line 35\"}\n{\"n\": 5, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/utils.js:294 defines isStream; git diff HEAD~12 HEAD shows no change to lib/utils.js\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/mergeConfig.js:28 export default function mergeConfig(config1, config2)\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/buildFullPath.js:80 export default function buildFullPath(...)\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/defaults/index.js:153 maxContentLength: -1 in the defaults object\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:256 return buildURL(fullPath, ...) inside getUri\"}\n{\"n\": 10, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"6 call sites: lib/axios.js:40, lib/core/Axios.js:92, 254, 265, 278, lib/helpers/resolveConfig.js:26; also used as a value at lib/axios.js:76 axios.mergeConfig = mergeConfig\"}\n{\"n\": 11, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/adapters/fetch.js:214 const hasMaxBodyLength; no occurrence in lib/adapters/adapters.js\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:278 mergeConfig(config || {}, {...}) in httpMethod nested inside generateHTTPMethod\"}"
+}

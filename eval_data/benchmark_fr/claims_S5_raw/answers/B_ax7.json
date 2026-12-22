@@ -1,0 +1,19 @@
+{
+ "key": "B_ax7",
+ "id": "ax7",
+ "repo": "axios",
+ "condition": "B",
+ "question": "Is there a function called `retryRequest` in axios? How are failed requests retried?",
+ "prompt": "You are helping a developer understand the axios (JavaScript HTTP client, axios/axios) project (the source repository at commit cb4fd743). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Is there a function called `retryRequest` in axios? How are failed requests retried?",
+ "exit": 0,
+ "ms": 11150,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "**No, as far as I know axios has no `retryRequest` function and no built-in retry mechanism.** I can't open the files to confirm this at `cb4fd743`, so grep `lib/` to be sure. A failed request simply rejects.\n\n**The failure path:**\n- `Axios.prototype.request` / `_request` (`lib/core/Axios.js`) merges config and chains interceptors.\n- `dispatchRequest` (`lib/core/dispatchRequest.js`) transforms the data and calls the adapter (`xhr`, `http` or `fetch`, in `lib/adapters/`).\n- `settle` (`lib/core/settle.js`) rejects with an `AxiosError` when `validateStatus` fails. Adapters reject directly for network errors, timeouts and aborts.\n\n**To retry, add a response interceptor** that re-issues `error.config`:\n\n```js\napi.interceptors.response.use(undefined, async (error) => {\n  const config = error.config;\n  const transient = !error.response || error.response.status >= 500;\n  if (!config || axios.isCancel(error) || config.method !== 'get' || !transient) throw error;\n  config.retryCount = (config.retryCount || 0) + 1;\n  if (config.retryCount > 3) throw error;\n  await new Promise(r => setTimeout(r, 2 ** config.retryCount * 100));\n  return api.request(config);\n});\n```\n\n**Pitfalls:**\n- Retrying non-idempotent methods such as POST can duplicate side effects.\n- Consumed stream bodies can't be replayed.\n- An already aborted `signal`, including `AbortSignal.timeout()`, stays aborted.\n- `timeout` applies to each attempt, not the total.\n\nThe third-party [`axios-retry`](https://github.com/softonic/axios-retry) package packages this interceptor pattern. Redirect following in the Node adapter (`follow-redirects`) is separate and isn't failure retry.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

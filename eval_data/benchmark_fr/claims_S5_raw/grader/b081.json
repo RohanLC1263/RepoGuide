@@ -1,0 +1,24 @@
+{
+ "i": 81,
+ "repo": "ws",
+ "ids": [
+  "S5-0614",
+  "S5-1063",
+  "S5-0550",
+  "S5-0526",
+  "S5-1032",
+  "S5-0564",
+  "S5-1296",
+  "S5-0503",
+  "S5-1066",
+  "S5-0532",
+  "S5-0616",
+  "S5-0615"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.1385566,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/permessage-deflate.js:159 acceptAsServer(offers) { in class PerMessageDeflate\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/buffer-util.js:3 const { EMPTY_BUFFER } = require('./constants')\"}\n{\"n\": 3, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"lib/permessage-deflate.js:58 this._maxPayload = this._options.maxPayload | 0, computed at run time; 0 is only the JSDoc default at line 42\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:442 getBlobData(blob, compress, options, cb) {\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:516 perMessageDeflate.compress(data, options.fin, ...) in dispatch; defined at lib/permessage-deflate.js:324\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/receiver.js:11 require('./constants') resolves to lib/constants.js\"}\n{\"n\": 7, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"only 2 definitions: lib/websocket-server.js:505 and lib/websocket.js:1121\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:481 sendAfterClose(this, data, cb) in send\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/receiver.js:6-11 destructures BINARY_TYPES, EMPTY_BUFFER, kStatusCode, kWebSocket from require('./constants')\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:506 dispatch(data, compress, options, cb) {\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:156 git diff HEAD~10 HEAD changes the !options.mask return and adds the !dataLength return in static frame\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/permessage-deflate.js:119 this.acceptAsServer(configurations) in accept\"}"
+}

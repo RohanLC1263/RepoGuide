@@ -1,0 +1,19 @@
+{
+ "key": "A_rq6",
+ "id": "rq6",
+ "repo": "requests",
+ "condition": "A",
+ "question": "What does `Session.resolve_redirects` call, and what calls `rebuild_auth`?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What does `Session.resolve_redirects` call, and what calls `rebuild_auth`?",
+ "exit": 0,
+ "ms": 20343,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`resolve_redirects` is defined on `SessionRedirectMixin` (`src/requests/sessions.py:186`), which `Session` inherits.\n\n**What it calls**\n\nIts own methods, on `self`:\n- `get_redirect_target` (202, and 306 after each send)\n- `rebuild_method` (247)\n- `rebuild_proxies` (272)\n- `rebuild_auth` (273)\n- `send` (292, with `allow_redirects=False`; skipped when `yield_requests=True`)\n\nHelpers:\n- **URL handling:** `urlparse`, `to_native_string`, `urljoin`, `requote_uri`, plus `parsed._replace` and `parsed.geturl`\n- **Cookies:** `extract_cookies_to_jar` (267, 303), `merge_cookies` (268), `prepared_request.prepare_cookies` (269)\n- **Request and response:** `req.copy`, `resp.content`, `resp.raw.read` (fallback if consuming the content fails), `resp.close`, `headers.pop`\n- **Body:** `rewind_body` (284), only if the body is rewindable\n\nIt raises `TooManyRedirects` once the history reaches `self.max_redirects`.\n\n**What calls `rebuild_auth`**\n\nThe only call in the repo that my search found is `resolve_redirects` at line 273: `self.rebuild_auth(prepared_request, resp)`.\n\nIt runs once per redirect hop. It deletes `Authorization` if `should_strip_auth(original_url, url)` (154) returns true. Then, if `trust_env` is set, it applies any `.netrc` credentials for the new URL via `get_netrc_auth` and `prepare_auth`.\n\n**How you reach it**\n\n`Session.send` calls `resolve_redirects` at line 804 to follow redirects. At line 821 it calls it with `yield_requests=True` to compute the next request without sending it. That path also runs `rebuild_auth`.",
+ "is_error": false,
+ "num_turns": 3,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

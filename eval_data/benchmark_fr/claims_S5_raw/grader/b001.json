@@ -1,0 +1,24 @@
+{
+ "i": 1,
+ "repo": "requests",
+ "ids": [
+  "S5-0294",
+  "S5-0886",
+  "S5-0205",
+  "S5-0242",
+  "S5-0849",
+  "S5-0229",
+  "S5-0295",
+  "S5-0847",
+  "S5-0251",
+  "S5-0219",
+  "S5-0296",
+  "S5-0241"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.11384940000000002,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:214 resp.raw.read(decode_content=False)\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:241 url = urljoin(resp.url, requote_uri(url))\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:154 def should_strip_auth in SessionRedirectMixin\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:80 DEFAULT_POOLSIZE = 10\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:262 self.poolmanager = PoolManager(...)\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:784 r = adapter.send(request, **kwargs)\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:222 resp.close()\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:211 self.max_retries = Retry.from_int(max_retries)\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:206 pool_block: bool = DEFAULT_POOLBLOCK\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:651 resp = self.send(prep, **send_kwargs)\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:261 headers.pop(\\\"Cookie\\\", None)\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:79 DEFAULT_POOLBLOCK = False\"}"
+}

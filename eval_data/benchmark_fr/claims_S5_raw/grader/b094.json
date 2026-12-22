@@ -1,0 +1,24 @@
+{
+ "i": 94,
+ "repo": "axios",
+ "ids": [
+  "S5-1132",
+  "S5-0655",
+  "S5-1148",
+  "S5-1160",
+  "S5-0692",
+  "S5-0674",
+  "S5-0628",
+  "S5-0038",
+  "S5-0019",
+  "S5-0671",
+  "S5-1161",
+  "S5-0681"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 4,
+ "cost": 0.20624720000000002,
+ "text": "{\"n\": 1, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/core/buildFullPath.js:80-88 body calls only assertValidHttpProtocolURL, isAbsoluteURL, combineURLs; redactFragment is called at line 54 in redactSensitiveURLParts\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:8 import buildFullPath from './buildFullPath.js'\"}\n{\"n\": 3, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/defaults/index.js:153 holds maxContentLength: -1, not line 160\"}\n{\"n\": 4, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/helpers/resolveConfig.js:1-10 imports platform/index.js, no import of platform/node/classes/Buffer.js\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/settle.js:14 export default function settle\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"6 call sites: lib/axios.js:40, lib/core/Axios.js:92, 254, 265, 278, lib/helpers/resolveConfig.js:26; but also exposed as a value at lib/axios.js:76 axios.mergeConfig = mergeConfig\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/adapters/http.js:651 const fullPath = buildFullPath(...)\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:8 import buildFullPath from './buildFullPath.js'\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/adapters/adapters.js:65 function getAdapter(adapters, config), exported on the adapters object at line 125\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/helpers/resolveConfig.js:25 function resolveConfig(config)\"}\n{\"n\": 11, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"tests/unit/core/buildFullPath.test.js:1-3 imports only vitest, buildFullPath.js, AxiosError.js; claim is about a test file\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/core/Axios.js:278 mergeConfig(config || {}, {...}) inside httpMethod (line 276)\"}"
+}

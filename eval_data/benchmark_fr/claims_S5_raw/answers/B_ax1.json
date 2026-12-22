@@ -1,0 +1,19 @@
+{
+ "key": "B_ax1",
+ "id": "ax1",
+ "repo": "axios",
+ "condition": "B",
+ "question": "Where is `combineURLs` defined, and what calls it?",
+ "prompt": "You are helping a developer understand the axios (JavaScript HTTP client, axios/axios) project (the source repository at commit cb4fd743). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Where is `combineURLs` defined, and what calls it?",
+ "exit": 0,
+ "ms": 11856,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`combineURLs` is the default export of **`lib/helpers/combineURLs.js`**. I'm answering from memory and can't open commit `cb4fd743`, so I'm not quoting line numbers.\n\n```js\nexport default function combineURLs(baseURL, relativeURL) {\n  return relativeURL\n    ? baseURL.replace(/\\/?\\/$/, '') + '/' + relativeURL.replace(/^\\/+/, '')\n    : baseURL;\n}\n```\n\nIt joins the two with a single slash at the seam, and returns `baseURL` unchanged if `relativeURL` is empty.\n\n**Direct caller:** `buildFullPath()` in `lib/core/buildFullPath.js`, the only library caller I know of. It combines the URLs when `baseURL` is set and either:\n- `requestedURL` is relative (per `isAbsoluteURL()`), or\n- `allowAbsoluteUrls === false`.\n\nOtherwise it returns `requestedURL` as is.\n\n**Indirect callers, through `buildFullPath`:**\n- `Axios.prototype.getUri()` in `lib/core/Axios.js`, which then passes the result to `buildURL()`\n- the Node adapter, `lib/adapters/http.js`\n- `lib/helpers/resolveConfig.js`, which serves both the XHR (`lib/adapters/xhr.js`) and fetch (`lib/adapters/fetch.js`) adapters\n\nTo confirm this against your checkout and get line numbers:\n\n```sh\ngit grep -nE \"combineURLs|buildFullPath\" cb4fd743 -- lib tests\n```",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

@@ -1,0 +1,24 @@
+{
+ "i": 22,
+ "repo": "requests",
+ "ids": [
+  "S5-0221",
+  "S5-0324",
+  "S5-0217",
+  "S5-0829",
+  "S5-0850",
+  "S5-0268",
+  "S5-0909",
+  "S5-0288",
+  "S5-0911",
+  "S5-0247",
+  "S5-0814",
+  "S5-0825"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 7,
+ "cost": 0.10479480000000001,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:531 merged_cookies = merge_cookies(merge_cookies(...), cookies) in prepare_request\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/models.py:238 diff HEAD~12..HEAD changes isinstance(fp, _SupportsRead) to _t.has_read(fp) in _encode_files\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:635 prep = self.prepare_request(req)\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:804 gen = self.resolve_redirects(r, request, **kwargs); also line 821\"}\n{\"n\": 5, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:442 def __init__ in class Session (line 395)\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/api.py:13 from typing import TYPE_CHECKING\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/models.py:572 check_header_validity(header) in prepare_headers\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"src/requests/sessions.py:235 url = parsed.geturl() in resolve_redirects; geturl is a stdlib method on a local variable, not defined in the repository\"}\n{\"n\": 9, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/sessions.py:134 def get_redirect_target in class SessionRedirectMixin (line 127)\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:82 DEFAULT_POOL_TIMEOUT = None\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/models.py:440 self.prepare_method(method) in PreparedRequest.prepare\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"src/requests/adapters.py:634 def send in class HTTPAdapter (line 158)\"}"
+}

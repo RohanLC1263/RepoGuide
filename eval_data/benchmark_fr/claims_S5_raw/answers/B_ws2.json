@@ -1,0 +1,19 @@
+{
+ "key": "B_ws2",
+ "id": "ws2",
+ "repo": "ws",
+ "condition": "B",
+ "question": "What does `WebSocket.send` call?",
+ "prompt": "You are helping a developer understand the ws (Node.js WebSocket library, websockets/ws) project (the source repository at commit b54ca101). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What does `WebSocket.send` call?",
+ "exit": 0,
+ "ms": 11076,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`WebSocket.prototype.send(data, options, cb)` is in `lib/websocket.js`. This is from memory, so I've left out line numbers I can't vouch for.\n\n**Within `send`:**\n1. It throws if `readyState` is `CONNECTING`.\n2. If `options` is a function, it's treated as `cb`. Numbers are converted with `toString()`.\n3. If the socket is `CLOSING` or `CLOSED`, it calls the helper `sendAfterClose(this, data, cb)` and returns. That helper adds the data's length to the buffered-byte count and, if there's a `cb`, passes it an error on `process.nextTick`.\n4. Otherwise it builds the options, with defaults `binary: typeof data !== 'string'`, `mask: !this._isServer`, `compress: true` and `fin: true`. `compress` is forced to `false` if permessage-deflate wasn't negotiated.\n5. It calls **`this._sender.send(data || EMPTY_BUFFER, opts, cb)`**.\n\n**Downstream, `Sender.send` in `lib/sender.js`:**\n- It measures the data (`Buffer.byteLength`, `blob.size` or `toBuffer`).\n- It sets the opcode (1 text, 2 binary, 0 for continuation fragments) and decides RSV1, applying the compression `threshold`.\n- It then takes one of these paths:\n  - **Blob:** `getBlobData()`, possibly queued with `enqueue()`.\n  - **Compression:** `dispatch()`, which calls `PerMessageDeflate.compress()`.\n  - **Already busy:** `enqueue()`.\n  - **Otherwise:** `Sender.frame()` and then `sendFrame()`.\n- `sendFrame()` writes to the socket with `socket.write()`, corking when the header and payload are separate buffers.\n\n**Callers of `send` inside ws** include the stream wrapper in `lib/stream.js` (`duplex._write`).",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

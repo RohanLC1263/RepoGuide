@@ -1,0 +1,24 @@
+{
+ "i": 80,
+ "repo": "ws",
+ "ids": [
+  "S5-0596",
+  "S5-0595",
+  "S5-1049",
+  "S5-1047",
+  "S5-1034",
+  "S5-1011",
+  "S5-1054",
+  "S5-0593",
+  "S5-1301",
+  "S5-1075",
+  "S5-0519",
+  "S5-0547"
+ ],
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "turns": 3,
+ "cost": 0.20664259999999998,
+ "text": "{\"n\": 1, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:352 setCloseTimer(this) in close()\"}\n{\"n\": 2, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:352 close() and lib/websocket.js:1306 senderOnError are the only callers\"}\n{\"n\": 3, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/receiver.js:30 class Receiver extends Writable\"}\n{\"n\": 4, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:1048 websocket.setSocket(...) in nested 'upgrade' callback of initAsClient\"}\n{\"n\": 5, \"truth\": \"false\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:354 send() calls only getBlobData/enqueue/dispatch, no Sender.frame call in body\"}\n{\"n\": 6, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:369 data = toBuffer(data) in send()\"}\n{\"n\": 7, \"truth\": \"true\", \"checkable\": \"no\", \"evidence\": \"lib/websocket.js:1122 websocket._readyState = WebSocket.CLOSING; abortHandshake also defined at lib/websocket-server.js:505 and no file given\"}\n{\"n\": 8, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket-server.js:79 closeTimeout: CLOSE_TIMEOUT in constructor\"}\n{\"n\": 9, \"truth\": \"false\", \"checkable\": \"no\", \"evidence\": \"lib/websocket.js:1080, 1247, 1379 are 3 direct callers; lib/websocket.js:1144 only passes emitClose.bind as a listener\"}\n{\"n\": 10, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:279 emitClose() { in class WebSocket\"}\n{\"n\": 11, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/sender.js:354 send() body has byteLength = Buffer.byteLength(data) for string data\"}\n{\"n\": 12, \"truth\": \"true\", \"checkable\": \"yes\", \"evidence\": \"lib/websocket.js:227 new Receiver({ in setSocket()\"}"
+}

@@ -1,0 +1,7 @@
+{
+ "key": "R_t24_rq",
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "text": "[{\"type\":\"value_of\",\"subject\":\"DEFAULT_POOL_TIMEOUT\",\"value\":\"None\",\"source_text\":\"| V03 `DEFAULT_POOL_TIMEOUT` is `None` | Clear. | No: the coverage line says run-time configuration is not known. |\"},{\"type\":\"count\",\"subject\":\"get_unicode_from_response\",\"relation\":\"callers\",\"count\":0,\"source_text\":\"| I09 `get_unicode_from_response` | \\\"No direct callers found in the indexed code\\\", may still be reached by callbacks etc. | No. The two opening sentences repeat each other. |\"}]"
+}

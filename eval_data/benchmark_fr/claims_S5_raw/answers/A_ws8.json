@@ -1,0 +1,19 @@
+{
+ "key": "A_ws8",
+ "id": "ws8",
+ "repo": "ws",
+ "condition": "A",
+ "question": "Which functions or methods changed in the last 10 commits (`HEAD~10..HEAD`)?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Which functions or methods changed in the last 10 commits (`HEAD~10..HEAD`)?",
+ "exit": 0,
+ "ms": 15301,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "Five functions or methods changed in library code across the last 10 commits:\n\n| Function | What changed | Commit | Callers |\n|---|---|---|---|\n| `WebSocket` constructor (`lib/websocket.js:54`) | Accepts the new `options.protocols` (string or array). A non-`undefined` positional `protocols` string or array takes precedence. | `8b918b01` | `new WebSocket(...)` |\n| `initAsClient` (`lib/websocket.js:680`) | Sets `protocols: undefined` in `opts`, after `...options` | `8b918b01` | constructor (`:101`), redirect handling (`:947`) |\n| `initAsClient` (same) | IPC URLs now split at the first `:` only, so later colons stay in the path. With no `:`, `path` is `''`. | `b54ca101` | as above |\n| `WebSocket#close` (`lib/websocket.js:315`) | `_readyState = CLOSING` is now set after `_sender.close()`, so invalid arguments that throw no longer change the state | `d9b89544` | public API |\n| `PerMessageDeflate#acceptAsServer` (`lib/permessage-deflate.js:159`) | Rejects offers whose numeric `client_max_window_bits` is below the configured `clientMaxWindowBits` | `e97a20ea` | `accept` (`:119`), which `lib/websocket-server.js:312` calls |\n| `Sender.frame` (static, `lib/sender.js:79`) | With empty data, returns `[target]` instead of `[target, emptyChunk]`, masked or not | `85319a72` | `lib/sender.js:230, 282, 334, 468, 508, 529` |\n\nThe other commits changed no library functions: they are version bumps (up to 8.22.0) and CI changes. Tests were also added to `test/websocket.test.js` and `test/permessage-deflate.test.js`, and `doc/ws.md` documents `protocols`.",
+ "is_error": false,
+ "num_turns": 3,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

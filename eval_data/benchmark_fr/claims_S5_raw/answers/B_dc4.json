@@ -1,0 +1,19 @@
+{
+ "key": "B_dc4",
+ "id": "dc4",
+ "repo": "diskcache",
+ "condition": "B",
+ "question": "Where is `memoize` defined? Is there more than one definition?",
+ "prompt": "You are helping a developer understand the python-diskcache (grantjenks/python-diskcache) project (the source repository at commit ebfa37cd). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Where is `memoize` defined? Is there more than one definition?",
+ "exit": 0,
+ "ms": 16426,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "Yes, there is more than one. From memory (I can't open the files, so I'm not quoting line numbers):\n\n**Real implementations (three `def memoize`):**\n\n1. **`Cache.memoize`** in `diskcache/core.py`: `memoize(self, name=None, typed=False, expire=None, tag=None, ignore=())`. This is the primary one. It returns a decorator whose wrapper builds a key, calls `self.get(..., default=ENOVAL, retry=True)`, and on a miss calls the function and stores the result with `self.set` (skipped if `expire` is `<= 0`). The wrapper also exposes `__cache_key__`. Key construction uses the module helpers `full_name` and `args_to_key`.\n\n2. **`DjangoCache.memoize`** in `diskcache/djangoapi.py`: similar, but takes Django-style `timeout` (default `DEFAULT_TIMEOUT`) and `version` instead of `expire`.\n\n3. **`Index.memoize`** in `diskcache/persistent.py`: `memoize(self, name=None, typed=False, ignore=())`, with no expiry or tag. It reads and writes through the mapping interface.\n\n**An alias, not a separate definition:**\n\n- **`FanoutCache.memoize`** in `diskcache/fanout.py` is assigned from `Cache.memoize` (`FanoutCache.memoize = Cache.memoize`, after the class body). It works because the wrapper only needs `self.get` and `self.set`, which `FanoutCache` routes to the right shard.\n\n**Related but differently named:**\n\n- **`memoize_stampede`** in `diskcache/recipes.py` is a separate decorator with probabilistic early recomputation to reduce cache stampedes.\n\nTo get exact line numbers in your checkout, run:\n\n```\ngit grep -nE \"def memoize|memoize = \" ebfa37cd -- diskcache\n```",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

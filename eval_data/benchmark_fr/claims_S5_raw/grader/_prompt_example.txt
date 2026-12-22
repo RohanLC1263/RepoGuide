@@ -1,0 +1,45 @@
+You are grading statements about the code in the current directory (a git repository at a fixed commit). Use `git grep`, `git log`, `git diff`, `git show`, Read, Grep and Glob to check each one against the code. For each statement output one JSON object per line: {"n": number, "truth": "true"|"false", "checkable": "yes"|"no", "evidence": "file:line and a few words"}. Output nothing else.
+
+Truth rules:
+- **Calls** (`calls`, `called_by`, callee and caller counts): a direct call written in the caller's body, including inside nested functions, lambdas and callbacks defined in that body; `self.x()`, `this.x()`, `super().x()`, `new X()` and `X()` for a class count. Passing a function as a value (a callback, an event listener) is not a call by the caller. Calls in test files are left out unless the claim names a test file. "Only called from X" is true when X is the only product-code function with a direct call.
+- **Names:** `Class.method` names a method; a bare name names the one definition of that name in product code. If the name has several definitions and the claim does not say which, the claim is labelled by the definition its source text clearly means, and if none is clear the claim is false only if it is false for every definition.
+- **`defined_in`:** true when the subject is defined in that file (a `def`, `class`, `function` statement, a `const/let/var` or module-level assignment, an assignment to `X.prototype.name`, a class field, a method in an object or class body). With a line: true only when that line holds the keyword or the assignment (a decorator line is not the definition line).
+- **`value_of`:** true when the code at the definition site the claim means writes that value, compared after removing whitespace differences and quote style; literal arithmetic is equal when it evaluates to the same number (`2**30` = `1073741824`). A value written in words or units ("1 GB", "30 seconds") is judged as a reader would, and labelled not checkable.
+- **`imports`:** true when the file has an `import` / `from ... import` / `require(...)` / `export ... from` statement that resolves to that file or names that module.
+- **`count`:** counts what the type says in product code. Callees count distinct functions, methods and classes defined in this repository.
+- **`changed`:** true when `git diff base..head` touches a line of the subject (signature, body, decorator) or adds, removes or renames it. For a file, when the file differs.
+- **`exists`:** true when the name is defined anywhere in the repository (any file), with the kind if given.
+
+Checkable rules (independent of what RepoGuide indexes): a claim is checkable when all of these hold:
+1. it decides from the code and git history alone, without run-time behaviour (dynamic dispatch, callbacks, configuration, values computed at run time, behaviour of packages outside the repository);
+2. every name and file in it identifies one thing in the repository given the claim's own fields (a bare name with several definitions and no file is not checkable);
+3. it is about Python / JS / TS product code (claims about test files, shell scripts or other packages are not checkable);
+4. it is not an absence claim (`exists` with `negated: true`): absence is never confirmed by product rule (T-022 / T-023), so these are counted only for false confirmations and contradictions;
+5. a value is written as code, not in words or units;
+6. for "only called from", caller counts and `negated` call claims: the subject is not also passed as a value (callback, listener, table entry) in product code, which would make "who calls it" a run-time question.
+
+Statements (JSON, with a plain-English rendering):
+1. {"type":"calls","subject":"SessionRedirectMixin.resolve_redirects","object":"requote_uri","file":"src/requests/sessions.py"}
+   `SessionRedirectMixin.resolve_redirects` (in `src/requests/sessions.py`) calls `requote_uri` directly.
+2. {"type":"imports","subject":"src/requests/api.py","object":"src/requests/sessions.py"}
+   `src/requests/api.py` imports `src/requests/sessions.py`.
+3. {"type":"defined_in","subject":"SessionRedirectMixin.should_strip_auth","file":"src/requests/sessions.py","line":127,"kind":"method"}
+   `SessionRedirectMixin.should_strip_auth` is defined in `src/requests/sessions.py` at line 127.
+4. {"type":"calls","subject":"Session.prepare_request","object":"merge_hooks"}
+   `Session.prepare_request` calls `merge_hooks` directly.
+5. {"type":"called_by","subject":"to_native_string","object":"_basic_auth_str"}
+   `to_native_string` is called directly by `_basic_auth_str`.
+6. {"type":"defined_in","subject":"get_netrc_auth","file":"src/requests/utils.py","line":231}
+   `get_netrc_auth` is defined in `src/requests/utils.py` at line 231.
+7. {"type":"calls","subject":"Session.request","object":"Request","file":"src/requests/sessions.py"}
+   `Session.request` (in `src/requests/sessions.py`) calls `Request` directly.
+8. {"type":"calls","subject":"head","object":"request","file":"src/requests/api.py"}
+   `head` (in `src/requests/api.py`) calls `request` directly.
+9. {"type":"calls","subject":"HTTPAdapter.send","object":"urlopen","file":"adapters.py"}
+   `HTTPAdapter.send` (in `adapters.py`) calls `urlopen` directly.
+10. {"type":"calls","subject":"patch","object":"request","file":"src/requests/api.py"}
+   `patch` (in `src/requests/api.py`) calls `request` directly.
+11. {"type":"count","subject":"to_native_string","relation":"callers","count":6,"unit":"functions"}
+   `to_native_string` has exactly 6 direct callers, in non-test code.
+12. {"type":"value_of","subject":"block","value":"DEFAULT_POOLBLOCK","scope":"HTTPAdapter.init_poolmanager"}
+   `block` in `HTTPAdapter.init_poolmanager` is set to `DEFAULT_POOLBLOCK`.

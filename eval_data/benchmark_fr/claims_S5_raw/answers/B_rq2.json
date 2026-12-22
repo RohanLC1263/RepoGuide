@@ -1,0 +1,19 @@
+{
+ "key": "B_rq2",
+ "id": "rq2",
+ "repo": "requests",
+ "condition": "B",
+ "question": "What does `Session.request` call to prepare and send a request?",
+ "prompt": "You are helping a developer understand the requests (Python HTTP library, psf/requests) project (the source repository at commit 69f84847). You cannot open the files; answer from what you know. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What does `Session.request` call to prepare and send a request?",
+ "exit": 0,
+ "ms": 15966,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "`Session.request` is in `src/requests/sessions.py` (roughly lines 500–595; line numbers here are from memory). It does four things:\n\n1. **Builds a `Request`** (from `models.py`) with `method=method.upper()`, `url`, `headers`, `files`, `data or {}`, `json`, `params or {}`, `auth`, `cookies` and `hooks`.\n\n2. **Calls `self.prepare_request(req)`**, which:\n   - merges cookies (`cookiejar_from_dict`, `merge_cookies`)\n   - merges session and request settings (`merge_setting`, `merge_hooks`)\n   - falls back to `get_netrc_auth(url)` if `trust_env` is set and neither the request nor the session has `auth`\n   - creates a `PreparedRequest` and calls its `prepare()`, which runs `prepare_method`, `prepare_url`, `prepare_headers`, `prepare_cookies`, `prepare_body`, `prepare_auth` and `prepare_hooks`\n\n3. **Calls `self.merge_environment_settings(prep.url, proxies, stream, verify, cert)`** to resolve environment proxies and CA bundle variables (`REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`).\n\n4. **Calls `self.send(prep, **send_kwargs)`**, where `send_kwargs` holds those merged settings plus `timeout` and `allow_redirects`.\n\n`Session.send` then:\n- picks a transport with `self.get_adapter(url=request.url)`\n- calls `adapter.send(request, **kwargs)`, normally `HTTPAdapter.send` in `adapters.py`, which uses urllib3's `urlopen`\n- runs `dispatch_hook(\"response\", ...)`\n- stores cookies with `extract_cookies_to_jar`\n- follows redirects through `self.resolve_redirects`\n\nThe main callers of `Session.request` are the verb helpers (`Session.get`, `post`, etc.) and `requests.api.request`, which wraps it in `with sessions.Session() as session:`.",
+ "is_error": false,
+ "num_turns": 1,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

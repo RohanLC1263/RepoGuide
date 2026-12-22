@@ -1,0 +1,19 @@
+{
+ "key": "A_ws7",
+ "id": "ws7",
+ "repo": "ws",
+ "condition": "A",
+ "question": "What is the default `closeTimeout`, and what calls `setCloseTimer`?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: What is the default `closeTimeout`, and what calls `setCloseTimer`?",
+ "exit": 0,
+ "ms": 17736,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "The default `closeTimeout` is **30000 ms (30 s)**, defined as `CLOSE_TIMEOUT` in `lib/constants.js:10`.\n\n- **Client:** it's the default in `initAsClient` options (`lib/websocket.js:684`) and is assigned to `websocket._closeTimeout` at line 706.\n- **Server:** it's the default in the `WebSocketServer` options (`lib/websocket-server.js:79`). The `WebSocket` constructor copies it into `_closeTimeout` (`lib/websocket.js:104`).\n\n`setCloseTimer` (`lib/websocket.js:1328`) has **two direct callers**:\n\n1. **`WebSocket.close()`** (line 352), after calling `_sender.close()` and setting the state to `CLOSING`. It isn't reached if the socket is already `CLOSED`, `CONNECTING` (the handshake is aborted instead) or `CLOSING`.\n2. **`senderOnError()`** (line 1306), only if the state is still `OPEN`. It sets `CLOSING`, starts the timer, then calls `socket.end()`.\n\n`close()` is also reached internally, so these paths can start the timer indirectly:\n- `receiverOnConclude()` (lines 1199–1200), when the peer sends a close frame\n- `receiverOnError()` (line 1232), on a receive or protocol error\n- the duplex stream wrapper (`lib/stream.js:137`)\n\nWhen the timer fires, it calls `socket.destroy()`, forcibly dropping a connection whose closing handshake hasn't finished. `socketOnClose()` cancels it with `clearTimeout` (line 1373).",
+ "is_error": false,
+ "num_turns": 5,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}

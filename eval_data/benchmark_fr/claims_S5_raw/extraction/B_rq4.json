@@ -1,0 +1,7 @@
+{
+ "key": "B_rq4",
+ "model": [
+  "claude-opus-5-6"
+ ],
+ "text": "[\n  {\"type\":\"count\",\"subject\":\"get_netrc_auth\",\"relation\":\"callers\",\"count\":2,\"unit\":\"call_sites\",\"source_text\":\"No, it's called from **two places** in library code, both in `src/requests/sessions.py`:\"},\n  {\"type\":\"called_by\",\"subject\":\"get_netrc_auth\",\"object\":\"Session.prepare_request\",\"source_text\":\"**`Session.prepare_request`** covers the initial request:\"},\n  {\"type\":\"called_by\",\"subject\":\"get_netrc_auth\",\"object\":\"SessionRedirectMixin.rebuild_auth\",\"source_text\":\"**`SessionRedirectMixin.rebuild_auth`** covers redirects:\"},\n  {\"type\":\"called_by\",\"subject\":\"SessionRedirectMixin.rebuild_auth\",\"object\":\"resolve_redirects\",\"source_text\":\"It's called from `resolve_redirects`.\"},\n  {\"type\":\"calls\",\"subject\":\"SessionRedirectMixin.rebuild_auth\",\"object\":\"should_strip_auth\",\"source_text\":\"It first deletes the `Authorization` header if `should_strip_auth(old_url, new_url)` is true, then looks up netrc for the new URL.\"},\n  {\"type\":\"defined_in\",\"subject\":\"get_netrc_auth\",\"file\":\"src/requests/utils.py\",\"kind\":\"function\",\"source_text\":\"The function itself is defined in `src/requests/utils.py` and imported into `sessions.py`.\"},\n  {\"type\":\"imports\",\"subject\":\"src/requests/sessions.py\",\"object\":\"src/requests/utils.py\",\"names\":[\"get_netrc_auth\"],\"source_text\":\"The function itself is defined in `src/requests/utils.py` and imported into `sessions.py`.\"}\n]"
+}

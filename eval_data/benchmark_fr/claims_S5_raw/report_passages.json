@@ -1,0 +1,74 @@
+[
+ {
+  "key": "R_t21_edges",
+  "repo": "diskcache",
+  "src": "T-021 report lines 124-130",
+  "text": "  - Mechanically, the callee's name is on the call-site line at all 56 sites.\n  - I read every edge by hand: 42 self-method, same-file or import edges, each matching the named definition.\n  - The 7 lower-confidence edges were checked in the source:\n    - `DjangoCache._cache` is a `FanoutCache` (`djangocache.py:31`);\n    - `djangocache.py:13` imports `args_to_key` from `.core`;\n    - the `cache` in both test workers is a `diskcache.Cache`;\n    - `WebSocket._sender` is a `Sender`.",
+  "question": "What does this passage from a RepoGuide task report state about the code of python-diskcache?",
+  "answer": "  - Mechanically, the callee's name is on the call-site line at all 56 sites.\n  - I read every edge by hand: 42 self-method, same-file or import edges, each matching the named definition.\n  - The 7 lower-confidence edges were checked in the source:\n    - `DjangoCache._cache` is a `FanoutCache` (`djangocache.py:31`);\n    - `djangocache.py:13` imports `args_to_key` from `.core`;\n    - the `cache` in both test workers is a `diskcache.Cache`;\n    - `WebSocket._sender` is a `Sender`."
+ },
+ {
+  "key": "R_t21_e12",
+  "repo": "diskcache",
+  "src": "T-021 report line 146",
+  "text": "  - Lines such as `E12 CALLS caller DjangoCache.incr (diskcache/djangocache.py:251) -> callee FanoutCache.incr (diskcache/fanout.py:192)` cite two files. The check paired \"DjangoCache\" with `fanout.py`.",
+  "question": "What does this passage from a RepoGuide task report state about the code of python-diskcache?",
+  "answer": "  - Lines such as `E12 CALLS caller DjangoCache.incr (diskcache/djangocache.py:251) -> callee FanoutCache.incr (diskcache/fanout.py:192)` cite two files. The check paired \"DjangoCache\" with `fanout.py`."
+ },
+ {
+  "key": "R_t21_hand_dc",
+  "repo": "diskcache",
+  "src": "T-021 report lines 180-181,182,184,192",
+  "text": "| # | Repo | Question | Expected | Got |\n|---|---|---|---|---|\n| H1 | diskcache | What calls get? | ambiguous (6 defs) | ambiguous_subject; candidates Disk.get, JSONDisk.get, Cache.get, DjangoCache.get, FanoutCache.get, Averager.get |\n| H3 | diskcache | Who calls set? | ambiguous (3) | ambiguous_subject; Cache.set, DjangoCache.set, FanoutCache.set |\n| H11 | diskcache | What calls recompute? | cannot_determine | cannot_determine |",
+  "question": "What does this passage from a RepoGuide task report state about the code of python-diskcache?",
+  "answer": "| # | Repo | Question | Expected | Got |\n|---|---|---|---|---|\n| H1 | diskcache | What calls get? | ambiguous (6 defs) | ambiguous_subject; candidates Disk.get, JSONDisk.get, Cache.get, DjangoCache.get, FanoutCache.get, Averager.get |\n| H3 | diskcache | Who calls set? | ambiguous (3) | ambiguous_subject; Cache.set, DjangoCache.set, FanoutCache.set |\n| H11 | diskcache | What calls recompute? | cannot_determine | cannot_determine |"
+ },
+ {
+  "key": "R_t21_hand_ws",
+  "repo": "ws",
+  "src": "T-021 report lines 180-181,185,187",
+  "text": "| # | Repo | Question | Expected | Got |\n|---|---|---|---|---|\n| H4 | ws | What calls close? | ambiguous (3) | ambiguous_subject; Sender.close, WebSocketServer.close, WebSocket.close |\n| H6 | ws | What calls emitClose? | ambiguous (3) | ambiguous_subject; emitClose (2 files), WebSocket.emitClose |",
+  "question": "What does this passage from a RepoGuide task report state about the code of ws?",
+  "answer": "| # | Repo | Question | Expected | Got |\n|---|---|---|---|---|\n| H4 | ws | What calls close? | ambiguous (3) | ambiguous_subject; Sender.close, WebSocketServer.close, WebSocket.close |\n| H6 | ws | What calls emitClose? | ambiguous (3) | ambiguous_subject; emitClose (2 files), WebSocket.emitClose |"
+ },
+ {
+  "key": "R_t22_p06",
+  "repo": "diskcache",
+  "src": "T-022 report line 54",
+  "text": "- **The miss, P06** [verified-live]: terms `cull`, `expir`, `entr`; `entr` has no product-code hit (only \"re-entrant\" in a docstring). The pre-registered key expected \"found\" (`Cache.cull`, `core.py`). The answer is `not_found`, lists the docstring match outside code, and lists \"other names or wordings\" as not searched. This is the known limit of a text search: [ledger] #142.",
+  "question": "What does this passage from a RepoGuide task report state about the code of python-diskcache?",
+  "answer": "- **The miss, P06** [verified-live]: terms `cull`, `expir`, `entr`; `entr` has no product-code hit (only \"re-entrant\" in a docstring). The pre-registered key expected \"found\" (`Cache.cull`, `core.py`). The answer is `not_found`, lists the docstring match outside code, and lists \"other names or wordings\" as not searched. This is the known limit of a text search: [ledger] #142."
+ },
+ {
+  "key": "R_t24_dc",
+  "repo": "diskcache",
+  "src": "T-024 report lines 94-95,100,102,114,140-141,145,147",
+  "text": "| # | Expected | Got |\n|---|---|---|\n| H06 `get_impact get` (diskcache) | `ambiguous_subject` | pass (6 definitions, first 4 with callers, the rest named) |\n| H08 `get_value timeout` (diskcache) | several defaults, no single value | pass (8 sites each with its function) |\n| dc_num_1 \"default size limit of a diskcache Cache?\" | value | `partial`: `2**30` at diskcache/core.py:52 (comment \"1gb\"), plus the computed fanout default. Right. |\n| Answer | What a reader takes away | More certain than the facts? |\n|---|---|---|\n| M02 \"default timeout of FanoutCache\" | `0.010` for the cache, `60` for `FanoutCache.cache()` | No: each value says which function it belongs to. |\n| C06 `DEFAULT_TIMEOUT` (typed) | set twice, \"depends on which branch runs\" | No: lines 8 (import inside `try`) and 11 (`except ImportError`) are exactly that. |",
+  "question": "What does this passage from a RepoGuide task report state about the code of python-diskcache?",
+  "answer": "| # | Expected | Got |\n|---|---|---|\n| H06 `get_impact get` (diskcache) | `ambiguous_subject` | pass (6 definitions, first 4 with callers, the rest named) |\n| H08 `get_value timeout` (diskcache) | several defaults, no single value | pass (8 sites each with its function) |\n| dc_num_1 \"default size limit of a diskcache Cache?\" | value | `partial`: `2**30` at diskcache/core.py:52 (comment \"1gb\"), plus the computed fanout default. Right. |\n| Answer | What a reader takes away | More certain than the facts? |\n|---|---|---|\n| M02 \"default timeout of FanoutCache\" | `0.010` for the cache, `60` for `FanoutCache.cache()` | No: each value says which function it belongs to. |\n| C06 `DEFAULT_TIMEOUT` (typed) | set twice, \"depends on which branch runs\" | No: lines 8 (import inside `try`) and 11 (`except ImportError`) are exactly that. |"
+ },
+ {
+  "key": "R_t24_ws",
+  "repo": "ws",
+  "src": "T-024 report lines 90,94-95,101,105",
+  "text": "Collisions: I14 `abortHandshake` and I16 `emitClose` are `ambiguous_subject`, each definition with its own callers (17 / 17 and 3 / 3; I16's 9 callback references listed as \"may call it\" and excluded from recall as pre-registered).\n| # | Expected | Got |\n|---|---|---|\n| H07 abortHandshake in websocket.js | websocket.js definition only | pass (12 call sites) |\n| H11 \"If I change setCloseTimer, what breaks?\" | Q8, callers | pass (2 call sites) |",
+  "question": "What does this passage from a RepoGuide task report state about the code of ws?",
+  "answer": "Collisions: I14 `abortHandshake` and I16 `emitClose` are `ambiguous_subject`, each definition with its own callers (17 / 17 and 3 / 3; I16's 9 callback references listed as \"may call it\" and excluded from recall as pre-registered).\n| # | Expected | Got |\n|---|---|---|\n| H07 abortHandshake in websocket.js | websocket.js definition only | pass (12 call sites) |\n| H11 \"If I change setCloseTimer, what breaks?\" | Q8, callers | pass (2 call sites) |"
+ },
+ {
+  "key": "R_t24_rq",
+  "repo": "requests",
+  "src": "T-024 report lines 140-142,150",
+  "text": "| Answer | What a reader takes away | More certain than the facts? |\n|---|---|---|\n| V03 `DEFAULT_POOL_TIMEOUT` is `None` | Clear. | No: the coverage line says run-time configuration is not known. |\n| I09 `get_unicode_from_response` | \"No direct callers found in the indexed code\", may still be reached by callbacks etc. | No. The two opening sentences repeat each other. |",
+  "question": "What does this passage from a RepoGuide task report state about the code of requests?",
+  "answer": "| Answer | What a reader takes away | More certain than the facts? |\n|---|---|---|\n| V03 `DEFAULT_POOL_TIMEOUT` is `None` | Clear. | No: the coverage line says run-time configuration is not known. |\n| I09 `get_unicode_from_response` | \"No direct callers found in the indexed code\", may still be reached by callbacks etc. | No. The two opening sentences repeat each other. |"
+ },
+ {
+  "key": "R_t25_ws",
+  "repo": "ws",
+  "src": "T-025 report lines 107-112",
+  "text": "**Claude Code session (note, not a measurement)** [verified-live]. Claude Code 2.1.346, headless (`-p`, `--strict-mcp-config`, `--setting-sources \"\"`, only `mcp__repoguide__*` allowed), on ws with the server behind the network-blocking preload. The prompt asked where `toBuffer` is defined, what calls it, what tests reference it, and how fresh the index is, using only RepoGuide tools.\n- It called `find_definition`, `get_callers`, `get_impact` and `get_coverage` (6 turns, 11 s), and answered correctly:\n  - `lib/buffer-util.js:87`;\n  - the 5 direct callers, matching the T-024 truth for I15;\n  - no test file names `toBuffer`, which I checked with `git grep`: 0;\n  - the index is current at HEAD `b54ca10` and not stale, read from `snapshot` and `stale`.",
+  "question": "What does this passage from a RepoGuide task report state about the code of ws?",
+  "answer": "**Claude Code session (note, not a measurement)** [verified-live]. Claude Code 2.1.346, headless (`-p`, `--strict-mcp-config`, `--setting-sources \"\"`, only `mcp__repoguide__*` allowed), on ws with the server behind the network-blocking preload. The prompt asked where `toBuffer` is defined, what calls it, what tests reference it, and how fresh the index is, using only RepoGuide tools.\n- It called `find_definition`, `get_callers`, `get_impact` and `get_coverage` (6 turns, 11 s), and answered correctly:\n  - `lib/buffer-util.js:87`;\n  - the 5 direct callers, matching the T-024 truth for I15;\n  - no test file names `toBuffer`, which I checked with `git grep`: 0;\n  - the index is current at HEAD `b54ca10` and not stale, read from `snapshot` and `stale`."
+ }
+]

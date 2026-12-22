@@ -1,0 +1,19 @@
+{
+ "key": "A_ax8",
+ "id": "ax8",
+ "repo": "axios",
+ "condition": "A",
+ "question": "Which functions or methods changed in the last 12 commits (`HEAD~12..HEAD`)?",
+ "prompt": "You are helping a developer understand the code in the current directory. Answer the question below. Be specific: name the functions, methods, classes and files involved, with line numbers, values and callers where they matter. Keep the answer under 250 words.\n\nQuestion: Which functions or methods changed in the last 12 commits (`HEAD~12..HEAD`)?",
+ "exit": 0,
+ "ms": 17849,
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "In `HEAD~12..HEAD`, the runtime function changes are these.\n\n**Behaviour changes**\n- **`Axios.prototype._request`** (`lib/core/Axios.js:82`, loop from about line 208), synchronous request interceptors only:\n  - A missing `onFulfilled` or `onRejected` is now handled.\n  - If `onRejected` throws, the request rejects and isn't dispatched. A missing `onRejected` also rejects.\n  - If it returns a thenable, dispatch waits for it, then sends `newConfig` (the resolved value is ignored).\n  - A non-thenable return still dispatches.\n  - A synchronous `dispatchRequest` throw now passes through response interceptors instead of returning early.\n- **`requestHandler`** (`sandbox/server.js`, about line 79): `pathname` changed from `const` to `let`, fixing a `TypeError` on reassignment.\n\n**Refactor**\n- **`setFormDataHeaders`** moved to the new `lib/core/setFormDataHeaders.js:16`, replacing duplicates in `http.js` and `resolveConfig.js`. Its callers are `lib/adapters/http.js:757` and `lib/helpers/resolveConfig.js:74`. The HTTP adapter's copy lacked the `formHeaders || {}` guard, which it now gets.\n\n**Type signatures only** (`index.d.ts`, `index.d.cts`)\n- A params generic `P` was added to all `Axios` request methods (`request`, `get`, `post`, `query`, etc.) and the `AxiosInstance` call signatures. Their return type is now `AxiosResponseResult<T, R, D, P>`.\n- `P` also reaches `AxiosError` (including `from`), `CanceledError`, `isAxiosError`, `isCancel`, `mergeConfig` and the config, response and serializer types.\n\n**Not a function change:** `HttpStatusCode` gained `WebServerReturnsAnUnknownError: 520`.\n\nThe other changes are tests, docs, CI workflows and dependency files.",
+ "is_error": false,
+ "num_turns": 4,
+ "permission_denials": [],
+ "stderr": "",
+ "raw": null
+}
