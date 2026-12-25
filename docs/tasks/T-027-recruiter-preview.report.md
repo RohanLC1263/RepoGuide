@@ -1,6 +1,6 @@
 # T-027 report: recruiter-ready preview (v0.1)
 
-**Date:** 2026-12-25. **Result:** README, results page, demo kit and hygiene scan done. From a fresh clone of the committed code, clone to first briefing took **366 s**, and the five MCP tools answered through Claude Code. Three things need the owner before this can be shown (section 1). All numbers are [verified-live] unless marked.
+**Date:** 2026-12-25. **Result:** README, results page, demo kit and hygiene scan done. From a fresh clone of the committed code with `npm run index`, clone to first briefing took **120 s** (366 s in the first run, before that command existed), and the five MCP tools answered through Claude Code. Three things need the owner before this can be shown (section 1). All numbers are [verified-live] unless marked.
 
 ## 1. Before showing this to anyone
 
@@ -11,12 +11,13 @@
 ## 2. What was done
 
 - `README.md` rewritten. The earlier README is `docs/DETAILS.md`, body kept, links adjusted, with a note on what in it is out of date.
-- `docs/RESULTS.md`, `docs/demo/MCP_TRANSCRIPT.md`, `DEMO_SCRIPT.md`, `PROFILE_SNIPPETS.md`, `index-question.json`.
+- `docs/RESULTS.md`, `docs/demo/MCP_TRANSCRIPT.md`, `DEMO_SCRIPT.md`, `PROFILE_SNIPPETS.md`.
 - Moved from the repo root to `docs/engineering-log/`: `CraftConnect_Demo_Guide.md`, `CraftConnect_RepoGuide_TestQueries.md`, `vsc-extension-quickstart.md` (one path updated in `ROADMAP.md`).
 - `.gitignore`: added `.claude/`; removed the re-include of the moved quickstart file.
-- Ledger #163 to #169.
+- `npm run index -- <repo>` (`src/preparation/indexCli.ts`, 2 tests), added after the owner approved it; README, demo script, transcript and `docs/DETAILS.md` use it.
+- Ledger #163 to #170.
 
-## 3. Fresh clone and MCP check
+## 3. First fresh clone and MCP check (before `npm run index`)
 
 Empty folder in the session scratchpad; clone of the local repository at `7b68d403` (GitHub is behind, so it could not be the source); empty npm cache. Windows 11, Node 24.14.1, npm 11.12.1.
 
@@ -35,6 +36,26 @@ An earlier run of clone, `npm ci`, compile: 4 s, 66 s, 11 s. The README's exact 
 **MCP** (Claude Code 2.1.358, `-p --model sonnet --mcp-config .mcp.json --strict-mcp-config`): `get_changes` `ok` (28 changed facts), `get_callers` `complete` (2), `get_value` `complete` and `cannot_determine`, `check_existence` `not_found`, `check_claims` 1 `confirmed`, 1 `contradicted`, 1 `cannot_determine`. After a real Claude Code edit of the clone, `value_of` contradicted the old timeout and confirmed the new one. The README's interactive `claude --mcp-config .mcp.json` was not run by hand; only the headless form was.
 
 VS Code is not needed for the briefing or the MCP tools.
+
+## 3b. Fresh clone again, with `npm run index` (current README)
+
+New empty folder, clone of the local repository at `e527ab75`, empty npm cache, same laptop.
+
+| Step | Command | Time | Result |
+|---|---|---|---|
+| Clone | `git clone <local repo> RepoGuide` | 8 s | ok |
+| Install | `npm ci --cache <empty>` | 72 s | exit 0; 49 vulnerabilities reported |
+| Compile | `npm run compile` | 14 s | exit 0 |
+| Target | clone `websockets/ws`, checkout `3a8b9b9` | 4 s | ok |
+| Index | `npm run index -- ../ws` | 16 s (indexing 9.7 s) | exit 0; 239 units, 5,486 facts; model-free |
+| Briefing | `npm run changes -- ../ws --base HEAD~5` | 5 s | exit 0 |
+| **Total** | | **120 s** | |
+
+The 366 s run differs mostly in `npm ci` (313 s against 72 s), not in the index command. A run at `e5d5a90d` took 121 s and showed the warning flood fixed in `e527ab75` (#170).
+
+The index used `auto`: Ollama was running on this laptop, but the embedding model did not answer the 3 s probe (seen in a `--verbose` run), so no vectors were written. A run where it answers would also embed; not timed.
+
+**MCP against this index:** the same calls gave the same statuses and verdicts (`ok`, `complete`, `complete`, `cannot_determine`, `not_found`; 1 `confirmed`, 1 `contradicted`, 1 `cannot_determine`). After applying the earlier demo edit as a patch, the briefing output was the same, including the missed timeout change, and `value_of` again contradicted 30000 and confirmed 10000. `docs/demo/MCP_TRANSCRIPT.md` is from this run. No number in `docs/RESULTS.md` changed.
 
 ## 4. Secrets and personal data (nothing rewritten)
 
@@ -58,18 +79,18 @@ Method: regular expressions for common key formats, private keys, tokens, connec
 
 ## 5. Ledger rows that affect first impressions
 
-#163 (briefing misses object values), #165 (no index command), #168 (49 vulnerabilities on install), #145 (absent features shown as "partly found"), #148 (test calls missing), #159 (low recall on true claims), #103, #135, #136, #137, #142, #149, #161, #164.
+#163 (briefing misses object values), #168 (49 vulnerabilities on install), #145 (absent features shown as "partly found"), #148 (test calls missing), #159 (low recall on true claims), #103, #135, #136, #137, #142, #149, #161, #164.
 
 ## 6. Deviations and limits
 
-1. **Code written and not committed.** `src/preparation/indexCli.ts`, `src/test/preparation/indexCli.test.ts` and an `index` line in `package.json` add `npm run index -- <repo>`, as a fix for #165. Both its tests passed. Auto mode blocked the command that would have committed it (bundled with a scratch-folder delete and a test run; no reason given), so it was left uncommitted for the owner, and the README uses the existing command.
+1. **One new command.** `npm run index` adds a way to build the index; it changes no existing behaviour. Auto mode first blocked a command that bundled its commit with a scratch-folder delete and a test run; it was left uncommitted until the owner approved it. A second commit hides internal warnings in its output.
 2. **Tuned-on list.** The task names T-020, T-023, T-024 and T-026. In T-023 the 40-question held-out set was not tuned; the tuned-on part is its re-score of the T-022 set. The page also says that T-021's set is not held-out and that T-022 and T-025 changed after a first run.
 3. **"17 of 36"** is 17 correct of 36 delivered answers; the page also gives 17 of 54 (31%), because 18 were withheld or abstained.
 4. The fresh clone used the local repository, not GitHub.
 
 ## 7. Statements not traceable to a committed report
 
-- README "about 10 minutes": a target. The measured figure is 366 s to the first briefing (section 3), without the MCP setup.
+- README "about 10 minutes": a target. The measured figures are 120 s and 366 s to the first briefing (sections 3 and 3b), without the MCP setup.
 - The Qwen licence: the Hugging Face model card (web), not a repo file.
 - README "the extension downloads public model files on first use", "no automatic re-index while the server runs", "How it works": read from `docs/DETAILS.md` and source.
 - README "Tried on Windows only": no other platform was run in any report read for this task.
@@ -78,17 +99,20 @@ Method: regular expressions for common key formats, private keys, tokens, connec
 
 ## 8. Definition of Done
 
-1. **Tests pass.** Compile ok; lint 0 errors, 946 warnings. Full run: node 1,247 / 1,248, one failure in an alias test comparing `timingMs` (#169); the node lane rerun gave 1,248 / 1,248; mocha 16 and 14. The counts include the 2 uncommitted tests.
-2. **Production entry point.** No committed code. The uncommitted indexer is not shipped.
+1. **Tests pass.** Compile ok; lint 0 errors, 946 warnings. Full run: node 1,247 / 1,248, one failure in an alias test comparing `timingMs` (#169); the node lane rerun gave 1,248 / 1,248; mocha 16 and 14. The counts include the 2 new tests. After the last code change: compile ok, lint 0 errors and 946 warnings, the 2 index tests pass; the full suite was not run again.
+2. **Production entry point.** `package.json` `index` → `out/preparation/indexCli.js` → `prepareRepository` → `IndexManager.forceFullReindex` [source; run from a fresh clone].
 3. **No orphans.** Nothing superseded.
 4. **Scratch.** Clones, indexes, npm caches and scripts are in the session scratchpad, outside the repo, and were not deleted.
 5. **Docs.** This task.
-6. **Ledger.** #163 to #169 added.
+6. **Ledger.** #163 to #170 added; #165 fixed.
 
 ## 9. Commits
 
 - `7b68d403` docs: add T-027 task (the diff of `docs/tasks/README.md` was only the T-027 row; the task file was new).
 - `fc95f2b0` docs: recruiter preview README, results page and demo kit (T-027).
-- docs: T-027 report, build log and task index (this file).
+- `c10fbe3a` docs: T-027 report, build log and task index (first version).
+- `e5d5a90d` feat: npm run index builds the index without VS Code.
+- `e527ab75` fix: npm run index prints only its result, not internal warnings (T-027).
+- Two docs commits after this text was written: the move to `npm run index`, and this report with the build log and task index.
 
-Not pushed. Uncommitted: `package.json` (one line), `src/preparation/indexCli.ts`, `src/test/preparation/indexCli.test.ts`, and the three untracked files in section 4.
+Not pushed. Uncommitted: the three untracked files in section 4.
