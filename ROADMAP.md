@@ -612,7 +612,7 @@ graph edges" bullet; belongs in Phase 3 (deepen change-impact), after the trust 
 **Fixed this cycle (for the record, not backlog):** the flagship confidence-threshold regression
 (numeric domain guard in `answerGate.ts` + deterministic-query-type authority guard in
 `llmEvidencePlanner.ts`); the harness gateStatus-strip; `gather_evidence` now accepts `query` as an
-alias for `question`; and `CraftConnect_Demo_Guide.md` was re-scoped onto the deterministic graph
+alias for `question`; and `docs/engineering-log/CraftConnect_Demo_Guide.md` was re-scoped onto the deterministic graph
 tools plus the one re-verified narrative question.
 
 ## Chat/MCP trust fix round (2026-07-25) — what landed, and the one real gap left

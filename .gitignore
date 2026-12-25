@@ -69,7 +69,6 @@ Thumbs.db
 !/CLAUDE.md
 !/ARCHITECTURE_FREEZE.md
 !/LANGUAGE-ARCHITECTURE.md
-!/vsc-extension-quickstart.md
 adversarial-suite-results.json
 
 # Real secrets for local dev-tooling (e.g. scripts/ragas_score.py's judge-model API
@@ -90,3 +89,6 @@ eval_data/axios_ragas_export_64.jsonl
 eval_data/axios_ragas_results_pilot.json
 eval_data/axios_ragas_results_pilot_nvidia.json
 eval_data/axios_ragas_export_pilot22.jsonl
+
+# --- Local Claude Code settings and session data; never meant to be public.
+.claude/

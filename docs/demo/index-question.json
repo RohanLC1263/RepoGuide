@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "1.0",
+  "name": "index only",
+  "questions": [
+    { "id": "q1", "type": "location", "question": "Where is main defined?", "expectedAnswer": "not scored" }
+  ]
+}
