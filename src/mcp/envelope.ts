@@ -12,7 +12,7 @@ export const ENVELOPE_SCHEMA_VERSION = '2.0.0';
 
 export type ToolName =
     | 'find_definition' | 'get_callers' | 'get_callees' | 'get_value' | 'check_existence' | 'get_impact'
-    | 'get_changes' | 'get_coverage'
+    | 'get_changes' | 'get_coverage' | 'check_claims'
     | 'ask_repoguide' | 'gather_evidence' | 'get_facts' | 'retrieve_raw_evidence' | 'get_last_chat_evidence'
     | 'get_dependents' | 'get_dependencies';
 
@@ -44,6 +44,7 @@ export const MESSAGE_TEMPLATES = {
     not_applicable: 'Not applicable: no search could be formed from this input (for example an empty name).',
     ok_changes: 'Change briefing from git and the index, no model summary: {n} changed fact(s) in repository_data.',
     ok_coverage: 'Index coverage: {n} file(s) indexed; what is and is not covered is in repository_data.',
+    ok_claims: '{n} claim(s) compared with the code; each has its own verdict in repository_data.results. Only `confirmed` counts as checked, and it does not mean the code is correct or that this holds when it runs.',
     ok_gather: '{n} evidence item(s) gathered for you to reason over; no model wrote a conclusion.',
     ok_retrieve: '{n} evidence item(s) retrieved; check repository_data.relevance before relying on them.',
     ok_last_chat: '{n} recent chat answer(s) with the references behind them.',
@@ -52,13 +53,14 @@ export const MESSAGE_TEMPLATES = {
     invalid_missing: 'Invalid input: the required argument `{arg}` is missing.',
     invalid_depth: 'Invalid input: only depth 1 (direct callers or callees) is available.',
     invalid_base: 'Invalid input: the change base `base` could not be resolved to a commit in this repository.',
+    invalid_claims: 'Invalid input: `claims` must be a list of 1 to 50 claims.',
     error: 'Internal error while running this tool; the details are in repository_data.error.'
 } as const;
 
 export type MessageKey = keyof typeof MESSAGE_TEMPLATES;
 
 /** The only argument names a message may name. */
-export const ARG_NAMES = ['symbol', 'question', 'query', 'symbol or description'] as const;
+export const ARG_NAMES = ['symbol', 'question', 'query', 'symbol or description', 'claims'] as const;
 export type ArgName = typeof ARG_NAMES[number];
 
 export function messageFor(key: MessageKey, opts: { n?: number; arg?: ArgName; computed?: boolean } = {}): string {

@@ -35,6 +35,15 @@ export interface ValueQuestion {
 export interface ValueAnswer {
     result: AnswererResult;
     text: string;
+    /**
+     * The sites behind `result.facts`, for the claim checker (`src/checker/`, T-026), which compares
+     * a claimed value with each reading. Set only when at least one site was found.
+     */
+    sites?: ValueSite[];
+    /** The asked class, function or file (`scope`, `Class.name`) matched none of the sites, so all are listed. */
+    scopeUnmatched?: string[];
+    /** The text search stopped early: sites may be missing. */
+    searchTruncated?: boolean;
 }
 
 const FACT_TYPES = new Set(['assignment', 'constant', 'numeric_threshold', 'string_literal', 'environment_variable']);
@@ -304,11 +313,15 @@ export async function answerValue(question: string, stores: ValueStores, typed?:
     const { candidate, search } = chosen;
     let sites = chosen.sites;
     let narrowNote = '';
+    const scopeUnmatched: string[] = [];
     for (const q of candidate.qualifiers) {
         const narrowed = sites.filter(s => siteMatches(s, q));
         if (narrowed.length > 0) {
             sites = narrowed;
-        } else if (candidate.qualifiers.length === 1) {
+            continue;
+        }
+        scopeUnmatched.push(q);
+        if (candidate.qualifiers.length === 1) {
             narrowNote = ` None of them is in \`${q}\`, so all are listed.`;
         }
     }
@@ -361,7 +374,7 @@ export async function answerValue(question: string, stores: ValueStores, typed?:
     }
     lines.push('', 'The values are shown exactly as written in the code.', `Coverage: ${result.coverage.note}${result.indexSnapshot ? ` Index: ${result.indexSnapshot}.` : ''}`);
     result.timingMs = Date.now() - t0;
-    return { result, text: lines.join('\n') };
+    return { result, text: lines.join('\n'), sites, scopeUnmatched, searchTruncated: search.truncated };
 }
 
 /** The canonical text of a typed value question (MCP `get_value`). */

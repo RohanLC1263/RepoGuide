@@ -20,19 +20,23 @@ const SCHEMA_PATH = path.resolve(__dirname, '../../../docs/mcp/envelope.schema.j
 const SNAPSHOT: Snapshot = { index_built_at: null, index_generation: null, head: null, working_tree_hash: null, working_tree_changed_files: 0 };
 
 const ALL_TOOLS: ToolName[] = [
-    'find_definition', 'get_callers', 'get_callees', 'get_value', 'check_existence', 'get_impact', 'get_changes', 'get_coverage',
+    'find_definition', 'get_callers', 'get_callees', 'get_value', 'check_existence', 'get_impact', 'get_changes', 'get_coverage', 'check_claims',
     'ask_repoguide', 'gather_evidence', 'get_facts', 'retrieve_raw_evidence', 'get_last_chat_evidence', 'get_dependents', 'get_dependencies'
 ];
 
-test('the tool table has the 15 ADR-010 tools, in the schema enum', () => {
+test('the tool table has the 16 ADR-010 tools, in the schema enum', () => {
     const names = buildToolDefinitions().map(t => t.name);
     assert.deepEqual([...names].sort(), [...ALL_TOOLS].sort());
     const schema = JSON.parse(fs.readFileSync(SCHEMA_PATH, 'utf8'));
     assert.deepEqual([...schema.properties.tool.enum].sort(), [...ALL_TOOLS].sort());
 });
 
-test('no tool description says "verified" or "checked"', () => {
+test('no tool description says "verified", and only check_claims, which defines it, says "checked"', () => {
     for (const t of buildToolDefinitions()) {
+        if (t.name === 'check_claims') {
+            assert.doesNotMatch(JSON.stringify(t), /verif/i);
+            continue;
+        }
         assert.doesNotMatch(t.description ?? '', /verif|\bchecked\b/i, t.name);
         for (const p of Object.values((t.inputSchema.properties ?? {}) as Record<string, { description?: string }>)) {
             assert.doesNotMatch(p.description ?? '', /verif|\bchecked\b/i, t.name);
@@ -51,6 +55,17 @@ test('fact-tool descriptions name the abstention states and what "no model used"
         assert.ok(d.includes('repository_data'), name);
     }
     assert.ok(byName.get('check_existence')!.includes('partly_found'));
+});
+
+test('check_claims defines "checked", every verdict, and what confirmed does not mean (ADR-006)', () => {
+    const d = buildToolDefinitions().find(t => t.name === 'check_claims')!.description!;
+    assert.match(d, /A statement is checked only when it is one of the claim types below and that claim itself matched/);
+    assert.match(d, /Finding the names in it is not enough/);
+    for (const v of ['confirmed', 'contradicted', 'not_found', 'not_indexed', 'cannot_determine', 'not_checkable']) {
+        assert.ok(d.includes(`${v} = `), v);
+    }
+    assert.match(d, /confirmed does NOT mean the code is correct, that this holds when the program runs/);
+    assert.match(d, /only as precise as the index/);
 });
 
 test('both deprecated aliases say so first, and name the replacement', () => {

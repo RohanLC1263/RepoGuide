@@ -14,8 +14,11 @@ import { indexSnapshotOf } from '../answerers/indexSnapshot';
 import { computedAnswerPacket } from '../answerers/computedAnswerPacket';
 import { answerLocate } from '../answerers/locate/locateAnswerer';
 import { answerExistence } from '../answerers/existence/existenceAnswerer';
-import { answerValue, ValueQuestion } from '../answerers/value/valueAnswerer';
+import { answerValue, ValueAnswer, ValueQuestion, valueQuestionText } from '../answerers/value/valueAnswerer';
 import { answerImpact, ImpactQuestion } from '../answerers/impact/impactAnswerer';
+import { buildBriefing } from '../changes/briefingBuilder';
+import { checkClaims } from '../checker/claimChecker';
+import { ClaimResult } from '../checker/claimTypes';
 import { definitionsFrom, DefinitionSource, SymbolTable } from '../answerers/locate/definitions';
 import { ProgramGraphStore } from '../store/programGraphStore';
 import { LogicalUnitStore } from '../store/logicalUnitStore';
@@ -870,7 +873,7 @@ export class QueryDispatcher implements ChatPipeline {
      * tree plus the fact store, each value exactly as written. The single entry point for chat, MCP
      * `ask_repoguide` and MCP `get_value` (`typed`). No model, no network.
      */
-    async computeValue(question: string, typed?: ValueQuestion): Promise<AnswererOutput> {
+    async computeValue(question: string, typed?: ValueQuestion): Promise<ValueAnswer> {
         const graph = this.programGraphStore?.isLoaded() ? this.programGraphStore : null;
         return answerValue(question, {
             workspaceRoot: this.context.workspaceRoot,
@@ -891,6 +894,20 @@ export class QueryDispatcher implements ChatPipeline {
             graph,
             indexSnapshot: indexSnapshotOf(this.context.workspaceRoot, graph?.getBuiltAt())
         }, typed);
+    }
+
+    /**
+     * The structured claim checker (T-026, ADR-006) over this dispatcher's stores: the single entry
+     * point for MCP `check_claims`, and the one chat and the briefing are to use. No model, no network.
+     */
+    async computeClaims(claims: unknown[]): Promise<ClaimResult[]> {
+        return checkClaims(claims, {
+            workspaceRoot: this.context.workspaceRoot,
+            definitions: this.answererDefinitions(),
+            graph: this.programGraphStore?.isLoaded() ? this.programGraphStore : null,
+            value: typed => this.computeValue(valueQuestionText(typed), typed),
+            buildBriefing
+        });
     }
 
     /** Runs the answerer a route names. */

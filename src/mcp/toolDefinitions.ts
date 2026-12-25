@@ -1,10 +1,13 @@
 import { Tool } from '@modelcontextprotocol/sdk/types.js';
+import { MAX_CLAIMS_PER_CALL } from '../checker/claimChecker';
+import { CLAIM_TYPES } from '../checker/claimTypes';
 import { GATHER_EVIDENCE_UI_URI } from './gatherEvidenceCardHtml.js';
 
 /**
  * The MCP v2 tool table (ADR-010 section 1, T-025). Descriptions say what each status means and
  * what "computed from your code, no model used" means. They must not call anything "verified" or
- * "checked": no sentence checker has run on these results (a unit test enforces it).
+ * "checked": no checker has run on these results (a unit test enforces it). `check_claims` is the
+ * one exception: it defines "checked" and is the tool that establishes it (T-026).
  */
 
 export const DEPRECATION_REMOVAL = 'deprecated in 0.1.0, removed in the next minor release';
@@ -113,6 +116,38 @@ export function buildToolDefinitions(): Tool[] {
             description: `What does RepoGuide's index cover? Files indexed by language and role, the call graph's size and build time, and what is never covered (other languages, ` +
                 `skipped test files, git-ignored files, dynamic calls). Call it first to know how far the other tools' answers reach. status ok, or not_indexed. ${ENVELOPE}`,
             inputSchema: { type: 'object', properties: {} }
+        },
+        {
+            name: 'check_claims',
+            description: `Compare statements about this codebase with the code. Use it on your own summary before you give it to the user. Input: structured claims ` +
+                `(docs/mcp/claims.schema.json), not sentences; a sentence is answered not_checkable with the structure to use. ${COMPUTED} ` +
+                `A statement is checked only when it is one of the claim types below and that claim itself matched: every reference in it (name, file and line, value, call, import) ` +
+                `was compared with RepoGuide's index and your files at the snapshot shown, and each one matched a fact with a precise basis. Finding the names in it is not enough. ` +
+                `Verdicts, one per claim in repository_data.results: confirmed = it matched, as above (\`checked\` is true only here); contradicted = the code says something else, stated in ` +
+                `\`correction\` with file and line in \`evidence\`; not_found = the name or file is nowhere in what was searched, which is not proof of absence; not_indexed = it is only in ` +
+                `files the index does not cover; cannot_determine = the evidence is missing, heuristic, ambiguous or depends on run time, and \`reason\` says which: it does not mean the claim ` +
+                `is false; not_checkable = not a structured claim of a supported type. confirmed does NOT mean the code is correct, that this holds when the program runs, or that the ` +
+                `explanation around the claim is right, and it is only as precise as the index. A claim that something does not exist is never confirmed. Callers, callees and counts are ` +
+                `about product code, not tests. Status ok, not_indexed (no index) or invalid_input. ${ENVELOPE}`,
+            inputSchema: {
+                type: 'object',
+                properties: {
+                    claims: {
+                        type: 'array', minItems: 1, maxItems: MAX_CLAIMS_PER_CALL,
+                        description: 'One object per statement. Fields by type: exists {subject, kind?, negated?}; defined_in {subject, file, line?, kind?}; calls {subject: caller, object: callee, ' +
+                            'file?, negated?}; called_by {subject: callee, object: caller, file?, only?, negated?}; imports {subject: file, object: file or module, names?, negated?}; ' +
+                            'value_of {subject, value: as written in code, scope?}; count {subject, relation: callers|callees|definitions, count, unit?: functions|call_sites, file?}; ' +
+                            'changed {subject: name or file, base: git revision, file?, negated?}. `only: true` means no other caller; `negated: true` states the opposite; `file` is the file ' +
+                            'defining the subject. Optional `id` is echoed. Example: {"type":"called_by","subject":"parseHeader","object":"Server.start","only":true}',
+                        items: {
+                            type: 'object',
+                            properties: { type: { type: 'string', enum: CLAIM_TYPES }, subject: { type: 'string', description: 'A name as in the code (`Class.method`), or a repo-relative path.' } },
+                            required: ['type', 'subject']
+                        }
+                    }
+                },
+                required: ['claims']
+            }
         },
         {
             name: 'ask_repoguide',

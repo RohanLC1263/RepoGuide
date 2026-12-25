@@ -32,6 +32,7 @@
         "get_impact",
         "get_changes",
         "get_coverage",
+        "check_claims",
         "ask_repoguide",
         "gather_evidence",
         "get_facts",

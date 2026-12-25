@@ -6,6 +6,8 @@ import { existenceQuestionText } from '../answerers/existence/existenceAnswerer'
 import { valueQuestionText, ValueQuestion } from '../answerers/value/valueAnswerer';
 import { impactQuestionText, ImpactQuestion } from '../answerers/impact/impactAnswerer';
 import { Briefing, ChangeBase } from '../changes/changeTypes';
+import { MAX_CLAIMS_PER_CALL } from '../checker/claimChecker';
+import { ClaimResult, Verdict } from '../checker/claimTypes';
 import { resolveBase, resolveHead } from '../changes/rangeResolver';
 import { EvidenceItem, EvidencePacket } from '../query/evidencePacket';
 import { QueryEvidenceEntry } from '../query/queryEvidenceExporter';
@@ -42,6 +44,7 @@ export interface ToolDispatcher {
     computeRelations(question: string): Promise<ComputedOutput>;
     computeValue(question: string, typed?: ValueQuestion): Promise<ComputedOutput>;
     computeImpact(question: string, typed?: ImpactQuestion): Promise<ComputedOutput>;
+    computeClaims(claims: unknown[]): Promise<ClaimResult[]>;
     query(question: string, history: undefined, onConfidence: (c: unknown) => Promise<void>): AsyncIterable<string>;
     gatherEvidencePacket(question: string): Promise<EvidencePacket>;
     retrieveRawEvidenceWithGaps(query: string, options: { seedFiles?: string[]; forceProviderIds?: string[] }): Promise<{ items: EvidenceItem[]; gaps: string[] }>;
@@ -267,6 +270,14 @@ export function createToolHandler(deps: ToolDeps): (name: string, rawArgs: Recor
                 return reply(await envelope(name, 'ok', messageFor('ok_coverage', { n: entries.length, computed: true }), data, {
                     computed: true, coverage: { indexed_files: entries.length, total_files: null, scope_covered: entries.length > 0 }
                 }));
+            }
+            case 'check_claims': {
+                if (!present(args.claims)) { throw new InvalidInput('invalid_missing', 'claims'); }
+                if (!Array.isArray(args.claims) || args.claims.length === 0 || args.claims.length > MAX_CLAIMS_PER_CALL) { throw new InvalidInput('invalid_claims'); }
+                if (!deps.index) { return notIndexed(name); }
+                const results = await deps.index.dispatcher.computeClaims(args.claims);
+                const counts = results.reduce<Partial<Record<Verdict, number>>>((m, r) => { m[r.verdict] = (m[r.verdict] ?? 0) + 1; return m; }, {});
+                return reply(await envelope(name, 'ok', messageFor('ok_claims', { n: results.length, computed: true }), { counts, results }, { computed: true }));
             }
             case 'ask_repoguide': {
                 const question = requiredText(args, ['question', 'query'], 'question');
