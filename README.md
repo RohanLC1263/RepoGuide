@@ -275,11 +275,51 @@ All paths are relative to the repository root. `server.version` is the extension
 | `get_impact` | `{symbol, file?}` | Direct callers and importing files, plus `text_match_in_tests`: lines in test files where the name occurs (text search, heuristic, never counted as callers). Never `complete`. | No |
 | `get_changes` | `{base?, include_working_tree?}` | The change briefing since the last briefing, a commit, `date:<iso>` or `branch[:<name>]`: changed functions, values and conditions with the callers they may affect. No model summary. | No |
 | `get_coverage` | `{}` | Files indexed by language and role, the call graph's size and build time, and what is never covered. | No |
+| `check_claims` | `{claims: [...]}`, 1 to 50 structured claims (`docs/mcp/claims.schema.json`) | One verdict per claim: `confirmed`, `contradicted` (with a correction), `not_found`, `not_indexed`, `cannot_determine` or `not_checkable`. See the example below. | No |
 | `gather_evidence` | `{question}` | Cited facts and ranked code for you to reason over (`repository_data.markdown`); no model writes a conclusion. | No (with embeddings on, the question is embedded locally) |
 | `get_facts`, `retrieve_raw_evidence` | `{query}` | Extracted facts, or raw code chunks, with a relevance verdict. | No |
 | `get_last_chat_evidence` | `{limit?}` | Recent chat and `ask_repoguide` answers with their file and line references. | No |
 | `ask_repoguide` | `{question}` | Definition, caller, callee, value, impact and existence questions are computed (as the tools above). Other questions are written by the local model; `model_unavailable` when it does not answer. | Only for other questions |
 | `get_dependents`, `get_dependencies` | as `get_callers` / `get_callees` | **Deprecated** aliases of `get_callers` / `get_callees`: the same result plus a `deprecated` field. Deprecated in 0.1.0, removed in the next minor release. | No |
+
+#### Example: checking an assistant's statements
+
+Three statements Claude Code made from memory about the `requests` library (commit `69f84847`), written as
+structured claims and sent to `check_claims`:
+
+| What the assistant said | Claim |
+|---|---|
+| "It is around line 127" (`should_strip_auth`) | `{"type":"defined_in","subject":"SessionRedirectMixin.should_strip_auth","file":"src/requests/sessions.py","line":127}` |
+| "What calls `rebuild_auth`: within the library, only `resolve_redirects`" | `{"type":"called_by","subject":"rebuild_auth","object":"resolve_redirects","only":true}` |
+| "it then calls ... `prepared_request.prepare_auth`" | `{"type":"calls","subject":"rebuild_auth","object":"prepared_request.prepare_auth"}` |
+
+The actual response (`repository_data.results`, with the echoed `claim` and `type` left out):
+
+```json
+[
+  { "checked": false, "verdict": "contradicted",
+    "correction": "`SessionRedirectMixin.should_strip_auth` is defined at src/requests/sessions.py:154, not at line 127.",
+    "reason": "The code says something else; see `correction` and `evidence`.",
+    "evidence": [{ "kind": "definition", "file": "src/requests/sessions.py", "line": 154,
+      "symbol": "SessionRedirectMixin.should_strip_auth", "precision": "precise", "basis": "index" }] },
+  { "checked": true, "verdict": "confirmed",
+    "evidence": [{ "kind": "call", "file": "src/requests/sessions.py", "line": 273,
+      "symbol": "SessionRedirectMixin.resolve_redirects", "target": "SessionRedirectMixin.rebuild_auth",
+      "precision": "precise", "basis": "self_method" }] },
+  { "checked": false, "verdict": "cannot_determine",
+    "reason": "`prepare_auth` is defined in the code, but not directly on `prepared_request`, so the claim does not name one definition.",
+    "evidence": [] }
+]
+```
+
+The third statement is true; the checker cannot tell what type `prepared_request` has, and says so instead of guessing.
+
+A statement counts as **checked** only when the claim itself matched the code with a precise basis; finding the
+names in it is not enough. `confirmed` does not mean that the code is correct or that the claim holds when the
+program runs. Measured on 1,315 claims from 5 repositories: 0 of 205 false claims were confirmed (only 46 of those 205 were
+real assistant or report statements; the rest were made by changing true ones), and 82.6% of the true, checkable
+assistant claims were confirmed, below the 90% target. The rest are mostly abstentions. Conflicts are not stated for `changed`
+claims, because 4 of 17 were wrong in that run (`docs/tasks/T-026-check-claims.report.md`).
 
 Breaking change (T-025): every result is the envelope above, so a client that read the
 old top-level fields (`index_age`, `answer`, `dependents`, `items`) must read
@@ -305,6 +345,9 @@ being technically connectable:
 - `get_callers` / `get_callees` give one level of the call graph; `find_definition`,
   `get_value` and `check_existence` answer where, what value and whether, with no model.
 - `get_changes` gives what changed since a commit or date, with affected callers.
+- Before you give the user a summary of the code, send its statements to `check_claims` as
+  structured claims. Correct what is `contradicted`. Call a statement checked only when its verdict
+  is `confirmed`; `cannot_determine` and `not_found` do not mean it is false.
 - Use `gather_evidence` for how/why/when questions and reason over it yourself. Use
   `ask_repoguide` for those only if you want RepoGuide's local model's answer, and never trust
   its claims about conditions without reading the condition.
