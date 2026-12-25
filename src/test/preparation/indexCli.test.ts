@@ -26,6 +26,9 @@ test('npm run index builds an index without VS Code or a model, and leaves git s
 
         assert.strictEqual(result.status, 0, result.stderr);
         assert.match(result.stdout, /^Indexed .* units, .* facts\./m);
+        assert.strictEqual(result.stdout.trim().split('\n').length, 1, result.stdout);
+        // Only Node's own notices may reach stderr, none of the indexer's internal warnings.
+        assert.doesNotMatch(result.stderr, /\[Checkpoint/);
         assert.ok(fs.existsSync(path.join(repo, '.repoguide', 'manifest.json')));
         const status = execFileSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' });
         assert.ok(!status.includes('.repoguide'), status);

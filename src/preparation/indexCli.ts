@@ -44,11 +44,14 @@ async function main(argv: string[]): Promise<void> {
     }
     const workspaceRoot = path.resolve(repo);
 
-    // The indexer logs through console.log too; keep the output to what a reader needs.
+    // The indexer also writes progress and internal warnings straight to the console; keep the
+    // output to what a reader needs. Errors still print, and --verbose shows everything.
     const print = console.log.bind(console);
     if (!verbose) {
         console.log = () => undefined;
         console.info = () => undefined;
+        console.debug = () => undefined;
+        console.warn = () => undefined;
     }
 
     installVscodeShim();
