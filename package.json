@@ -367,6 +367,7 @@
     "eval:adversarial": "npm run compile && node out/evaluation/adversarialSuiteRunner.js",
     "mcp": "node out/mcp/mcpServer.js",
     "changes": "node out/changes/changesCli.js",
+    "index": "node out/preparation/indexCli.js",
     "test:jest": "node scripts/run-tests.js jest"
   },
   "devDependencies": {
