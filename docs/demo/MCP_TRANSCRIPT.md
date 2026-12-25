@@ -1,12 +1,10 @@
 # MCP quick-start transcript (real responses)
 
-Recorded 2026-12-25 from a fresh clone of RepoGuide, with Claude Code 2.1.358 (`-p`, `--model sonnet`, `--mcp-config .mcp.json --strict-mcp-config`, only the repoguide tools allowed), configured as the [README](../../README.md) says. Target: `websockets/ws` at `3a8b9b9`. Trimming removes envelope fields (snapshot, coverage, truncation counts), most of the briefing and the structured `result` objects; nothing shown was edited.
-
-The server ran from the code at commit `7b68d403`.
+Recorded 2026-12-25 from a fresh clone of RepoGuide at `e527ab75`, indexed with `npm run index` (0 vectors), with Claude Code 2.1.358 (`-p`, `--model sonnet`, `--mcp-config .mcp.json --strict-mcp-config`, only the repoguide tools allowed), configured as the [README](../../README.md) says. Target: `websockets/ws` at `3a8b9b9`. Trimming removes envelope fields (snapshot, coverage, truncation counts), most of the briefing and the structured `result` objects; nothing shown was edited.
 
 ## Part A: the unmodified repository
 
-### `get_changes` 
+### `get_changes`
 
 Arguments:
 
@@ -73,7 +71,7 @@ Response (trimmed):
 }
 ```
 
-### `get_callers` 
+### `get_callers`
 
 Arguments:
 
@@ -92,12 +90,12 @@ Response (trimmed):
   "stale": false,
   "repository_data": {
     "question": "What calls PerMessageDeflate.normalizeParams?",
-    "answer_text": "Computed from your code's call graph (no model used).\n`PerMessageDeflate.normalizeParams` (lib/permessage-deflate.js:276) is called from 2 resolved places.\n\nCALL GRAPH EDGES (static analysis of the indexed code; E = resolved edge, U = unresolved call site):\nSUBJECT PerMessageDeflate.normalizeParams (lib/permessage-deflate.js:276) [method]\nCALLERS (resolved static call sites):\nE1 CALLS caller PerMessageDeflate.acceptAsServer (lib/permessage-deflate.js:165) -> callee PerMessageDeflate.normalizeParams (lib/permessage-deflate.js:276) [resolved: self-method]\nE2 CALLS caller PerMessageDeflate.acceptAsClient (lib/permessage-deflate.js:226) -> callee PerMessageDeflate.normalizeParams (lib/permessage-deflate.js:276) [resolved: self-method]\nStatic call sites found for PerMessageDeflate.normalizeParams: 2 resolved caller(s), 0 unresolved; 0 resolved callee(s), 0 unresolved. Dynamic dispatch, callbacks, event listeners and option functions may add callers or callees not listed.\n\nCoverage: The call graph covers the 41 files RepoGuide indexed (built 2026-12-25T10:37:57.887Z). Files it did not index (git-ignored, generated, unsupported languages, or over the file budget) are not covered, and a file changed since then may have moved its lines. Index: call graph built 2026-12-25T10:37:57.887Z, HEAD 3a8b9b9."
+    "answer_text": "Computed from your code's call graph (no model used).\n`PerMessageDeflate.normalizeParams` (lib/permessage-deflate.js:276) is called from 2 resolved places.\n\nCALL GRAPH EDGES (static analysis of the indexed code; E = resolved edge, U = unresolved call site):\nSUBJECT PerMessageDeflate.normalizeParams (lib/permessage-deflate.js:276) [method]\nCALLERS (resolved static call sites):\nE1 CALLS caller PerMessageDeflate.acceptAsServer (lib/permessage-deflate.js:165) -> callee PerMessageDeflate.normalizeParams (lib/permessage-deflate.js:276) [resolved: self-method]\nE2 CALLS caller PerMessageDeflate.acceptAsClient (lib/permessage-deflate.js:226) -> callee PerMessageDeflate.normalizeParams (lib/permessage-deflate.js:276) [resolved: self-method]\nStatic call sites found for PerMessageDeflate.normalizeParams: 2 resolved caller(s), 0 unresolved; 0 resolved callee(s), 0 unresolved. Dynamic dispatch, callbacks, event listeners and option functions may add callers or callees not listed.\n\nCoverage: The call graph covers the 41 files RepoGuide indexed (built 2026-12-25T11:01:26.879Z). Files it did not index (git-ignored, generated, unsupported languages, or over the file budget) are not covered, and a file changed since then may have moved its lines. Index: call graph built 2026-12-25T11:01:26.879Z, HEAD 3a8b9b9."
   }
 }
 ```
 
-### `get_value` 
+### `get_value`
 
 Arguments:
 
@@ -116,12 +114,12 @@ Response (trimmed):
   "stale": false,
   "repository_data": {
     "question": "What is the value of GUID?",
-    "answer_text": "Computed from your code, no model used.\n`GUID` is `'258EAFA5-E914-47DA-95CA-C5AB0DC85B11'`: property in `module.exports` (lib/constants.js:12).\n\nThe values are shown exactly as written in the code.\nCoverage: Searched: a whole-word text search for the name in the Python, JavaScript and TypeScript files of the working tree (tracked and untracked, not git-ignored), plus the indexed facts; 3 product file(s) contain it. Lines with the name that were not read: 10 in tests. Function-local variables are not definitions and are not listed. Values given at run time (configuration files, command-line options, the environment) are not known from the code. Index: call graph built 2026-12-25T10:37:57.887Z, HEAD 3a8b9b9."
+    "answer_text": "Computed from your code, no model used.\n`GUID` is `'258EAFA5-E914-47DA-95CA-C5AB0DC85B11'`: property in `module.exports` (lib/constants.js:12).\n\nThe values are shown exactly as written in the code.\nCoverage: Searched: a whole-word text search for the name in the Python, JavaScript and TypeScript files of the working tree (tracked and untracked, not git-ignored), plus the indexed facts; 3 product file(s) contain it. Lines with the name that were not read: 10 in tests. Function-local variables are not definitions and are not listed. Values given at run time (configuration files, command-line options, the environment) are not known from the code. Index: call graph built 2026-12-25T11:01:26.879Z, HEAD 3a8b9b9."
   }
 }
 ```
 
-### `get_value` 
+### `get_value`
 
 Arguments:
 
@@ -140,12 +138,12 @@ Response (trimmed):
   "stale": false,
   "repository_data": {
     "question": "What is the value of EMPTY_BUFFER?",
-    "answer_text": "Computed from your code, no model used.\nThe code does not give a value for `EMPTY_BUFFER`: no value is written where it is set. It is decided when the program runs.\n\n- no value written here (property in `module.exports`, lib/constants.js:11): the result of calling `Buffer.alloc` when the program runs. The line: `EMPTY_BUFFER: Buffer.alloc(0),`\n\nThe values are shown exactly as written in the code.\nCoverage: Searched: a whole-word text search for the name in the Python, JavaScript and TypeScript files of the working tree (tracked and untracked, not git-ignored), plus the indexed facts; 5 product file(s) contain it. Lines with the name that were not read: 37 in tests. Function-local variables are not definitions and are not listed. Values given at run time (configuration files, command-line options, the environment) are not known from the code. Index: call graph built 2026-12-25T10:37:57.887Z, HEAD 3a8b9b9."
+    "answer_text": "Computed from your code, no model used.\nThe code does not give a value for `EMPTY_BUFFER`: no value is written where it is set. It is decided when the program runs.\n\n- no value written here (property in `module.exports`, lib/constants.js:11): the result of calling `Buffer.alloc` when the program runs. The line: `EMPTY_BUFFER: Buffer.alloc(0),`\n\nThe values are shown exactly as written in the code.\nCoverage: Searched: a whole-word text search for the name in the Python, JavaScript and TypeScript files of the working tree (tracked and untracked, not git-ignored), plus the indexed facts; 5 product file(s) contain it. Lines with the name that were not read: 37 in tests. Function-local variables are not definitions and are not listed. Values given at run time (configuration files, command-line options, the environment) are not known from the code. Index: call graph built 2026-12-25T11:01:26.879Z, HEAD 3a8b9b9."
   }
 }
 ```
 
-### `check_existence` 
+### `check_existence`
 
 Arguments:
 
@@ -164,12 +162,12 @@ Response (trimmed):
   "stale": false,
   "repository_data": {
     "question": "Is there any code that Does the code use Redis??",
-    "answer_text": "Computed from a text search of your code (no model used).\nNot found in the code that was searched: no product-code line matches `Redis`. This is the result of a text search, described below; it is not proof that the code never does this.\n\n- **`Redis`** (whole identifier, exact case): no match in code.\n\nSearched: 65 files of the working tree (12 other file type, 3 documentation, 11 example or benchmark, 17 code, 22 test), with git grep (tracked and untracked files, not git-ignored), and the index's definitions. Only matches in product code count; matches in comments, tests, docs, examples and other file types are listed separately.\nNot searched: git-ignored files (there are none here besides the index folder .repoguide); binary files; other names or wordings for the same thing: this is a text search, so code that does it under a different name is not found.\n\nCoverage: Searched the 65 files of the working tree (tracked and untracked, not git-ignored) with git grep, and the index's definitions. Index: call graph built 2026-12-25T10:37:57.887Z, HEAD 3a8b9b9."
+    "answer_text": "Computed from a text search of your code (no model used).\nNot found in the code that was searched: no product-code line matches `Redis`. This is the result of a text search, described below; it is not proof that the code never does this.\n\n- **`Redis`** (whole identifier, exact case): no match in code.\n\nSearched: 64 files of the working tree (11 other file type, 3 documentation, 11 example or benchmark, 17 code, 22 test), with git grep (tracked and untracked files, not git-ignored), and the index's definitions. Only matches in product code count; matches in comments, tests, docs, examples and other file types are listed separately.\nNot searched: 1 git-ignored file(s) or folder(s) (for example .mcp.json) were not part of the main search; a wider search of them is listed below as outside the searched area; binary files; other names or wordings for the same thing: this is a text search, so code that does it under a different name is not found.\n\nCoverage: Searched the 64 files of the working tree (tracked and untracked, not git-ignored) with git grep, and the index's definitions. Index: call graph built 2026-12-25T11:01:26.879Z, HEAD 3a8b9b9."
   }
 }
 ```
 
-### `check_claims` 
+### `check_claims`
 
 Arguments:
 
@@ -256,9 +254,9 @@ Response (trimmed):
 
 ## Part B: after an edit, without re-indexing
 
-Claude Code first changed `CLOSE_TIMEOUT` from 30000 to 10000 and `WebSocket.ping`. The index is from before the edit, so the responses say `stale: true`. The last two claims in the first call were malformed by mistake when the call was written (`base` was left out), and show what an invalid claim returns.
+Then `CLOSE_TIMEOUT` was changed from 30000 to 10000 and `WebSocket.ping` was made to return early on a closed socket (the diff an earlier Claude Code run produced, applied as a patch). The index is from before the edit, so the responses say `stale: true`. The last two claims in the first call were malformed by mistake when the call was written (`base` was left out), and show what an invalid claim returns.
 
-### `check_claims` 
+### `check_claims`
 
 Arguments:
 
@@ -351,7 +349,7 @@ Response (trimmed):
 }
 ```
 
-### `get_value` 
+### `get_value`
 
 Arguments:
 
@@ -370,7 +368,7 @@ Response (trimmed):
   "stale": true,
   "repository_data": {
     "question": "What is the value of CLOSE_TIMEOUT?",
-    "answer_text": "Computed from your code, no model used.\n`CLOSE_TIMEOUT` is `10000`: property in `module.exports` (lib/constants.js:10).\n\nThe values are shown exactly as written in the code.\nCoverage: Searched: a whole-word text search for the name in the Python, JavaScript and TypeScript files of the working tree (tracked and untracked, not git-ignored), plus the indexed facts; 3 product file(s) contain it. Function-local variables are not definitions and are not listed. Values given at run time (configuration files, command-line options, the environment) are not known from the code. Index: call graph built 2026-12-25T10:37:57.887Z, HEAD 3a8b9b9."
+    "answer_text": "Computed from your code, no model used.\n`CLOSE_TIMEOUT` is `10000`: property in `module.exports` (lib/constants.js:10).\n\nThe values are shown exactly as written in the code.\nCoverage: Searched: a whole-word text search for the name in the Python, JavaScript and TypeScript files of the working tree (tracked and untracked, not git-ignored), plus the indexed facts; 3 product file(s) contain it. Function-local variables are not definitions and are not listed. Values given at run time (configuration files, command-line options, the environment) are not known from the code. Index: call graph built 2026-12-25T11:01:26.879Z, HEAD 3a8b9b9."
   }
 }
 ```

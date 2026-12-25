@@ -16,8 +16,8 @@ npm ci && npm run compile
 git clone https://github.com/websockets/ws.git
 git -C ws checkout 3a8b9b9eda836eeaf96149b123d6fae52eec4bb0
 
-# in RepoGuide: build the index (ends with "mini eval FAIL"; that is expected, see README)
-npm run eval:mini -- --repo ../ws --questions docs/demo/index-question.json --prepare --embeddings off
+# in RepoGuide: build the index
+npm run index -- ../ws
 npm run changes -- ../ws --mark-read
 ```
 

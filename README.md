@@ -17,7 +17,7 @@ npm ci
 npm run compile
 ```
 
-`npm ci` prints deprecation and audit warnings. In one timed run on a Windows 11 laptop, clone to first briefing took 366 s, of which `npm ci` with an empty cache was 313 s.
+`npm ci` prints deprecation and audit warnings. Two timed runs on one Windows 11 laptop took 120 s and 366 s from clone to first briefing; most of the difference was `npm ci` with an empty cache (72 s and 313 s).
 
 ### 1. See what changed in a repository
 
@@ -32,10 +32,10 @@ npm run changes -- ../your-repo                   # only what happened since
 Build the index once. It goes in `your-repo/.repoguide/`, which ignores itself in git.
 
 ```bash
-npm run eval:mini -- --repo ../your-repo --questions docs/demo/index-question.json --prepare --embeddings off
+npm run index -- ../your-repo
 ```
 
-There is no dedicated index command yet, so this borrows the evaluation runner. **It ends with `RepoGuide mini eval FAIL` and a non-zero exit code even when the index was built** (it scores one placeholder question). The line to look for is `Index Health Check: Store contains exactly N chunks`.
+No model is needed. If Ollama is running with `nomic-embed-text` and answers in time, the index also gets local embeddings, which takes longer; the fact tools do not need them. Add `--verbose` to see the indexer's log.
 
 Then save this as `.mcp.json` in the root of **your** repository, with real absolute paths (forward slashes work on Windows):
 
@@ -124,7 +124,7 @@ Numbers in `#` are rows in the [issue ledger](docs/ISSUE_LEDGER.md).
 - Value lookup covers Python, JavaScript and TypeScript, and can answer about the wrong subject (#149).
 
 **Setup and scope**
-- No index command; no automatic re-index while the server runs.
+- No automatic re-index while the server runs.
 - Not measured on large codebases. Tried on Windows only.
 - The optional Ollama chat and VS Code extension are older and weaker (17 of 36 delivered answers correct; [docs/RESULTS.md](docs/RESULTS.md)).
 - Ollama's `qwen2.5-coder:3b`, the extension's default planning model, is under the non-commercial [Qwen Research License](https://huggingface.co/Qwen/Qwen2.5-Coder-3B). The preview's command line and fact tools do not use it.

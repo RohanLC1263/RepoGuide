@@ -218,7 +218,7 @@ for it to show you.
 
 ### Connecting a client
 
-The workspace needs a RepoGuide index (run indexing once from the VS Code extension first).
+The workspace needs a RepoGuide index: run `npm run index -- <repoPath>` here, or index once from the VS Code extension.
 Without one the server still starts, and every tool that needs the index answers with the
 status `not_indexed` and a message saying how to build one (`get_changes` and
 `get_last_chat_evidence` work without an index).
