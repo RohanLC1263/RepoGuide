@@ -737,6 +737,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   peak memory. Disclosed, since both exceed a minute or two.
 
 ### Security
+- **Dependency advisories triaged (T-028, ledger #168).** Lockfile updates inside the declared ranges take `npm audit` from 49
+  affected packages to 25, production from 18 to 2, and critical from 3 to 0. What remains and why: `docs/SECURITY_NOTES.md`.
 - **The parser now comes from the official `tree-sitter` package, not an unofficial republished
   copy (T-017, ledger #115).**
   - **Before:** every extractor imported `node-tree-sitter@0.0.1`. That package was published by

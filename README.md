@@ -128,6 +128,7 @@ Numbers in `#` are rows in the [issue ledger](docs/ISSUE_LEDGER.md).
 **Setup and scope**
 - No automatic re-index while the server runs.
 - Not measured on large codebases. Tried on Windows only.
+- `npm audit` still reports 25 affected packages, 2 of them production dependencies; which ones and why: [docs/SECURITY_NOTES.md](docs/SECURITY_NOTES.md) (#168).
 - The optional Ollama chat and VS Code extension are older and weaker (17 of 36 delivered answers correct; [docs/RESULTS.md](docs/RESULTS.md)).
 - Ollama's `qwen2.5-coder:3b`, the extension's default planning model, is under the non-commercial [Qwen Research License](https://huggingface.co/Qwen/Qwen2.5-Coder-3B). The preview's command line and fact tools do not use it.
 
