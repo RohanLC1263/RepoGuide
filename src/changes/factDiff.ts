@@ -18,7 +18,8 @@ function norm(s: string): string {
     return s.replace(/\s+/g, '');
 }
 
-function diffValues(oldItems: ValueItem[], newItems: ValueItem[]): UnitFactChange[] {
+/** Values assigned in both versions whose text differs. */
+export function diffValues(oldItems: ValueItem[], newItems: ValueItem[]): UnitFactChange[] {
     const group = (items: ValueItem[]) => {
         const m = new Map<string, ValueItem[]>();
         for (const it of items) {

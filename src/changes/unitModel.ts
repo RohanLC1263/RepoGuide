@@ -50,6 +50,11 @@ export interface ParsedFile {
     tier: 1 | 2 | 0;
     role: LogicalUnitRole;
     units: BriefingUnit[];
+    /**
+     * TS/JS: literal properties of an exported object literal (`module.exports = {...}`,
+     * `export default {...}`) on lines no unit covers. Compared per file; not a unit (T-028, #163).
+     */
+    exportedValues: ValueItem[];
 }
 
 const DEF_TYPES = new Set(['function', 'method', 'class', 'interface', 'type_alias']);
@@ -149,7 +154,7 @@ export function parseFileForBriefing(relPath: string, content: string): ParsedFi
     const tier = languageTier(language);
     const role = classifyFileRole(relPath, content);
     if (!language || tier === 0) {
-        return { path: relPath, language, tier, role, units: [] };
+        return { path: relPath, language, tier, role, units: [], exportedValues: [] };
     }
     const lines = content.split(/\r?\n/);
     const logical = extractLogicalUnits(relPath, content, language);
@@ -200,10 +205,8 @@ export function parseFileForBriefing(relPath: string, content: string): ParsedFi
         u.signature = signatureOf(fullText, u.kind, u.shortName, language);
     }
     units.sort((a, b) => a.startLine - b.startLine || b.endLine - a.endLine);
-    if (tier === 1) {
-        attachFactItems(content, language, units);
-    }
-    return { path: relPath, language, tier, role, units };
+    const exportedValues = tier === 1 ? attachFactItems(content, language, units) : [];
+    return { path: relPath, language, tier, role, units, exportedValues };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -260,6 +263,8 @@ function ownerPath(node: SyntaxNode, content: string): string | null {
         } else if (p.type === 'assignment' || p.type === 'assignment_expression') {
             const l = p.childForFieldName('left');
             return l ? [text(l, content), ...parts].join('.') : null;
+        } else if (p.type === 'export_statement') {
+            return ['default', ...parts].join('.');
         } else if (!['object', 'dictionary', 'pair', 'parenthesized_expression', 'as_expression', 'satisfies_expression'].includes(p.type)) {
             return null;
         }
@@ -297,10 +302,15 @@ function stripParens(s: string): string {
     return t;
 }
 
-function attachFactItems(content: string, language: string, units: BriefingUnit[]): void {
+/** Names `ownerPath` gives to an exported object literal: `module.exports`, `exports.X`, `default`. */
+const EXPORTED_OBJECT = /^(?:(?:module\.)?exports|default)(?:\.|$)/;
+
+/** Fills each unit's fact items; returns the exported-object values that belong to no unit. */
+function attachFactItems(content: string, language: string, units: BriefingUnit[]): ValueItem[] {
+    const exportedValues: ValueItem[] = [];
     const grammar = getTreeSitterLanguage(language);
     if (!grammar) {
-        return;
+        return exportedValues;
     }
     let tree: Parser.Tree | null = null;
     try {
@@ -311,7 +321,7 @@ function attachFactItems(content: string, language: string, units: BriefingUnit[
         tree = null;
     }
     if (!tree) {
-        return;
+        return exportedValues;
     }
     // innermost unit owning a line (member units win over their container)
     const owner = (line: number): BriefingUnit | undefined => {
@@ -361,7 +371,13 @@ function attachFactItems(content: string, language: string, units: BriefingUnit[
             if (k && v && isLiteralish(v)) {
                 const base = node.parent ? ownerPath(node.parent, content) : null;
                 if (base) {
-                    owner(line)?.values.push({ name: `${base}.${keyName(k, content)}`, value: collapse(text(v, content)), line });
+                    const item = { name: `${base}.${keyName(k, content)}`, value: collapse(text(v, content)), line };
+                    const unit = owner(line);
+                    if (unit) {
+                        unit.values.push(item);
+                    } else if (language !== 'python' && EXPORTED_OBJECT.test(base)) {
+                        exportedValues.push(item);
+                    }
                 }
             }
         }
@@ -377,6 +393,7 @@ function attachFactItems(content: string, language: string, units: BriefingUnit[
         }
     };
     visit(tree.rootNode);
+    return exportedValues;
 }
 
 /** File-name based language check used for working-tree filtering. */

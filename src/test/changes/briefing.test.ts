@@ -500,3 +500,75 @@ test('program graph: a name-only edge from super().__init__() or a bare call els
         cleanup(repo);
     }
 });
+
+const CONSTANTS_JS = `'use strict';
+
+module.exports = {
+  parse(text) {
+    return text.trim();
+  },
+  CLOSE_TIMEOUT: 30000,
+  limits: { maxPayload: 1024 },
+  EMPTY: Buffer.alloc(0)
+};
+`;
+
+test('exported object literals: a changed literal property is a value change, with no unit made for the object (ledger #163)', async () => {
+    const { repo } = newRepo({
+        'lib/constants.js': CONSTANTS_JS,
+        'lib/user.js': `const { CLOSE_TIMEOUT } = require('./constants');\nmodule.exports = { wait: () => CLOSE_TIMEOUT };\n`,
+        'lib/defaults.ts': 'export default {\n  strict: false,\n  retry: { baseMs: 250 }\n} as const;\n',
+        'lib/named.js': 'exports.limits = {\n  depth: 3\n};\n',
+        'conf.py': 'settings.DEFAULTS = {\n    "timeout": 30,\n}\n'
+    });
+    try {
+        write(repo, 'lib/constants.js', CONSTANTS_JS.replace('30000', '10000').replace('1024', '4096').replace('alloc(0)', 'alloc(1)'));
+        write(repo, 'lib/defaults.ts', 'export default {\n  strict: true,\n  retry: { baseMs: 500 }\n} as const;\n');
+        write(repo, 'lib/named.js', 'exports.limits = {\n  depth: 4\n};\n');
+        write(repo, 'conf.py', 'settings.DEFAULTS = {\n    "timeout": 10,\n}\n');
+        const b = await buildBriefing(repo, { base: { kind: 'commit', sha: 'HEAD' } });
+        const values = allFacts(b).filter(f => f.kind === 'value_changed');
+        assert.deepEqual(values.map(f => [f.file, f.line, f.symbol, f.before, f.after, f.committed]).sort(), [
+            ['conf.py', 2, 'settings.DEFAULTS.timeout', '30', '10', false], // Python: a unit already, unchanged
+            ['lib/constants.js', 7, 'module.exports.CLOSE_TIMEOUT', '30000', '10000', false],
+            ['lib/constants.js', 8, 'module.exports.limits.maxPayload', '1024', '4096', false],
+            ['lib/defaults.ts', 2, 'default.strict', 'false', 'true', false],
+            ['lib/defaults.ts', 3, 'default.retry.baseMs', '250', '500', false],
+            ['lib/named.js', 2, 'exports.limits.depth', '3', '4', false]
+        ].sort());
+        assert.deepEqual(allFacts(b).filter(f => f.file === 'lib/constants.js').map(f => f.kind), ['value_changed', 'value_changed'], 'no unit change is reported for module.exports');
+        assert.deepEqual(find(b, 'value_changed', 'module.exports.CLOSE_TIMEOUT')?.affectedImporters?.map(i => i.file), ['lib/user.js']);
+        const text = renderBriefingText(b);
+        assert.match(text, /module\.exports\.CLOSE_TIMEOUT changed from 30000 to 10000 \(lib\/constants\.js:7\) \(uncommitted\)/);
+        assert.match(text, /6 values/);
+    } finally {
+        cleanup(repo);
+    }
+});
+
+test('exported object literals: moved, reformatted, added and removed properties are not value changes', async () => {
+    const { repo } = newRepo({ 'a.js': `module.exports = {\n  A: 1,\n  B: 'x',\n  C: true\n};\n` });
+    try {
+        write(repo, 'a.js', `// note\nmodule.exports = {\n  B:   'x', // kept\n  A: 1,\n  D: 9\n};\n`);
+        const b = await buildBriefing(repo, { base: { kind: 'commit', sha: 'HEAD' } });
+        assert.deepEqual(allFacts(b), []);
+    } finally {
+        cleanup(repo);
+    }
+});
+
+test('exported object literals: committed and uncommitted value changes in one file are told apart', async () => {
+    const { repo, first } = newRepo({ 'a.js': 'module.exports = {\n  A: 1,\n  B: 1\n};\n' });
+    try {
+        write(repo, 'a.js', 'module.exports = {\n  A: 2,\n  B: 1\n};\n');
+        commitAll(repo, 'A');
+        write(repo, 'a.js', 'module.exports = {\n  A: 2,\n  B: 2\n};\n');
+        const b = await buildBriefing(repo, { base: { kind: 'commit', sha: first } });
+        assert.equal(find(b, 'value_changed', 'module.exports.A')?.committed, true);
+        assert.equal(find(b, 'value_changed', 'module.exports.B')?.committed, false);
+        const committedOnly = await buildBriefing(repo, { base: { kind: 'commit', sha: first }, includeWorkingTree: false });
+        assert.deepEqual(allFacts(committedOnly).map(f => [f.symbol, f.committed]), [['module.exports.A', true]]);
+    } finally {
+        cleanup(repo);
+    }
+});

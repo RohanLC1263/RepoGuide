@@ -2,7 +2,7 @@
 
 **One line:** after Claude Code edits your repo, RepoGuide shows what changed and checks what the assistant claims.
 
-Outputs shown are from a real run on 2026-12-25. An assistant may word or place its edit differently on the day, so rehearse once and read what you actually get.
+Outputs shown are from real runs: the fact checks on 2026-12-25, the Scene 3 briefing on 2026-12-29 after the same two edits were applied by script. An assistant may word or place its edit differently on the day, so rehearse once and read what you actually get.
 
 ## Before recording (not on camera)
 
@@ -46,15 +46,17 @@ npm run changes -- ../ws
 Expected:
 
 ```text
-1 area changed · 1 function or class · 0 values · 0 callers to look at
+1 area changed · 1 function or class · 1 value · 0 callers to look at
 
 ▸ lib
   • method changed WebSocket.ping() (lib/websocket.js:385) (uncommitted)
     imported by 3 files: index.js, lib/stream.js, lib/websocket-server.js
   • condition added in WebSocket.ping: this.readyState === WebSocket.CLOSED (lib/websocket.js:390) (uncommitted)
+  • module.exports.CLOSE_TIMEOUT changed from 30000 to 10000 (lib/constants.js:10) (uncommitted)
+    imported by 14 files: lib/buffer-util.js, lib/event-target.js, lib/permessage-deflate.js, lib/receiver.js, lib/sender.js, …
 ```
 
-**Say:** "From git and the files, with no model: `ping` changed and gained this condition. Now the catch: it says **zero values changed**, and that is wrong. The timeout sits inside a `module.exports` object, and the briefing misses those today. That is in the limits list."
+**Say:** "From git and the files, with no model: `ping` changed and gained this condition, and the timeout went from 30000 to 10000, with the line and the 14 files that import it."
 
 ## Scene 4: checking the claims (50 s)
 

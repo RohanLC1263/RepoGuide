@@ -4,7 +4,7 @@ import {
     AffectedCaller, Briefing, BriefingGroup, ChangeBase, ChangeFact, ChangeRange, CoverageNote, OtherChangedFile
 } from './changeTypes';
 import { diffReaderBudget, FileChange, readHunks, readNameStatus } from './diffReader';
-import { diffUnitFacts, UnitFactChange } from './factDiff';
+import { diffUnitFacts, diffValues, UnitFactChange } from './factDiff';
 import { catFileBatch, runGit } from './gitRunner';
 import { ImpactFinder } from './impact';
 import {
@@ -228,6 +228,11 @@ export async function buildBriefing(repoPath: string, options: BuildBriefingOpti
         });
     }
     const unitChanges = classifyUnits(versions);
+    // Exported object literals (`module.exports = {...}`) are not units, so their values are
+    // compared file by file (T-028, ledger #163).
+    const exportedValueChanges = versions
+        .map(v => ({ v, changes: v.old && v.new ? diffValues(v.old.exportedValues, v.new.exportedValues) : [] }))
+        .filter(x => x.changes.length > 0);
 
     // --- 3. committed or only in the working tree ---------------------------------------------
     const committedFiles = new Set<string>();
@@ -244,7 +249,7 @@ export async function buildBriefing(repoPath: string, options: BuildBriefingOpti
     const snapshotPaths = new Set(files.filter(f => f.snapshotOld !== undefined).flatMap(f => [f.change.newPath, f.change.oldPath]).filter((p): p is string => Boolean(p)));
     const headParsedCache = new Map<string, ParsedFile | null>();
     const headVersionSpecs: string[] = [];
-    for (const uc of unitChanges) {
+    for (const uc of [...unitChanges, ...exportedValueChanges.map(x => x.v)]) {
         for (const p of [uc.newPath, uc.oldPath]) {
             if (p && wtSet.has(p) && (committedFiles.has(p) || snapshotPaths.has(p)) && !headVersionSpecs.includes(`${headSha}:${p}`)) {
                 headVersionSpecs.push(`${headSha}:${p}`);
@@ -360,6 +365,26 @@ export async function buildBriefing(repoPath: string, options: BuildBriefingOpti
                     before: d.before, after: d.after, committed: committed || committedKeys.has(key(d))
                 }));
             }
+        }
+    }
+    for (const { v, changes } of exportedValueChanges) {
+        const file = v.newPath as string;
+        const oldPath = v.oldPath as string;
+        const inWt = includeWorkingTree && (wtSet.has(file) || wtSet.has(oldPath));
+        // in the working tree: committed only when HEAD already holds the new value
+        const head = inWt && (committedFiles.has(file) || snapshotPaths.has(file)) ? headParsed(file) : null;
+        for (const d of changes) {
+            let importers: Array<{ file: string; line: number }> | undefined;
+            if (!importersDone.has(oldPath)) {
+                importersDone.add(oldPath);
+                importers = await impact.importersOf(oldPath);
+            }
+            facts.push(mk({
+                kind: 'value_changed', symbol: d.symbol, file, line: d.line, oldFile: oldPath !== file ? oldPath : undefined,
+                oldLine: d.oldLine, before: d.before, after: d.after,
+                committed: !inWt || Boolean(head?.exportedValues.some(x => x.name === d.symbol && x.value === d.after)),
+                ...(importers?.length ? { affectedImporters: importers } : {})
+            }));
         }
     }
     const impactMs = Date.now() - tImpact0;

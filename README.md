@@ -78,16 +78,18 @@ The index is built once and the server loads it at startup. After larger edits, 
 Run on [`websockets/ws`](https://github.com/websockets/ws) at `3a8b9b9`. Claude Code was asked to cut the default close timeout from 30 to 10 seconds and to make `ping()` return early on a closed socket. The briefing afterwards:
 
 ```text
-Changes from 3a8b9b9 to now, including uncommitted work · 16:09
-1 area changed · 1 function or class · 0 values · 0 callers to look at
+Changes from 3a8b9b9 to now, including uncommitted work · 14:21
+1 area changed · 1 function or class · 1 value · 0 callers to look at
 
 ▸ lib
   • method changed WebSocket.ping() (lib/websocket.js:385) (uncommitted)
     imported by 3 files: index.js, lib/stream.js, lib/websocket-server.js
   • condition added in WebSocket.ping: this.readyState === WebSocket.CLOSED (lib/websocket.js:390) (uncommitted)
+  • module.exports.CLOSE_TIMEOUT changed from 30000 to 10000 (lib/constants.js:10) (uncommitted)
+    imported by 14 files: lib/buffer-util.js, lib/event-target.js, lib/permessage-deflate.js, lib/receiver.js, lib/sender.js, …
 ```
 
-**It missed the timeout change.** `CLOSE_TIMEOUT` lives inside a `module.exports = {…}` object, which the briefing does not treat as a unit. Asking the fact checker about the old value does catch it:
+If the assistant still claims the old value, the fact checker contradicts it with the line:
 
 ```json
 { "claim": { "type": "value_of", "subject": "CLOSE_TIMEOUT", "value": "30000" },
@@ -112,7 +114,7 @@ RepoGuide parses your files with tree-sitter and records functions, classes, val
 Numbers in `#` are rows in the [issue ledger](docs/ISSUE_LEDGER.md).
 
 **The briefing**
-- Can miss changes to values and members inside JavaScript object literals such as `module.exports` (#163, #135).
+- In an exported JavaScript or TypeScript object literal such as `module.exports = {…}`, only changed literal values are reported. Added or removed properties and computed values such as `Buffer.alloc(0)` are not (#163, #135).
 - Callers matched only by name can be wrong: 4 of 40 sampled (#136).
 - Facts (values, conditions, calls) are for TypeScript, JavaScript and Python; other languages are reported by unit only.
 - Slow on large change sets, mostly from searching for callers (#137).

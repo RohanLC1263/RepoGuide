@@ -670,6 +670,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   an alternate in all six providers' `canHandle()`.
 
 ### Fixed
+- **The change briefing reports changed values inside exported object literals (T-028, ledger #163).** `module.exports = {...}`,
+  `exports.X = {...}` and `export default {...}` in JavaScript and TypeScript: a changed literal property is a `value_changed`
+  fact such as `module.exports.CLOSE_TIMEOUT changed from 30000 to 10000`. Before, the file was left out and the briefing said
+  `0 values`. Added or removed properties and computed values are still not reported.
 - `EntryPointDetector.findSymbol()` compared `DecoratorMap`'s relative file-path keys directly
   against `LexicalMap`'s keys, which are absolute in real production (`comprehensionEngine.ts`
   calls `analyzeFileStructure()` with the absolute paths `walkFiles()` returns) -- the lookup
