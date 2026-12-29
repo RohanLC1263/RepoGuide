@@ -33,7 +33,7 @@ None of these is needed to run the command line or the MCP server.
 | `tar` 7.5.24 (through `@electron/rebuild`, `node-gyp`) | high | Fixed in 8.x; `node-gyp` asks for `^7.5.4` |
 | `serialize-javascript`, `diff` (through `mocha`) | high, low | `mocha` 11 asks for `^6.0.2` and `^7.0.0`; the fixes are in later majors |
 | `mocha`, `@vscode/test-cli`, `c8`, `test-exclude`, `glob`, `minimatch` | moderate | The fixed `glob` and `minimatch` are later majors than these packages accept |
-| `jest` 30.4.2 and 8 packages under it (`@jest/*`, `jest-*`) | moderate | Same `glob` and `minimatch`. npm offers `jest` 30.5.2, outside the exact version pinned in `package.json` |
+| `jest` 30.4.2 and 7 packages under it (`@jest/*`, `jest-*`) | moderate | Same `glob` and `minimatch`. npm offers `jest` 30.5.2, outside the exact version pinned in `package.json` |
 | `typescript-eslint` 8.58.1 and 5 packages under it | moderate | An update inside the range exists, but it pulls `minimatch` from 10 to 11. It was tried and left out under the no-major rule |
 
 ## What was updated
