@@ -368,6 +368,7 @@
     "mcp": "node out/mcp/mcpServer.js",
     "changes": "node out/changes/changesCli.js",
     "index": "node out/preparation/indexCli.js",
+    "demo": "node scripts/demo.js",
     "test:jest": "node scripts/run-tests.js jest"
   },
   "devDependencies": {

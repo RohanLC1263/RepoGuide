@@ -4,7 +4,20 @@ RepoGuide reads your repository on your own machine and reports what changed and
 
 **Know what your AI changed, in plain words, with the facts checked against your code.**
 
-> **Status: Preview v0.1.** Command-line briefing and MCP fact tools; the VS Code view and chat are not part of this preview. Built and tried on Windows only. Results, including the bars it failed: [docs/RESULTS.md](docs/RESULTS.md).
+> **Status: Preview v0.1.** Command-line briefing and MCP fact tools. Built and tried on Windows only.
+
+## Known limits
+
+| | What | Measured |
+|---|---|---|
+| **Works** | Briefing: what changed, unit by unit | 430 of 438 changed units mapped correctly after fixes on the same set; 409 of 438 on the first run, below the 95% target. 4 of 40 sampled callers were wrong |
+| **Works** | `get_value`: what a constant or default is set to | 27 of 27 right and 8 of 8 `cannot_determine`, after one false value in the first run was fixed |
+| **Works, misses things** | `check_claims`: is this statement true of the code? | 0 of 205 false claims confirmed, but only 44 of those came from a real assistant; 640 of 775 true real claims confirmed (82.6%, target 90%) |
+| **Works, misses things** | `get_callers` and impact | 0 false callers on 22 symbols; 53 of 119 call sites found (44.5%, target 90%), none of those in tests |
+| **Experimental** | VS Code extension and chat | Written answers need Ollama; 17 of 36 delivered answers were correct |
+| **Does not exist yet** | Plain-language explanations of a change, claims in free text, re-indexing while the MCP server runs, a published VS Code extension | |
+
+Small sets, graded by scripts and AI sessions, not by an outside person. All results and failed targets: [docs/RESULTS.md](docs/RESULTS.md). More detail: [Limits](#limits).
 
 ## Quick start (about 10 minutes)
 
@@ -15,7 +28,10 @@ git clone https://github.com/RohanLC1263/RepoGuide.git
 cd RepoGuide
 npm ci
 npm run compile
+npm run demo
 ```
+
+`npm run demo` takes a few seconds. It indexes a small bundled repository, makes a scripted edit, prints the briefing and checks three statements about the code: one confirmed, one contradicted, one it cannot determine. It works on a temporary copy and deletes it.
 
 `npm ci` prints deprecation and audit warnings. Two timed runs on one Windows 11 laptop took 120 s and 366 s from clone to first briefing; most of the difference was `npm ci` with an empty cache (72 s and 313 s).
 
@@ -129,7 +145,7 @@ Numbers in `#` are rows in the [issue ledger](docs/ISSUE_LEDGER.md).
 - No automatic re-index while the server runs.
 - Not measured on large codebases. Tried on Windows only.
 - `npm audit` still reports 25 affected packages, 2 of them production dependencies; which ones and why: [docs/SECURITY_NOTES.md](docs/SECURITY_NOTES.md) (#168).
-- The optional Ollama chat and VS Code extension are older and weaker (17 of 36 delivered answers correct; [docs/RESULTS.md](docs/RESULTS.md)).
+- The VS Code extension and its chat are experimental, older and weaker (17 of 36 delivered answers correct; [docs/RESULTS.md](docs/RESULTS.md)). Written answers need Ollama; without it the chat says what to install and still answers questions such as "who calls X". To try it from source, use Ctrl+F5, not F5 ([docs/DETAILS.md](docs/DETAILS.md#from-source-development--f5-launch), #173).
 - Ollama's `qwen2.5-coder:3b`, the extension's default planning model, is under the non-commercial [Qwen Research License](https://huggingface.co/Qwen/Qwen2.5-Coder-3B). The preview's command line and fact tools do not use it.
 
 ## Privacy

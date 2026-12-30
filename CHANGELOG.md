@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **`npm run demo` (T-029).** Indexes a small bundled repository, applies a scripted edit, prints the briefing and checks three claims through the MCP server, on a temporary copy that it deletes. No model, no network.
 - **Explicit call-edge facts for call-graph questions (ledger #91, #92).**
   - **When it applies:** a question asking what calls X, what X calls, or where X is used, where X resolves to a defined function, method or class.
   - **What the packet gets:** one CALL GRAPH EDGES item, built from `ProgramGraphStore` by the new `src/query/callEdgeFacts.ts`. It contains:
@@ -670,6 +671,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   an alternate in all six providers' `canHandle()`.
 
 ### Fixed
+- **RepoGuide no longer breaks other extensions (T-029, ledger #171).** Loading it replaced the `vscode` module for the whole extension host, so Git, TypeScript and other built-in extensions failed to activate.
+- **The chat view is no longer blank while RepoGuide starts (T-029, ledger #172).** It says that it is starting or indexing, and when Ollama or a model is missing it lists the commands to run. Activation returns at once; commands run during startup wait for it. The extension's exports changed from `{ queryPipeline }` to `{ started }`, a promise of it.
+- **One status bar item instead of two (T-029, ledger #174).**
 - **The change briefing reports changed values inside exported object literals (T-028, ledger #163).** `module.exports = {...}`,
   `exports.X = {...}` and `export default {...}` in JavaScript and TypeScript: a changed literal property is a `value_changed`
   fact such as `module.exports.CLOSE_TIMEOUT changed from 30000 to 10000`. Before, the file was left out and the briefing said
