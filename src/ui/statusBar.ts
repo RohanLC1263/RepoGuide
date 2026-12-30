@@ -6,7 +6,7 @@ export class StatusBarManager {
 
     constructor() {
         this.statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-        this.statusBarItem.text = 'RepoGuide: Ready';
+        this.statusBarItem.text = '$(sync~spin) RepoGuide: Starting...';
     }
 
     show(): void {
@@ -19,6 +19,15 @@ export class StatusBarManager {
 
     setIndexingProgress(current: number, total: number): void {
         this.statusBarItem.text = `$(sync~spin) RepoGuide: Indexing (${current}/${total} files)...`;
+    }
+
+    /** A batch of saved files is being re-indexed. */
+    setUpdating(): void {
+        this.statusBarItem.text = '$(sync~spin) RepoGuide: Updating...';
+    }
+
+    setNoFolder(): void {
+        this.statusBarItem.text = 'RepoGuide: No folder open';
     }
 
     setReady(chunkCount: number): void {

@@ -150,6 +150,29 @@
             cursor: pointer;
             text-decoration: underline;
         }
+        #model-notice {
+            border: 1px solid var(--rg-border);
+            border-left: 4px solid var(--rg-warning);
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        #model-notice[hidden] { display: none; }
+        #model-notice code {
+            display: block;
+            margin: 4px 0;
+            user-select: text;
+            font-family: var(--vscode-editor-font-family, monospace);
+        }
+        #empty-hint {
+            color: var(--rg-muted);
+            font-size: 12px;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+        #messages:not(:empty) + #empty-hint { display: none; }
         .controls {
             display: flex;
             flex-direction: column;
@@ -309,7 +332,9 @@
             </div>
         </div>
     </div>
+    <div id="model-notice" hidden></div>
     <div id="messages"></div>
+    <div id="empty-hint">Experimental. Ask about this codebase, for example "where is X defined" or "who calls X". Check answers against the code.</div>
     <div class="controls">
         <textarea id="input" rows="2" placeholder="Ask a question about the codebase... (Shift+Enter for newline)"></textarea>
         <div class="row">

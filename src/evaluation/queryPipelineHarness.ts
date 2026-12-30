@@ -2,7 +2,21 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as moduleObj from 'module';
 
+/** True inside VS Code's extension host, where `require('vscode')` returns the real API. */
+function realVscodeAvailable(): boolean {
+    try {
+        return typeof module.require('vscode')?.version === 'string';
+    } catch {
+        return false;
+    }
+}
+
 function installVscodeShim(): void {
+    // extension.ts reaches this module through MiniEvalRunner ("Run Mini Evaluation"). Patching
+    // require() there replaced `vscode` for every other extension in the same host (T-029).
+    if (realVscodeAvailable()) {
+        return;
+    }
     const originalRequire = moduleObj.Module.prototype.require;
     const shim = {
         workspace: {

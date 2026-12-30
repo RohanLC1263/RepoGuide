@@ -129,3 +129,9 @@ test('the setup-needed chat message names the cause and the recovery command', (
     assert.match(describeSetupNeeded('ollama-down'), /Ollama is not reachable.*RepoGuide: Rebuild Index/);
     assert.match(describeSetupNeeded('models-missing'), /model is not installed.*RepoGuide: Rebuild Index/);
 });
+
+test('T-029: a request that never settles and ignores its abort signal does not block activation', async () => {
+    const startedAt = Date.now();
+    assert.equal(await runCheck(() => new Promise<Response>(() => undefined)), 'ollama-down');
+    assert.ok(Date.now() - startedAt < 5000);
+});

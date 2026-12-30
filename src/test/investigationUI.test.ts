@@ -10,9 +10,10 @@ suite("Investigation UI Test", function () {
         assert.ok(ext, 'Extension not found');
 
         const api = await ext.activate();
-        assert.ok(api && api.queryPipeline, 'API or queryPipeline not exported');
+        const { queryPipeline } = await api.started;
+        assert.ok(queryPipeline, 'API or queryPipeline not exported');
 
-        const pipeline = api.queryPipeline as ChatPipeline;
+        const pipeline = queryPipeline as ChatPipeline;
         const abortController = new AbortController();
         const query = "How does the LLM Router handle text generation specifically for translation?";
 

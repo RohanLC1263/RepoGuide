@@ -7,7 +7,8 @@ suite('Phase 0 panel command smoke', function () {
     test('contributed RepoGuide commands activate and execute', async () => {
         const extension = vscode.extensions.all.find(ext => ext.packageJSON?.name === 'repoguide');
         assert.ok(extension, 'RepoGuide extension should be installed in the Extension Host');
-        await extension.activate();
+        const api = await extension.activate();
+        await api.started;
 
         const commandIds = await vscode.commands.getCommands(true);
         const expectedCommands = [
@@ -32,5 +33,16 @@ suite('Phase 0 panel command smoke', function () {
         await vscode.commands.executeCommand('repoguide.investigationPanel');
         await vscode.commands.executeCommand('repoguide.planTrackerPanel');
         await vscode.commands.executeCommand('repoguide.indexHealth');
+    });
+
+    test('other extensions still get the real vscode API after RepoGuide has loaded (T-029)', async () => {
+        const repoguide = vscode.extensions.all.find(ext => ext.packageJSON?.name === 'repoguide');
+        await (await repoguide!.activate()).started;
+        for (const id of ['vscode.git-base', 'vscode.merge-conflict']) {
+            const other = vscode.extensions.getExtension(id);
+            assert.ok(other, `${id} ships with VS Code`);
+            await other.activate();
+            assert.ok(other.isActive, `${id} should activate`);
+        }
     });
 });

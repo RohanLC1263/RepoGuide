@@ -130,15 +130,10 @@ git clone https://github.com/RohanLC1263/RepoGuide.git
 cd repoguide
 npm install
 npm run compile
-# Press F5 in VS Code to launch Extension Development Host
+# Then press Ctrl+F5 in VS Code (Run Without Debugging)
 ```
 
-**Known friction on a fresh install:** `npm install` runs a `postinstall` step that tries to rebuild native modules (`better-sqlite3`, the tree-sitter grammars) for VS Code's Electron runtime, and this can fail outright on some toolchains with a C++ standard-version error (`better-sqlite3` in particular is a leftover, unused dependency -- the code has since moved to Node's built-in `node:sqlite` -- so this specific failure is currently harmless to ignore). If `npm install` exits with an error:
-1. Confirm `node_modules` was still populated (`ls node_modules | wc -l` should show 500+) -- it almost certainly was; only the native-rebuild step failed.
-2. Run `npm run compile` directly -- it doesn't depend on the native rebuild and should succeed regardless.
-3. If a CLI script fails with `Cannot find module 'better-sqlite3'`, run `npm install better-sqlite3 --no-save` to fix it standalone (this module isn't imported anywhere in `src/` today, so this is very unlikely to matter for actual extension use).
-
-This has not yet been cleaned up at the repo level (the dead `better-sqlite3` dependency and its rebuild scripts should probably just be removed) -- tracked in `ROADMAP.md`.
+**Use Ctrl+F5, not F5, unless you are debugging.** F5 starts the new window paused for the debugger. In that state requests to Ollama can hang (seen on VS Code 1.151.1, also with an unrelated extension; ledger #173). RepoGuide still indexes and answers questions that need no model, but the chat reports "Ollama did not answer in time" and written answers do not work.
 
 ---
 
@@ -177,8 +172,8 @@ Most of the time (75-80% on this repository) goes to finding callers by text sea
 ### First Launch
 1. Open a workspace in VS Code.
 2. RepoGuide checks that Ollama is running and the required models are available.
-3. On first launch, it indexes your codebase (status bar shows "Indexing...").
-4. Once indexing completes, the status bar shows "Ready (N chunks)".
+3. On first launch, it indexes your codebase. The status bar shows "Indexing..." and the chat view says that the index is being built. Commands run in the meantime wait until it is done.
+4. Once indexing completes, the status bar shows "Ready (N chunks)" and the chat appears.
 
 **How long this takes:** measured end-to-end (index + first question) on a genuinely clean
 machine -- no `.repoguide/` state, no cached reranker/embedder weights -- indexing a fresh
@@ -190,6 +185,9 @@ huggingface.co on first use and are cached for every later repo. Peak memory obs
 indexing the larger repo was **~2 GB**.
 
 ### Chat
+
+Experimental. Written answers need Ollama with the inference and planning models. If Ollama is not running or a model is missing, the view says so and lists the commands to run; questions such as "where is X defined" or "who calls X" still work.
+
 1. Click the RepoGuide icon in the activity bar to open the sidebar.
 2. Ask a question like "How does the authentication middleware work?"
 3. RepoGuide retrieves relevant, real evidence and streams a citation-checked answer -- or an explicit "evidence does not determine" if it can't verify one.

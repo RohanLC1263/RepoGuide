@@ -4,6 +4,9 @@ import { getProfile } from '../config/performanceConfig';
 import { Logger } from '../context/repositoryContext';
 import { resolveOllamaUrlDetailed, vscodeConfigReader } from './ollamaUrlSafety';
 import { StartupVerdict } from './startupGate';
+import { withDeadline } from './deadline';
+
+const OLLAMA_CHECK_TIMEOUT_MS = 3000;
 
 /**
  * Performs startup health checks:
@@ -51,20 +54,19 @@ export async function startupCheck(context: vscode.ExtensionContext, logger: Log
 
     // -- 1. Ollama connectivity --
     try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 3000);
-        const response = await fetch(ollamaUrl, {
-            signal: controller.signal as RequestInit["signal"]
-        });
-        clearTimeout(timeoutId);
+        // Activation waits for this, so it is bounded without relying on the request honouring an abort.
+        const response = await withDeadline(fetch(ollamaUrl), OLLAMA_CHECK_TIMEOUT_MS, 'Ollama');
 
         if (response.ok) {
             vscode.window.showInformationMessage('RepoGuide: Ollama is running.');
 
             // -- 2. Model availability --
             try {
-                const tagsRes = await fetch(`${ollamaUrl}/api/tags`);
-                const tagsData = (await tagsRes.json()) as { models: Array<{name: string}> };
+                const tagsData = await withDeadline(
+                    fetch(`${ollamaUrl}/api/tags`).then(res => res.json() as Promise<{ models: Array<{ name: string }> }>),
+                    OLLAMA_CHECK_TIMEOUT_MS,
+                    'Ollama model list'
+                );
                 const modelNames = tagsData.models.map(m => m.name);
 
                 let okEmbed = false;

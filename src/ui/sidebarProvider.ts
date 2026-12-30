@@ -12,6 +12,7 @@ import { DecorationManager } from './decorationManager';
 import { FeedbackHandler } from '../cache/feedbackHandler';
 import { FeedbackCaptureService } from '../feedback/feedbackCaptureService';
 import { resolveWorkspaceFilePath } from './workspacePathResolver';
+import { ChatModelNotice } from '../health/chatModelStatus';
 
 /**
  * Provides the sidebar webview for RepoGuide's chat interface.
@@ -38,7 +39,9 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         private decorationManager: DecorationManager,
         private workspaceRoot: string,
         private feedbackHandler?: FeedbackHandler,
-        private feedbackCaptureService?: FeedbackCaptureService
+        private feedbackCaptureService?: FeedbackCaptureService,
+        /** What is missing for written answers, or null when nothing is. */
+        private checkModels?: () => Promise<ChatModelNotice | null>
     ) {
         // Pushes a fresh indexHealth message the instant isIndexing/isAnnotating
         // flips, instead of relying solely on the 3s poll loop to eventually
@@ -105,7 +108,10 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
                     resolve();
                 }
                 this._readyResolvers = [];
+                void this.postModelStatus(webviewView.webview);
                 await this.postIndexHealth(webviewView.webview);
+            } else if (data.type === 'recheckModels') {
+                await this.postModelStatus(webviewView.webview);
             } else if (data.type === 'question') {
                 // CONCURRENCY MODEL: SUPERSEDE. A new question aborts whatever is still
                 // generating, then starts. Chosen over queue-the-second (the user would
@@ -271,6 +277,12 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
                 }
             }
         });
+    }
+
+    private async postModelStatus(webview: vscode.Webview): Promise<void> {
+        if (this.checkModels) {
+            await webview.postMessage({ type: 'modelStatus', data: await this.checkModels() });
+        }
     }
 
     private async postIndexHealth(webview: vscode.Webview): Promise<void> {

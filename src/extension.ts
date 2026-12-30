@@ -16,6 +16,9 @@ import { BM25Provider } from './query/bm25Provider';
 import { IntentClassifier } from './query/intentClassifier';
 import { ArchitectureContextBuilder } from './query/architectureContextBuilder';
 import { SidebarProvider } from './ui/sidebarProvider';
+import { StartupViewProvider } from './ui/startupViewProvider';
+import { registerStartupCommands } from './ui/startupCommands';
+import { checkChatModels, describeChatModelState } from './health/chatModelStatus';
 import { generateDocReport } from './ui/docReportPanel';
 import { streamExplain } from './ui/explainPanel';
 import { registerIndexHealthPanelCommand } from './ui/indexHealthPanel';
@@ -134,19 +137,61 @@ import { promisify } from 'util';
 
 const execAsync = promisify(exec);
 
-export async function activate(context: vscode.ExtensionContext) {
+export interface RepoGuideApi {
+    /** Settles when startup (including a first index) has finished or failed. */
+    started: Promise<{ queryPipeline: ChatPipeline | undefined }>;
+}
 
+/**
+ * Returns at once and finishes starting in the background (T-029). VS Code waits for this function
+ * before it asks for the chat view's content, so awaiting the index or Ollama here leaves an
+ * empty panel for as long as that takes.
+ */
+export function activate(context: vscode.ExtensionContext): RepoGuideApi {
     const statusBar = new StatusBarManager();
     statusBar.show();
-    const queryModeStatusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 99);
-    let queryPipeline: ChatPipeline | undefined;
+    const chatView = new StartupViewProvider();
+    context.subscriptions.push(
+        statusBar,
+        vscode.window.registerWebviewViewProvider(SidebarProvider.viewType, chatView)
+    );
+    const contributed = (context.extension.packageJSON.contributes?.commands ?? []) as Array<{ command: string }>;
+    const placeholders = registerStartupCommands(contributed.map(c => c.command), () => started);
+    context.subscriptions.push(placeholders);
+    const started = startRepoGuide(context, statusBar, chatView, () => placeholders.dispose());
+    return { started };
+}
 
-    const updateQueryModeStatusBar = () => {
-        queryModeStatusBarItem.text = 'RepoGuide: Ready';
-        queryModeStatusBarItem.tooltip = 'RepoGuide query pipeline';
-        queryModeStatusBarItem.show();
-    };
-    updateQueryModeStatusBar();
+async function startRepoGuide(
+    context: vscode.ExtensionContext,
+    statusBar: StatusBarManager,
+    chatView: StartupViewProvider,
+    releaseCommands: () => void
+) {
+    try {
+        return await initializeRepoGuide(context, statusBar, chatView, releaseCommands);
+    } catch (error) {
+        releaseCommands();
+        const message = error instanceof Error ? error.message : String(error);
+        statusBar.setError('Failed to start');
+        if (!chatView.isAttached) {
+            chatView.setState({
+                title: 'RepoGuide could not start',
+                detail: `${message}. Details are in the RepoGuide output channel. Run "Developer: Reload Window" to try again.`
+            });
+        }
+        void vscode.window.showErrorMessage(`RepoGuide could not start: ${message}`);
+        return { queryPipeline: undefined };
+    }
+}
+
+async function initializeRepoGuide(
+    context: vscode.ExtensionContext,
+    statusBar: StatusBarManager,
+    chatView: StartupViewProvider,
+    releaseCommands: () => void
+) {
+    let queryPipeline: ChatPipeline | undefined;
 
     const outputChannel = vscode.window.createOutputChannel('RepoGuide');
     context.subscriptions.push(outputChannel);
@@ -164,7 +209,7 @@ export async function activate(context: vscode.ExtensionContext) {
     const history = new ConversationHistory(accumulator);
     const decorationManager = new DecorationManager(accumulator);
 
-    context.subscriptions.push(statusBar, queryModeStatusBarItem, decorationManager);
+    context.subscriptions.push(decorationManager);
 
     const workspaceFolders = vscode.workspace.workspaceFolders;
     if (workspaceFolders && workspaceFolders.length > 0) {
@@ -789,6 +834,10 @@ export async function activate(context: vscode.ExtensionContext) {
         });
 
         if (startupIndexAction === 'rebuild') {
+            chatView.setState({
+                title: 'Building the index for this folder',
+                detail: 'The first index takes from a few seconds to several minutes, depending on the size of the folder. Progress is in the status bar. The chat appears here when it is done.'
+            });
             await rebuildIndexWithProgress(
                 rebuildSymbols
                     ? 'Stale symbol index detected. Building a fresh RepoGuide index.'
@@ -803,10 +852,12 @@ export async function activate(context: vscode.ExtensionContext) {
             // (`ollama serve` / `ollama pull ...`). The extension still activates; the index is
             // built by "RepoGuide: Rebuild Index" once setup is fixed.
             setupNeededMessage = describeSetupNeeded(startupVerdict);
+            statusBar.setError('Setup needed');
             outputChannel.appendLine(`[Warn] Startup indexing skipped (${startupVerdict}): ${setupNeededMessage}`);
         } else {
             const indexedFiles = await store.getAllFilePaths();
             outputChannel.appendLine(`[Info] Existing index loaded. ${indexedFiles.length} files indexed.`);
+            statusBar.restoreReady();
             registerGitWatcherOnce();
             indexReady = true;
             // T-019 lazy upgrade trigger: activation with chunks still waiting for embeddings.
@@ -894,8 +945,7 @@ export async function activate(context: vscode.ExtensionContext) {
             const changedFiles = Array.from(savedSourceFilePaths);
             savedSourceFilePaths.clear();
             savedFileReindexRunning = true;
-            queryModeStatusBarItem.text = 'RepoGuide: updating...';
-            queryModeStatusBarItem.show();
+            statusBar.setUpdating();
 
             try {
                 outputChannel.appendLine(
@@ -904,12 +954,13 @@ export async function activate(context: vscode.ExtensionContext) {
                 await indexManager.reindexChanged();
                 await refreshEvidenceStoresAfterIncrementalReindex();
                 outputChannel.appendLine('[Info] Incremental evidence stores refreshed after save.');
+                statusBar.restoreReady();
             } catch (error) {
                 const message = error instanceof Error ? error.message : String(error);
                 outputChannel.appendLine(`[Error] Incremental reindex after save failed: ${message}`);
+                statusBar.setError('Re-index failed');
             } finally {
                 savedFileReindexRunning = false;
-                updateQueryModeStatusBar();
                 if (savedSourceFilePaths.size > 0) {
                     scheduleSavedFileReindexFlush();
                 }
@@ -952,11 +1003,15 @@ export async function activate(context: vscode.ExtensionContext) {
             decorationManager,
             workspaceRoot,
             feedbackHandler,
-            feedbackCaptureService
+            feedbackCaptureService,
+            async () => {
+                const models = [profile.inferenceModel, profile.planningModel];
+                return describeChatModelState(await checkChatModels(ollamaUrl, models), models);
+            }
         );
-        context.subscriptions.push(
-            vscode.window.registerWebviewViewProvider(SidebarProvider.viewType, sidebarProvider)
-        );
+        chatView.attach(sidebarProvider);
+        // No await between here and the last registerCommand below, so no command goes missing.
+        releaseCommands();
 
         explainSelectionHandler = async (editor: vscode.TextEditor, selectedText: string) => {
             const selection = editor.selection;
@@ -1385,7 +1440,15 @@ export async function activate(context: vscode.ExtensionContext) {
             });
         }
 
-        await flushOllamaModels();
+        // Not awaited: the commands registered below must not wait for a model server.
+        void flushOllamaModels();
+    } else {
+        releaseCommands();
+        statusBar.setNoFolder();
+        chatView.setState({
+            title: 'No folder is open',
+            detail: 'RepoGuide works on one folder. Open the folder of a project (File > Open Folder) to index it.'
+        });
     }
 
     context.subscriptions.push(

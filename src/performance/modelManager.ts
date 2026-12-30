@@ -1,3 +1,4 @@
+import { withDeadline } from '../health/deadline';
 import * as vscode from 'vscode';
 import { exec } from 'child_process';
 import { promisify } from 'util';
@@ -42,9 +43,7 @@ export class ModelManager {
         }
 
         try {
-            const response = await fetch(`${ollamaUrl}/api/tags`, {
-                signal: AbortSignal.timeout(3000) as RequestInit['signal']
-            });
+            const response = await withDeadline(fetch(`${ollamaUrl}/api/tags`), 3000, 'Ollama');
             if (!response.ok) {
                 this.outputChannel.appendLine(
                     `[Warn] Ollama health check failed before loading ${model}: ${response.status} ${response.statusText}`

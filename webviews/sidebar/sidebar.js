@@ -2,6 +2,7 @@
 
 const vscode = acquireVsCodeApi();
 const messagesDiv = document.getElementById('messages');
+const modelNotice = document.getElementById('model-notice');
 const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('send');
 const resetBtn = document.getElementById('reset');
@@ -376,6 +377,34 @@ function applyInputDisabledState() {
     if (!isStreaming) {
         sendBtn.title = blocked ? (currentInputGating.sendTitle || 'Not ready yet') : 'Send message';
     }
+}
+
+/** Says what is missing for written answers and the commands that fix it; hidden when nothing is. */
+function renderModelNotice(notice) {
+    modelNotice.innerHTML = '';
+    modelNotice.hidden = !notice;
+    if (!notice) {
+        return;
+    }
+    const title = document.createElement('strong');
+    title.textContent = notice.title;
+    const detail = document.createElement('div');
+    detail.textContent = notice.detail;
+    modelNotice.append(title, detail);
+    notice.steps.forEach(step => {
+        const code = document.createElement('code');
+        code.textContent = step;
+        modelNotice.appendChild(code);
+    });
+    const recheck = document.createElement('button');
+    recheck.className = 'secondary';
+    recheck.textContent = 'Check again';
+    recheck.addEventListener('click', () => {
+        recheck.disabled = true;
+        recheck.textContent = 'Checking...';
+        vscode.postMessage({ type: 'recheckModels' });
+    });
+    modelNotice.appendChild(recheck);
 }
 
 function showThinkingIndicator() {
@@ -814,6 +843,8 @@ window.addEventListener('message', event => {
         createBubble(msg.text || msg.value, 'system');
     } else if (msg.type === 'indexHealth') {
         populateIndexHealth(msg.data);
+    } else if (msg.type === 'modelStatus') {
+        renderModelNotice(msg.data);
     }
 });
 

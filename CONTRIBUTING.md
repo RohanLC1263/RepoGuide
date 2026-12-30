@@ -9,7 +9,8 @@ RepoGuide is not yet published to the VS Code Marketplace (see `package.json`'s
 ```bash
 npm install
 npm run compile
-# Press F5 in VS Code to launch an Extension Development Host
+# Press Ctrl+F5 in VS Code to launch an Extension Development Host.
+# F5 also works for debugging, but requests to Ollama can hang there (ledger #173).
 ```
 
 You'll also need [Ollama](https://ollama.com) running locally with the
