@@ -2,6 +2,8 @@
 
 Recorded 2026-12-25 from a fresh clone of RepoGuide at `e527ab75`, indexed with `npm run index` (0 vectors), with Claude Code 2.1.358 (`-p`, `--model sonnet`, `--mcp-config .mcp.json --strict-mcp-config`, only the repoguide tools allowed), configured as the [README](../../README.md) says. Target: `websockets/ws` at `3a8b9b9`. Trimming removes envelope fields (snapshot, coverage, truncation counts), most of the briefing and the structured `result` objects; nothing shown was edited.
 
+Checked again on 2026-12-30 from a fresh clone of `3ede52d7`: all 8 calls below were sent to the real server and every field shown came back the same, apart from index build times.
+
 ## Part A: the unmodified repository
 
 ### `get_changes`

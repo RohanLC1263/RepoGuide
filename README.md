@@ -33,7 +33,7 @@ npm run demo
 
 `npm run demo` takes a few seconds. It indexes a small bundled repository, makes a scripted edit, prints the briefing and checks three statements about the code: one confirmed, one contradicted, one it cannot determine. It works on a temporary copy and deletes it.
 
-`npm ci` prints deprecation and audit warnings. Two timed runs on one Windows 11 laptop took 120 s and 366 s from clone to first briefing; most of the difference was `npm ci` with an empty cache (72 s and 313 s).
+`npm ci` prints deprecation and audit warnings. On one Windows 11 laptop, clone to the end of the demo took 42 s with a warm npm cache. With an empty cache `npm ci` alone took 313 s.
 
 ### 1. See what changed in a repository
 
@@ -71,7 +71,7 @@ Then save this as `.mcp.json` in the root of **your** repository, with real abso
 }
 ```
 
-The file holds paths from your machine, so do not commit it. Then, in your repository:
+The file holds paths from your machine, so do not commit it. This config was last tested on 2026-12-30 with Claude Code on Windows. Then, in your repository:
 
 ```bash
 claude --mcp-config .mcp.json
