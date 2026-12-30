@@ -5,7 +5,7 @@ import { getAllIgnorePatterns, isIgnoredByPatterns } from '../indexing/fileWalke
 import { DeadFileGraphLookup, isEntryPointOrFrameworkWired } from './deadFileDetector';
 import { detectFabricatedTechnologyClaims, hasAnyTechnologyClaim } from './technologyClaimVerifier';
 import { verifyCitedSymbolClaims, extractCitedSymbolClaims } from './citationVerifier';
-import { findCitationIdSpans, isWithinCitationIdSpan } from './citationIdSpans';
+import { findCitations, isWithinCitation } from './citationIdSpans';
 import { compareQuantity, unitAfterNumber } from '../checker/quantity';
 import { verifyRelationClaims, detectRelationClaims } from './relationClaimVerifier';
 import { evaluateUnnamedRelationClaims } from './callGraphRelationVerifier';
@@ -961,12 +961,9 @@ export class AnswerGate {
         // evidenceExplainSelectionPrompt.ts instruct the model to cite with -- see
         // citationIdSpans.ts for why its contents (a compound unit id or a bare fact hash) were
         // being read as claims by two separate checks (numeric, below, and 6a2's symbol-vs-file
-        // check). A bracket only counts as citation metadata when its id resolves to a REAL item
-        // or fact in THIS packet, so a fabricated `[id: ...]`-shaped string cannot dodge either
-        // check by construction.
-        const isKnownCitationId = (id: string): boolean =>
-            packet.items.some(i => String(i.id) === id) || packet.facts.some(f => String(f.id) === id);
-        const knownCitationIdSpans = findCitationIdSpans(answer).filter(span => isKnownCitationId(span.id));
+        // check). Only a citation this packet backs up counts, so a fabricated `[id: ...]`-shaped
+        // string cannot dodge either check (T-032, ledger #176).
+        const citations = findCitations(answer, [...packet.items, ...packet.facts]);
 
         // Fresh-from-disk reads for citation-content verification below, memoized per
         // verify() call so repeated citations to the same file only read it once.
@@ -1106,7 +1103,7 @@ export class AnswerGate {
             // and a real numeric claim elsewhere in the same answer is still verified.
             //
             // Ledger #64: an occurrence that is the trailing line-number (or any other numeric
-            // segment) of a VERIFIED `[id: ...]` citation bracket is excluded the same way -- it
+            // segment) of a citation the packet backs up (citationIdSpans.ts) is excluded the same way -- it
             // is the model correctly citing evidence per evidencePrompt.ts's own instruction, not
             // a claim about that number. Measured: a real, correct 5-step flow answer citing
             // `[id: data/sampler.go::sample::function::57]` etc. was blocked with "Unsupported
@@ -1115,7 +1112,7 @@ export class AnswerGate {
             const claimIndices = indicesByNumber.get(num)!.filter(idx =>
                 !isListMarkerContext(answer, idx, num.length) &&
                 !abstention.covers(idx) &&
-                !isWithinCitationIdSpan(idx, num.length, knownCitationIdSpans));
+                !isWithinCitation(idx, num.length, citations));
             if (claimIndices.length === 0) {
                 // Every occurrence of this number was a list marker -- there is no
                 // real claim left to verify at all, so this number is skipped
@@ -1292,8 +1289,23 @@ export class AnswerGate {
                 }
             }
         }
-        // An open unit keeps the whole check from reading as confirmed, however many other numbers matched.
-        checks.push(openUnits.size > 0 && numericFlagged === 0
+        // A citation with a made-up line is shown to the reader as written, so say that it does not match.
+        const nearMisses = [...new Set(citations.filter(c => c.kind === 'near_miss').map(c => c.id))];
+        if (nearMisses.length > 0) {
+            result.diagnostics.push(`Citations not in the evidence (file and name are): ${nearMisses.join(', ')}.`);
+            const mode = packet.plan.confidence_mode || 'exact';
+            if (mode === 'exact' || mode === 'grounded') {
+                const listed = nearMisses.map(id => `\`[id: ${id}]\``).join(', ');
+                result.finalAnswer += nearMisses.length === 1
+                    ? `\n\n> RepoGuide could not match a citation: ${listed} is not in the evidence. The file and the name are, so check the line before you rely on it.`
+                    : `\n\n> RepoGuide could not match a citation in ${nearMisses.length} places: ${listed} are not in the evidence. The files and the names are, so check the lines before you rely on them.`;
+                if (result.outcome === 'pass') {
+                    result.outcome = 'revise';
+                }
+            }
+        }
+        // An open unit or an unmatched citation keeps the whole check from reading as confirmed, however many other numbers matched.
+        checks.push((openUnits.size > 0 || nearMisses.length > 0) && numericFlagged === 0
             ? { checkId: '1', applicable: true, result: 'skipped' }
             : summarizeCheck('1', numericShapeFound, numericFlagged));
 
@@ -1737,8 +1749,8 @@ export class AnswerGate {
             ...packet.items.map(i => i.file),
             ...packet.facts.map(f => f.file)
         ].filter((f): f is string => Boolean(f));
-        const citedSymbolClaims = extractCitedSymbolClaims(answer, isKnownCitationId);
-        const citationViolations = verifyCitedSymbolClaims(answer, workspaceRoot, readFileFresh, packetFiles, isKnownCitationId);
+        const citedSymbolClaims = extractCitedSymbolClaims(answer, citations);
+        const citationViolations = verifyCitedSymbolClaims(answer, workspaceRoot, readFileFresh, packetFiles, citations);
         for (const violation of citationViolations) {
             const message = `Citation does not support the claim: ${violation.reason}.`;
             result.unsupported_claims.push(message);
