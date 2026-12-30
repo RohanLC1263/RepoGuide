@@ -1,0 +1,803 @@
+{
+ "items": [
+  {
+   "id": "lib/connection.js::Connection::class::5",
+   "file": "lib/connection.js",
+   "startLine": 5,
+   "endLine": 29,
+   "type": "class",
+   "content": "class Connection {\n  constructor(socket) {\n    this.socket = socket;\n    this.closed = false;\n    this.closeTimer = null;\n  }\n\n  ping(data) {\n    this.send('ping', data || EMPTY_BUFFER);\n  }\n\n  send(type, data) {\n    this.socket.write({ type, data });\n  }\n\n  close() {\n    this.send('close', EMPTY_BUFFER);\n    this.closeTimer = setTimeout(() => this.terminate(), CLOSE_TIMEOUT);\n  }\n\n  terminate() {\n    this.closed = true;\n    this.socket.destroy();\n  }\n}"
+  },
+  {
+   "id": "lib/connection.js::constructor::method::6",
+   "file": "lib/connection.js",
+   "startLine": 6,
+   "endLine": 10,
+   "type": "method",
+   "content": "  constructor(socket) {\n    this.socket = socket;\n    this.closed = false;\n    this.closeTimer = null;\n  }"
+  },
+  {
+   "id": "lib/connection.js::send::method::16",
+   "file": "lib/connection.js",
+   "startLine": 16,
+   "endLine": 18,
+   "type": "method",
+   "content": "  send(type, data) {\n    this.socket.write({ type, data });\n  }"
+  },
+  {
+   "id": "lib/connection.js::terminate::method::25",
+   "file": "lib/connection.js",
+   "startLine": 25,
+   "endLine": 28,
+   "type": "method",
+   "content": "  terminate() {\n    this.closed = true;\n    this.socket.destroy();\n  }"
+  },
+  {
+   "id": "lib/constants.js::block::whole_file_fallback::1",
+   "file": "lib/constants.js",
+   "startLine": 1,
+   "endLine": 7,
+   "type": "whole_file_fallback",
+   "content": "'use strict';\n\nmodule.exports = {\n  CLOSE_TIMEOUT: 30000,\n  HEARTBEAT_INTERVAL: 5000,\n  EMPTY_BUFFER: Buffer.alloc(0)\n};"
+  },
+  {
+   "id": "lib/core/AxiosHeaders.js::[Symbol.iterator]::method::391",
+   "file": "lib/core/AxiosHeaders.js",
+   "startLine": 391,
+   "endLine": 393,
+   "type": "method",
+   "content": "[Symbol.iterator]() {\n  return Object.entries(this.toJSON())[Symbol.iterator]();\n}"
+  },
+  {
+   "id": "hybrid_2575a3872a94bd130c44ef3d412f490f2285bd11587ebd7013d188d825e14ae9",
+   "file": "lib/connection.js",
+   "startLine": 0,
+   "endLine": 0,
+   "type": "hybrid_chunk",
+   "content": "  close() {\n    this.send('close', EMPTY_BUFFER);\n    this.closeTimer = setTimeout(() => this.terminate(), CLOSE_TIMEOUT);\n  }"
+  }
+ ],
+ "facts": [
+  {
+   "id": "837b5d1ac9cd8afbe3d4004e17642478",
+   "file": "lib/constants.js",
+   "startLine": 4,
+   "endLine": 4,
+   "type": "numeric_threshold",
+   "content": "30000",
+   "symbol": "CLOSE_TIMEOUT"
+  }
+ ],
+ "cases": [
+  {
+   "id": "M01",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::terminate::method::25].",
+   "ignored": [
+    "25"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M02",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::close::method::13].",
+   "ignored": [
+    "13"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": true,
+   "unit_note": false
+  },
+  {
+   "id": "M03",
+   "group": "marker",
+   "answer": "The socket waits before being destroyed because of the `CLOSE_TIMEOUT` constant, which is set to 30000 milliseconds (30 seconds) [id: 837b5d1ac9cd8afbe3d4004e17642478]. This timeout is used in the `close` method of the `Connection` class [id: lib/connection.js::close::method::13]:\n\n```javascript\nclose() {\n  this.send('close', EMPTY_BUFFER);\n  this.closeTimer = setTimeout(() => this.terminate(), CLOSE_TIMEOUT);\n}\n```\n\nWhen the `close` method is called, it sends a 'close' message to the socket and then sets a timeout using `setTimeout`. The `terminate` method, which destroys the socket, is called after the `CLOSE_TIMEOUT` period has elapsed. This ensures that the socket has enough time to properly close and clean up before being destroyed, which helps prevent data loss or other issues that could arise from abruptly closing a socket.",
+   "ignored": [
+    "13"
+   ],
+   "flagged": [],
+   "supported": [
+    "30000"
+   ],
+   "citation_note": true,
+   "unit_note": true
+  },
+  {
+   "id": "M04",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is set here [id: 837b5d1ac9cd8afbe3d4004e17642478].",
+   "ignored": [],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M05",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: hybrid_2575a3872a94bd130c44ef3d412f490f2285bd11587ebd7013d188d825e14ae9].",
+   "ignored": [],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M06",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is unrelated to [id: lib/core/AxiosHeaders.js::[Symbol.iterator]::method::391].",
+   "ignored": [
+    "391"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M07",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id:lib/connection.js::terminate::method::25].",
+   "ignored": [
+    "25"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M08",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/constants.js::block::whole_file_fallback::1].",
+   "ignored": [
+    "1"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M09",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/constants.js::block::whole_file_fallback::3].",
+   "ignored": [
+    "3"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": true,
+   "unit_note": false
+  },
+  {
+   "id": "M10",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here `[id: lib/connection.js::terminate::method::25]`.",
+   "ignored": [
+    "25"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M11",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here `[id: lib/connection.js::close::method::13]`.",
+   "ignored": [
+    "13"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": true,
+   "unit_note": false
+  },
+  {
+   "id": "M12",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::terminate::method::25] [id: lib/connection.js::send::method::16].",
+   "ignored": [
+    "25",
+    "16"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M13",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::terminate::method::25] [id: lib/connection.js::close::method::13].",
+   "ignored": [
+    "25",
+    "13"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": true,
+   "unit_note": false
+  },
+  {
+   "id": "M14",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used in `close` (lib/connection.js:22).",
+   "ignored": [
+    "22"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M15",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used in `close` (`lib/connection.js:20-23`).",
+   "ignored": [
+    "20",
+    "23"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M16",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used in `close` (connection.js:22).",
+   "ignored": [
+    "22"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M17",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is set in `lib/constants.js:4`.",
+   "ignored": [
+    "4"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "M18",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::Connection::class::7].",
+   "ignored": [
+    "7"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": true,
+   "unit_note": false
+  },
+  {
+   "id": "M19",
+   "group": "marker",
+   "answer": "- The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::close::method::13]\n- The socket is destroyed here [id: lib/connection.js::terminate::method::25]",
+   "ignored": [
+    "13",
+    "25"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": true,
+   "unit_note": false
+  },
+  {
+   "id": "M20",
+   "group": "marker",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::close::method::13 ].",
+   "ignored": [
+    "13"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": true,
+   "unit_note": false
+  },
+  {
+   "id": "R01",
+   "group": "right_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 30000 [id: lib/connection.js::terminate::method::25].",
+   "ignored": [
+    "25"
+   ],
+   "flagged": [],
+   "supported": [
+    "30000"
+   ],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "R02",
+   "group": "right_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 30 seconds [id: lib/connection.js::terminate::method::25].",
+   "ignored": [
+    "25",
+    "30"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": true
+  },
+  {
+   "id": "R03",
+   "group": "right_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 30000 [id: lib/connection.js::close::method::13].",
+   "ignored": [
+    "13"
+   ],
+   "flagged": [],
+   "supported": [
+    "30000"
+   ],
+   "citation_note": true,
+   "unit_note": false
+  },
+  {
+   "id": "R04",
+   "group": "right_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 30 seconds [id: lib/connection.js::close::method::13].",
+   "ignored": [
+    "13",
+    "30"
+   ],
+   "flagged": [],
+   "supported": [],
+   "citation_note": true,
+   "unit_note": true
+  },
+  {
+   "id": "R05",
+   "group": "right_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 30000 (lib/constants.js:4).",
+   "ignored": [
+    "4"
+   ],
+   "flagged": [],
+   "supported": [
+    "30000"
+   ],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W01",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 45000 [id: lib/connection.js::terminate::method::25].",
+   "ignored": [],
+   "flagged": [
+    "45000"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W02",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 45 seconds [id: lib/connection.js::terminate::method::25].",
+   "ignored": [],
+   "flagged": [
+    "45"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W03",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 45000 [id: lib/connection.js::close::method::13].",
+   "ignored": [],
+   "flagged": [
+    "45000"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W04",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 45 seconds [id: lib/connection.js::close::method::13].",
+   "ignored": [],
+   "flagged": [
+    "45"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W05",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 25 [id: lib/connection.js::terminate::method::25].",
+   "ignored": [],
+   "flagged": [
+    "25"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W06",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 25 seconds [id: lib/connection.js::terminate::method::25].",
+   "ignored": [],
+   "flagged": [
+    "25"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W07",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 13 [id: lib/connection.js::close::method::13].",
+   "ignored": [],
+   "flagged": [
+    "13"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W08",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant [id: lib/connection.js::close::method::13] is 13.",
+   "ignored": [],
+   "flagged": [
+    "13"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W09",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 45000 (lib/constants.js:4).",
+   "ignored": [],
+   "flagged": [
+    "45000"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W10",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 22 (lib/connection.js:22).",
+   "ignored": [],
+   "flagged": [
+    "22"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W11",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 45000 [id: 837b5d1ac9cd8afbe3d4004e17642478].",
+   "ignored": [],
+   "flagged": [
+    "45000"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W12",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is 45000[id: lib/connection.js::terminate::method::25].",
+   "ignored": [],
+   "flagged": [
+    "45000"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W13",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant [id: lib/connection.js::terminate::method::25]45000.",
+   "ignored": [],
+   "flagged": [
+    "45000"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "W14",
+   "group": "wrong_prose",
+   "answer": "The `CLOSE_TIMEOUT` constant is `45000` [id: lib/connection.js::terminate::method::25] [id: lib/connection.js::close::method::13].",
+   "ignored": [],
+   "flagged": [
+    "45000"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F01",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::close::method::13..",
+   "ignored": [],
+   "flagged": [
+    "13"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F02",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is set here [id: 45000].",
+   "ignored": [],
+   "flagged": [
+    "45000"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F03",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is set here [id: the timeout is 45000].",
+   "ignored": [],
+   "flagged": [
+    "45000"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F04",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is set here [id: lib/constants.js::CLOSE_TIMEOUT::constant::45000].",
+   "ignored": [],
+   "flagged": [
+    "45000"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F05",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is set here [id: lib/constants.js::CLOSE_TIMEOUT = 45::constant::4].",
+   "ignored": [],
+   "flagged": [
+    "45"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F06",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: made/up/path.js::close::method::13].",
+   "ignored": [],
+   "flagged": [
+    "13"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F07",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::reopen::method::13].",
+   "ignored": [],
+   "flagged": [
+    "13"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F08",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::close::timeout::13].",
+   "ignored": [],
+   "flagged": [
+    "13"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F09",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::close::method::13 45].",
+   "ignored": [],
+   "flagged": [
+    "45"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F10",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: [id: lib/connection.js::terminate::method::25] 45].",
+   "ignored": [],
+   "flagged": [
+    "45"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F11",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::terminate::method::25, lib/connection.js::send::method::16].",
+   "ignored": [],
+   "flagged": [
+    "25"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F12",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here (lib/connection.js::close::method::13).",
+   "ignored": [],
+   "flagged": [
+    "13"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F13",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [lib/connection.js::close::method::13].",
+   "ignored": [],
+   "flagged": [
+    "13"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F14",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is set here (lib/constants.js:45000).",
+   "ignored": [],
+   "flagged": [
+    "45000"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F15",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is set here (made/up.js:45).",
+   "ignored": [],
+   "flagged": [
+    "45"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F16",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is set here (lib/connection.js: 22).",
+   "ignored": [],
+   "flagged": [
+    "22"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F17",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is lib/connection.js:22 seconds.",
+   "ignored": [],
+   "flagged": [
+    "22"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F18",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant changed in version 8.18.0.",
+   "ignored": [],
+   "flagged": [
+    "8.18"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F19",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used at line 22.",
+   "ignored": [],
+   "flagged": [
+    "22"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F20",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: lib/connection.js::close::method::13.5].",
+   "ignored": [],
+   "flagged": [
+    "13.5"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  },
+  {
+   "id": "F21",
+   "group": "fail_closed",
+   "answer": "The `CLOSE_TIMEOUT` constant is used here [id: connection.js::close::method::13].",
+   "ignored": [],
+   "flagged": [
+    "13"
+   ],
+   "supported": [],
+   "citation_note": false,
+   "unit_note": false
+  }
+ ]
+}

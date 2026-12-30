@@ -87,3 +87,53 @@ Both callers use one new module, `src/checker/quantity.ts`.
 ## 7. Ledger rows
 
 #175 (this one), #72 and #74 (pairing numbers with names: unchanged), #159 (`check_claims` recall: may gain a little), #49 (badge: a skipped check caps it at medium).
+
+## 8. Citations are not values (T-032, ledger #176)
+
+**Status:** design, committed before the logic change. Pre-registration: `eval_data/benchmark_fr/citation_gate_T032_prereg.md`.
+
+### Cause
+
+The gate already skips numbers inside `[id: ...]` when the id is in the evidence packet (#64). In the T-029 question **the model made the id up**: it wrote `close::method::13`, the packet has no entry for `close`, and `close` starts at line 20. The id was therefore not skipped, and `13` was compared with `CLOSE_TIMEOUT` [verified-live].
+
+### Formats
+
+| Format | Example | Where it comes from | Read as a value before? |
+|---|---|---|---|
+| Unit id | `[id: lib/connection.js::terminate::method::25]` | prompt item header | No |
+| Unit id, wrong line | `[id: lib/connection.js::close::method::13]` | invented by the model | **Yes** (#176) |
+| Unit id with `]` in the name | `[id: lib/core/AxiosHeaders.js::[Symbol.iterator]::method::391]` | real ids in `axios` and `ws` | **Yes**: the bracket was cut at the first `]` |
+| Fact hash, `hybrid_<hash>` | `[id: 837b5d1a...]` | prompt item header | No |
+| File and line | `lib/connection.js:20`, `connection.js:20-23` | prompt item header (`file:start-end`) | **Yes** |
+| "line 20", "version 8.18.0" | | prose | Yes, and unchanged: these are not markers |
+
+In 126 stored drafts: 19 `[id: ...]`, all known; 7 file-and-line; 6 "line N".
+
+### Rule
+
+A number is skipped only when it lies inside one of these. Everything else is checked as before.
+
+1. **Known id:** `[id: X]` where X is exactly the id of an item or fact in the packet. The known id is matched as a whole, so a `]` inside it is fine.
+2. **Near miss:** `[id: path::symbol::type::line]` that is not known, when all of these hold:
+   - the packet has evidence from exactly that `path`;
+   - `type` is a real unit type;
+   - the packet has an id with the same `path::symbol::type`, or `symbol` is a whole word in the evidence from that file;
+   - `line` is digits only and not beyond the last evidence line of that file.
+3. **File and line:** `path:n` or `path:n-m`, when the lines are inside one evidence entry of that file. The path may be shortened to its last parts. A unit directly after it ("connection.js:22 seconds") disqualifies it.
+
+**Everything else fails closed:** a missing bracket, another case (`[ID:`), several ids in one bracket, extra text, an unknown file, symbol or type, a line past the evidence. The text is kept and its numbers are checked.
+
+### The reader is told
+
+A near miss points at a wrong line, and the marker is shown to the user as written. So the answer is delivered as *revise* with a note, and check 1 counts as *skipped*, which keeps the badge below "high":
+
+> RepoGuide could not match a citation: `[id: lib/connection.js::close::method::13]` is not in the evidence. The file and the name are, so check the line before you rely on it.
+
+### Risks
+
+- **A wrong value written as the line of a near-miss id** is not compared with anything. It must look exactly like a line number of a real symbol, it gets the note, and it never counts as supported.
+- **Skipping never supports a number.** The same number in prose is a separate occurrence and is still checked.
+
+`check_claims` takes a structured `value` and reads no answer text. A value with a marker in it is not a number, so it stays `cannot_determine`.
+
+The rule lives in `src/query/citationIdSpans.ts`, used by check 1 and check 6a2 (cited symbols).
