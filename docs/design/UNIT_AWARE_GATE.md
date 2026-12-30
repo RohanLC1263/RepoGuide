@@ -1,6 +1,6 @@
 # Unit-aware number checks (T-031, ledger #175)
 
-**Status:** design, committed before any logic change. Pre-registration: `eval_data/benchmark_fr/unit_gate_T031_prereg.md`.
+**Status:** implemented in T-031 (47cbeed9); section 8 in T-032 (6740ee90). Both designs were committed before their logic change. Pre-registration: `eval_data/benchmark_fr/unit_gate_T031_prereg.md`.
 
 ## 1. The problem, reproduced
 
@@ -90,7 +90,7 @@ Both callers use one new module, `src/checker/quantity.ts`.
 
 ## 8. Citations are not values (T-032, ledger #176)
 
-**Status:** design, committed before the logic change. Pre-registration: `eval_data/benchmark_fr/citation_gate_T032_prereg.md`.
+**Status:** implemented. Pre-registration: `eval_data/benchmark_fr/citation_gate_T032_prereg.md`.
 
 ### Cause
 

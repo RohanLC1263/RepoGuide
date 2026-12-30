@@ -327,7 +327,7 @@ All paths are under `<workspace>/.repoguide/` (`preparation/repositoryPaths.ts:2
    - options `num_ctx 16384, num_gpu 99, temperature 0, seed 42` (`:18-23`); timeout 240 s (`:32`);
    - model `qwen2.5-coder:7b` (`config/performanceConfig.ts` `FAST_PROFILE`, overridable by `repoguide.inferenceModel` or `REPOGUIDE_INFERENCE_MODEL`);
    - with `determinism.resetModelBeforeSynthesis` (default true), `streamChat` first unloads the model and waits on `/api/ps` (`inferencer.ts:55`; `ollama/modelStateReset.ts:61-72`).
-7. **AnswerGate** (`answerGate.ts:929` `verify`, called at `queryDispatcher.ts:1092`). It reads the packet, real files under the workspace root, the program graph, the set of present technologies, numeric facts, `call_graph_v1` and condition facts fetched from `facts.db`. A number with a unit is compared through `checker/quantity.ts`, shared with `check_claims` (T-031).
+7. **AnswerGate** (`answerGate.ts:929` `verify`, called at `queryDispatcher.ts:1092`). It reads the packet, real files under the workspace root, the program graph, the set of present technologies, numeric facts, `call_graph_v1` and condition facts fetched from `facts.db`. A number with a unit is compared through `checker/quantity.ts`, shared with `check_claims` (T-031). Citations that the packet backs up are not read as values (`query/citationIdSpans.ts`, T-032).
 
    | Check | Verifies | Can do |
    |---|---|---|
