@@ -5,7 +5,7 @@ import {
     CalledByClaim, CallsClaim, ChangedClaim, ClaimEvidence, CodeClaim, CountClaim, DefinedInClaim, ExistsClaim, ImportsClaim, ValueOfClaim, Verdict
 } from './claimTypes';
 import { escapeRegExp, fileStem, isProductFile, isRunnableFile, NameLookup, ParsedName, parseName, RepoFacts, VerifiedDefinition } from './repoFacts';
-import { compareValues } from './valueCompare';
+import { compareValues, compareWithUnit } from './valueCompare';
 
 /**
  * One checker per claim type (T-026; the rules are pre-registered in
@@ -492,7 +492,7 @@ async function checkValueOf(claim: ValueOfClaim, ctx: CheckContext): Promise<Out
         return unsure(`\`${parsed.name}\` is set to different values in ${sites.length} places and the claim does not say which: ${list(sites.map(s => `\`${writtenValues(s)[0]}\` (${at(s)})`))}`, evidence);
     }
     const compared = sites.map(s => {
-        const all = writtenValues(s).map(v => compareValues(claim.value, v));
+        const all = writtenValues(s).map(v => compareValues(claim.value, v, s.name));
         return all.includes('equal') ? 'equal' : s.reading.kind === 'literal' || all[0] === 'different' ? all[0] : 'not_comparable';
     });
     if (compared.every(c => c === 'equal')) {
@@ -500,6 +500,10 @@ async function checkValueOf(claim: ValueOfClaim, ctx: CheckContext): Promise<Out
     }
     if (compared.every(c => c === 'different')) {
         return contradict(`\`${parsed.name}\` is set to \`${writtenValues(sites[0])[0]}\` at ${list(sites.map(at))}.`, evidence);
+    }
+    const unit = compareWithUnit(claim.value, writtenValues(sites[0])[0], sites[0].name);
+    if (unit?.verdict === 'unit_open') {
+        return unsure(`the claimed \`${claim.value}\` equals \`${writtenValues(sites[0])[0]}\` (${at(sites[0])}) only if ${unit.condition}, and the code's name does not say so`, evidence);
     }
     return unsure(`the claimed value \`${claim.value}\` cannot be compared with \`${writtenValues(sites[0])[0]}\` (${at(sites[0])}) as code; write the value as the code does`, evidence);
 }

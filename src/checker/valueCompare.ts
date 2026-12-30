@@ -1,10 +1,12 @@
 import { isLiteral } from '../answerers/value/valueSites';
+import { compareQuantity, QuantityComparison, unitFromWord } from './quantity';
 
 /**
  * Compares a claimed value with a value written in the code (T-026). Equal means: the same text once
  * whitespace and quote style are removed, or number literals and literal arithmetic with the same
  * result (`2**30` and `1073741824`). Two values are only called different when both are literals of a
- * comparable kind; a value in words or units ("1 GB") is never compared.
+ * comparable kind. A value with a unit ("30 seconds") is compared only when the caller passes the name
+ * the code sets and that name states its own unit (`TIMEOUT_MS`); see `quantity.ts`.
  */
 
 export type ValueComparison = 'equal' | 'different' | 'not_comparable';
@@ -76,9 +78,26 @@ function shapeOf(text: string): Shape {
     return isLiteral(t, 'js') || isLiteral(t, 'python') ? { kind: 'other_literal' } : undefined;
 }
 
-export function compareValues(claimed: string, written: string): ValueComparison {
+/** A claimed number with a unit against a number in the code; undefined when the claim is not one. */
+export function compareWithUnit(claimed: string, written: string, name: string): QuantityComparison | undefined {
+    const m = /^(.*?[\d.)])[\s-]*(%|[A-Za-zµμ]+)$/.exec(claimed.trim());
+    const unit = m ? unitFromWord(m[2]) : undefined;
+    if (!m || !unit || evaluateArithmetic(claimed) !== undefined) {
+        return undefined; // `0x10d` ends in a letter but is one number
+    }
+    const n = evaluateArithmetic(/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(m[1]) ? m[1].replace(/,/g, '') : m[1]);
+    const code = evaluateArithmetic(written);
+    return n === undefined || code === undefined ? undefined : compareQuantity(String(n), unit, String(code), name);
+}
+
+/** `name`: what the code sets to `written`, for a claim that has a unit. */
+export function compareValues(claimed: string, written: string, name?: string): ValueComparison {
     if (!claimed.trim()) {
         return 'not_comparable';
+    }
+    const quantity = name === undefined ? undefined : compareWithUnit(claimed, written, name);
+    if (quantity) {
+        return quantity.verdict === 'equal' ? 'equal' : quantity.verdict === 'different' && quantity.explicit ? 'different' : 'not_comparable';
     }
     const a = shapeOf(claimed);
     const b = shapeOf(written);

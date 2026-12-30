@@ -181,7 +181,7 @@ const ROWS: Record<string, Row[]> = {
         ['py', { type: 'value_of', subject: 'MODE', value: "'slow'" }, 'contradicted', /pkg\/core\.py:3/],
         ['py', { type: 'value_of', subject: 'LIMIT', value: '1073741824', scope: 'pkg/core.py' }, 'confirmed'],
         ['py', { type: 'value_of', subject: 'LIMIT', value: '5' }, 'cannot_determine', /different values/],
-        ['py', { type: 'value_of', subject: 'LIMIT', value: '1 GB', scope: 'pkg/core.py' }, 'cannot_determine', /cannot be compared/],
+        ['py', { type: 'value_of', subject: 'LIMIT', value: '1 GB', scope: 'pkg/core.py' }, 'cannot_determine', /only if the code counts in bytes and GB means 1073741824 bytes/],
         ['py', { type: 'value_of', subject: 'Cache.timeout', value: '60' }, 'confirmed'],
         ['py', { type: 'value_of', subject: 'timeout', value: '60', scope: 'Disk' }, 'cannot_determine', /`Disk`/],
         ['py', { type: 'value_of', subject: 'value', value: '10', scope: 'helper' }, 'confirmed']

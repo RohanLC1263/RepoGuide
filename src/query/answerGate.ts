@@ -6,6 +6,7 @@ import { DeadFileGraphLookup, isEntryPointOrFrameworkWired } from './deadFileDet
 import { detectFabricatedTechnologyClaims, hasAnyTechnologyClaim } from './technologyClaimVerifier';
 import { verifyCitedSymbolClaims, extractCitedSymbolClaims } from './citationVerifier';
 import { findCitationIdSpans, isWithinCitationIdSpan } from './citationIdSpans';
+import { compareQuantity, unitAfterNumber } from '../checker/quantity';
 import { verifyRelationClaims, detectRelationClaims } from './relationClaimVerifier';
 import { evaluateUnnamedRelationClaims } from './callGraphRelationVerifier';
 import { ConditionFact, verifyBranchClaims } from './branchConsistencyVerifier';
@@ -565,6 +566,51 @@ function resolveEvidenceFilePath(claimedFile: string, allFiles: Set<string>, wor
     return workspaceRoot ? path.join(workspaceRoot, matched) : null;
 }
 
+/** A number written with digit groups ("30,000"): one number, although the scan in check 1 sees its pieces. */
+const GROUPED_NUMBER_REGEX = /(?<![\d,.])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d])/g;
+
+type UnitReading = { verdict: 'equal' | 'different' } | { verdict: 'unit_open'; fact: NumericFact; claimed: string; condition: string };
+
+/**
+ * What the unit after a number says about the facts it is paired with (ledger #175). Undefined: no
+ * unit, or nothing certain, so the caller compares the bare numbers as before. `equal` needs every
+ * fact to be equal; one open unit leaves the claim open.
+ */
+function readWithUnit(answer: string, idx: number, num: string, grouped: Array<{ start: number; text: string }>, facts: NumericFact[]): UnitReading | undefined {
+    const group = grouped.find(g => idx >= g.start && idx < g.start + g.text.length);
+    const text = group ? group.text.replace(/,/g, '') : num;
+    const end = group ? group.start + group.text.length : idx + num.length;
+    const unit = unitAfterNumber(answer.slice(end, end + 20));
+    if (!unit) {
+        return group && facts.every(f => f.value === Number(text)) ? { verdict: 'equal' } : undefined;
+    }
+    const results = facts.map(f => {
+        const q = compareQuantity(text, unit, String(f.value), f.symbol);
+        const sameNumber = f.value === Number(text);
+        // The same number under a name with no unit stays supported as a number, as before. A conflict
+        // needs a stated unit, or a percentage: without one, the bare-number rules below decide.
+        if (q.verdict === 'unit_open' && sameNumber || q.verdict === 'different' && !q.explicit && (sameNumber || unit.kind !== 'percent')) {
+            return { verdict: 'not_compared' as const };
+        }
+        return q;
+    });
+    if (results.every(r => r.verdict === 'equal')) {
+        return { verdict: 'equal' };
+    }
+    if (results.every(r => r.verdict === 'different')) {
+        return { verdict: 'different' };
+    }
+    if (results.every(r => r.verdict === 'equal' || r.verdict === 'unit_open')) {
+        const i = results.findIndex(r => r.verdict === 'unit_open');
+        const open = results[i];
+        if (open.verdict === 'unit_open') {
+            return { verdict: 'unit_open', fact: facts[i], claimed: `${group ? group.text : num}${unit.label === 'percent' ? '%' : ` ${unit.label}`}`, condition: open.condition };
+        }
+    }
+    const conflict = results.some(r => r.verdict === 'different');
+    return group && !conflict && facts.every(f => f.value === Number(text)) ? { verdict: 'equal' } : undefined;
+}
+
 export interface NumericFact {
     symbol: string;
     value: number;
@@ -1039,6 +1085,8 @@ export class AnswerGate {
         }
         let numericShapeFound = 0;
         let numericFlagged = 0;
+        const groupedNumbers = Array.from(answer.matchAll(GROUPED_NUMBER_REGEX), m => ({ start: m.index, text: m[0] }));
+        const openUnits = new Map<string, Extract<UnitReading, { verdict: 'unit_open' }>>();
         for (const num of indicesByNumber.keys()) {
             const numVal = Number(num);
 
@@ -1124,15 +1172,33 @@ export class AnswerGate {
             // different values, that's genuine ambiguity (e.g. two thresholds
             // discussed close together), and this deliberately does not guess which
             // one the claim refers to; it falls through to the existing checks
-            // unchanged. This can only ever make an otherwise-passing claim stricter,
-            // never looser.
+            // unchanged. This can only ever make an otherwise-passing claim stricter.
+            // A number with a unit is first read in that unit (readWithUnit, ledger #175):
+            // an exact match in a unit the code states is supported, and a match that needs
+            // a unit the code does not state is left open, never supported.
             let contradiction: NumericFact | undefined;
+            let openUnit: Extract<UnitReading, { verdict: 'unit_open' }> | undefined;
+            let equalByUnit = 0;
             if (numericThresholdFacts.length > 0) {
                 for (const idx of claimIndices) {
                     const nearby = findNearbyNumericFacts(answer, idx, num.length, numericThresholdFacts);
                     const distinctValues = new Set(nearby.map(f => f.value));
                     if (distinctValues.size === 1) {
                         const [onlyValue] = distinctValues;
+                        const reading = readWithUnit(answer, idx, num, groupedNumbers, nearby);
+                        if (reading?.verdict === 'equal') {
+                            equalByUnit++;
+                            continue;
+                        }
+                        if (reading?.verdict === 'unit_open') {
+                            openUnit = openUnit ?? reading;
+                            continue;
+                        }
+                        if (reading?.verdict === 'different') {
+                            // Not a line reference: it has a unit of the fact's kind, or a percent sign.
+                            contradiction = nearby[0];
+                            break;
+                        }
                         // Domain guard: a sub-1 fraction attribute (a confidence / probability /
                         // ratio threshold, e.g. confidence_threshold = 0.55) cannot have an
                         // integer >= 1 as its value. Such an integer sitting near the attribute in
@@ -1181,7 +1247,10 @@ export class AnswerGate {
                         result.outcome = 'block';
                     }
                 }
-            } else if (supportedByContent || supportedByListCount || supportedById || supportedByLineSpan || supportedByTemplate) {
+            } else if (openUnit) {
+                // Never supported: `30` is also a piece of the text `30000`.
+                openUnits.set(`${openUnit.claimed}|${openUnit.fact.symbol}`, openUnit);
+            } else if (equalByUnit === claimIndices.length || supportedByContent || supportedByListCount || supportedById || supportedByLineSpan || supportedByTemplate) {
                 result.supported_claims.push(`Numeric: ${num}`);
             } else {
                 numericFlagged++;
@@ -1211,7 +1280,22 @@ export class AnswerGate {
                 }
             }
         }
-        checks.push(summarizeCheck('1', numericShapeFound, numericFlagged));
+        if (openUnits.size > 0) {
+            const mode = packet.plan.confidence_mode || 'exact';
+            for (const { claimed, fact, condition } of openUnits.values()) {
+                result.diagnostics.push(`Unit not stated in the code: ${claimed} against ${fact.symbol}=${fact.value} (${fact.file}:${fact.line}).`);
+                if (mode === 'exact' || mode === 'grounded') {
+                    result.finalAnswer += `\n\n> RepoGuide could not confirm a unit: the answer says ${claimed}, and the code sets \`${fact.symbol}\` to ${fact.value} (${fact.file}:${fact.line}) without saying the unit. They agree only if ${condition}.`;
+                    if (result.outcome === 'pass') {
+                        result.outcome = 'revise';
+                    }
+                }
+            }
+        }
+        // An open unit keeps the whole check from reading as confirmed, however many other numbers matched.
+        checks.push(openUnits.size > 0 && numericFlagged === 0
+            ? { checkId: '1', applicable: true, result: 'skipped' }
+            : summarizeCheck('1', numericShapeFound, numericFlagged));
 
         // 2. Check gaps
         // CROSS-REFERENCE: the prepend sentence below must stay byte-identical to
@@ -1225,7 +1309,7 @@ export class AnswerGate {
             // never a suppressed block -- the one shape where `.any` is the right question.
             if (!abstention.any) {
                 result.required_gaps.push(...packet.gaps);
-                result.finalAnswer = "The evidence does not determine the full answer due to missing facts. " + answer;
+                result.finalAnswer = "The evidence does not determine the full answer due to missing facts. " + result.finalAnswer;
                 result.removed_or_rewritten_claims.push("Forced gap acknowledgement");
                 result.diagnostics.push("Answer lacked gap phrasing; prepended disclaimer.");
                 if (result.outcome === 'pass') {
