@@ -671,6 +671,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   an alternate in all six providers' `canHandle()`.
 
 ### Fixed
+- **Number checks understand units (T-031, ledger #175).** The chat no longer withholds "30 seconds" when the code says `CLOSE_TIMEOUT = 30000`: it delivers the answer with a note that the code does not state the unit. A match is confirmed only when the code's name states its unit (`TIMEOUT_MS`), and "30000 seconds" for `TIMEOUT_MS = 30000` is now reported as a conflict. `check_claims` accepts values with a unit under the same rule.
 - **RepoGuide no longer breaks other extensions (T-029, ledger #171).** Loading it replaced the `vscode` module for the whole extension host, so Git, TypeScript and other built-in extensions failed to activate.
 - **The chat view is no longer blank while RepoGuide starts (T-029, ledger #172).** It says that it is starting or indexing, and when Ollama or a model is missing it lists the commands to run. Activation returns at once; commands run during startup wait for it. The extension's exports changed from `{ queryPipeline }` to `{ started }`, a promise of it.
 - **One status bar item instead of two (T-029, ledger #174).**

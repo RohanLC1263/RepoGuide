@@ -85,7 +85,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "subject", "value"],
-      "description": "`subject` (a constant, attribute, property, parameter default or environment fallback) is set to `value`, written as code (`30`, `'utf-8'`, `None`, `2**30`).",
+      "description": "`subject` (a constant, attribute, property, parameter default or environment fallback) is set to `value`, written as code (`30`, `'utf-8'`, `None`, `2**30`) or as a number with a unit (`30 seconds`), which is confirmed only when the code's name states its unit (`TIMEOUT_MS`).",
       "properties": {
         "type": { "const": "value_of" },
         "id": { "$ref": "#/definitions/common/properties/id" },
